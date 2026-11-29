@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
   Button,
+  BindrCollectionIcon,
+  CollectionEntry,
   StatusStackIcon,
   type StatusStackCounts,
 } from "@dreamlake/uikit";
@@ -52,6 +54,7 @@ const examples: {
 ];
 export function Demo() {
   const [complete, setComplete] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   return (
     <section aria-label="Status stack example" className="space-y-4 p-4">
       <ul className="space-y-3">
@@ -77,6 +80,45 @@ export function Demo() {
           Inventory complete
         </Button>
       </div>
+      <section
+        aria-label="Collection disclosure motion"
+        className="space-y-3 max-w-sm"
+      >
+        <p className="text-uikit-12 text-uikit-muted">
+          Hover for a hint; click to keep the collection open.
+        </p>
+        <button
+          type="button"
+          data-collection-motion=""
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-3 w-full text-left text-uikit-12"
+        >
+          <StatusStackIcon
+            active={expanded}
+            counts={{ passed: 8, failed: 2, other: 0 }}
+            complete
+            label="Group outcomes"
+          />
+          <span>Model quality</span>
+        </button>
+        <button
+          type="button"
+          data-collection-motion=""
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-3 w-full text-left text-uikit-12"
+        >
+          <BindrCollectionIcon open={expanded} />
+          <span>Linked Bindrs</span>
+        </button>
+        <CollectionEntry
+          label="All Bindrs"
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          size="sm"
+        />
+      </section>
     </section>
   );
 }

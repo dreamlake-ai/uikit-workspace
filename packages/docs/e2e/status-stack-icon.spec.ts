@@ -3,6 +3,7 @@ test("status stacks keep exact accessible states and completion badge in a compa
   page,
 }) => {
   await page.goto("/components/status-stack-icon");
+  await page.waitForLoadState("networkidle");
   const example = page.getByRole("region", { name: "Status stack example" });
   const all = example.getByRole("img", {
     name: "All passed: 12 passed, 0 failed, 0 running, 0 other; complete",
@@ -83,6 +84,10 @@ test("status stacks keep exact accessible states and completion badge in a compa
         ((el.parentElement as HTMLElement).style.background =
           "var(--selected-bg)"),
     );
+    // Exercise the largest category counts at full spread as well as rest.
+    await all.evaluate((el) => el.setAttribute("data-open", "true"));
+    await running.evaluate((el) => el.setAttribute("data-open", "true"));
+    await page.waitForTimeout(200);
     const fits = await all.evaluate((el) => {
       const svg = el as SVGSVGElement;
       const box = svg.getBBox();
@@ -114,4 +119,158 @@ test("status stacks keep exact accessible states and completion badge in a compa
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("collection layers hint on hover and hold expansion without moving labels", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    isMobile,
+    "Pointer-hover states are checked on desktop; touch has a separate tap test.",
+  );
+  await page.goto("/components/status-stack-icon");
+  await page.waitForLoadState("networkidle");
+  const demo = page.getByRole("region", {
+    name: "Collection disclosure motion",
+  });
+  const row = demo.getByRole("button", { name: /Model quality/ });
+  const icon = row.locator(".uikit-stack-motion");
+  const layer = icon.locator("[data-stack-layer]").first();
+  const label = row.locator("span");
+  await row.scrollIntoViewIfNeeded();
+  const baseline = await label.boundingBox();
+  const fan = () =>
+    icon.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+    );
+  const rest = await layer.evaluate((el) => getComputedStyle(el).transform);
+  await row.hover();
+  await expect.poll(fan).toBe("0.4");
+  await page.waitForTimeout(210);
+  const hint = await layer.evaluate((el) => getComputedStyle(el).transform);
+  expect(hint).not.toBe(rest);
+  await row.click();
+  await expect.poll(fan).toBe("1");
+  await page.waitForTimeout(210);
+  const spread = await layer.evaluate((el) => getComputedStyle(el).transform);
+  expect(spread).not.toBe(hint);
+  await page.mouse.move(0, 0);
+  await expect.poll(fan).toBe("1");
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  expect(await label.boundingBox()).toEqual(baseline);
+  await expect(icon).toHaveCSS("width", "18px");
+  for (const stack of await demo.locator(".uikit-stack-motion").all()) {
+    await expect(stack).toHaveAttribute("data-open", "true");
+    const bounds = await stack.boundingBox();
+    for (const child of await stack.locator("[data-stack-layer]").all()) {
+      const box = await child.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(bounds!.x - 0.1);
+      expect(box!.y).toBeGreaterThanOrEqual(bounds!.y - 0.1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(
+        bounds!.x + bounds!.width + 0.1,
+      );
+      expect(box!.y + box!.height).toBeLessThanOrEqual(
+        bounds!.y + bounds!.height + 0.1,
+      );
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(layer).toHaveCSS("transition-duration", "0s");
+  await row.click();
+  await page.mouse.move(0, 0);
+  await expect.poll(fan).toBe("0");
+  await expect(row).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(row).toBeFocused();
+  await expect.poll(fan).toBe("0.4");
+  await page.keyboard.press("Enter");
+  await expect.poll(fan).toBe("1");
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(
+      (t) => document.documentElement.setAttribute("data-theme", t),
+      theme,
+    );
+    await demo.screenshot({
+      path: `../../artifacts/collection-motion-20261129/after-${theme}.png`,
+    });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("selected collection rows retain their Bindr fan without an explicit open prop", async ({
+  page,
+}) => {
+  await page.goto("/components/collection-list");
+  await page.waitForLoadState("networkidle");
+  const toggle = page.getByRole("button", {
+    name: "Show active icons",
+    exact: true,
+  });
+  await toggle.click();
+  const row = page
+    .locator(".uikit-collection-row[aria-pressed]")
+    .filter({ has: page.locator(".uikit-bindr-glyph") });
+  const icon = row.locator(".uikit-bindr-glyph");
+  await expect(icon).toHaveAttribute("data-open", "false");
+  await icon.hover();
+  await expect
+    .poll(() =>
+      icon.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+      ),
+    )
+    .toBe("1");
+  await page.mouse.move(0, 0);
+  await expect
+    .poll(() =>
+      icon.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+      ),
+    )
+    .toBe("1");
+  await page
+    .getByRole("button", { name: "Show resting icons", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      icon.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+      ),
+    )
+    .toBe("0");
+});
+
+test("touch collection tap closes without a sticky hover hint", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Touch-specific pointer intent");
+  await page.goto("/components/status-stack-icon");
+  await page.waitForLoadState("networkidle");
+  const row = page
+    .getByRole("region", { name: "Collection disclosure motion" })
+    .getByRole("button", { name: /Model quality/ });
+  const icon = row.locator(".uikit-stack-motion");
+  const fan = () =>
+    icon.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+    );
+  await row.tap();
+  await expect.poll(fan).toBe("1");
+  await row.tap();
+  await expect.poll(fan).toBe("0");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await row.tap();
+  await expect.poll(fan).toBe("1");
+  await expect(icon.locator("[data-stack-layer]").first()).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
 });

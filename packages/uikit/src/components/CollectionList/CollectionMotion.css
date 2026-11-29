@@ -1,0 +1,44 @@
+/* A fixed slot owns the fan. Hover is a hint; controlled disclosure wins. */
+.uikit-stack-motion {
+  --uikit-stack-fan: 0;
+}
+@media (hover: hover) {
+  .uikit-stack-motion:hover,
+  :where(
+      [data-collection-motion]:hover,
+      .uikit-collection-row:hover,
+      [data-keyboard-row]:hover
+    )
+    .uikit-stack-motion {
+    --uikit-stack-fan: 0.4;
+  }
+}
+:where([data-collection-motion], .uikit-collection-row, [data-keyboard-row]):is(
+    :focus-visible,
+    :has(:focus-visible)
+  )
+  .uikit-stack-motion {
+  --uikit-stack-fan: 0.4;
+}
+.uikit-stack-motion[data-open="true"],
+:where(
+    .uikit-collection-row[aria-pressed="true"],
+    [data-keyboard-row][aria-selected="true"]
+  )
+  .uikit-bindr-glyph.uikit-stack-motion {
+  --uikit-stack-fan: 1;
+}
+.uikit-stack-motion [data-stack-layer] {
+  transition: transform 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uikit-stack-motion [data-stack-layer] {
+    transition: none;
+  }
+}
+
+/* Same semantic icon slot tint as CollectionRow, without changing card footprint. */
+.uikit-collection-card-icon {
+  color: var(--muted, var(--uikit-muted));
+  opacity: 0.75;
+}

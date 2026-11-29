@@ -1,3 +1,6 @@
+import type { CSSProperties } from "react";
+import "../CollectionList/CollectionMotion.css";
+
 export interface StatusStackCounts {
   passed: number;
   failed: number;
@@ -11,6 +14,8 @@ export interface StatusStackIconProps {
   counts: StatusStackCounts;
   /** Explicit inventory/report completeness; never inferred from reported successes. */
   complete: boolean;
+  /** Hold full spread while the group is selected or expanded. */
+  active?: boolean;
   size?: number;
   /** Optional context prepended to the exact accessible counts. */
   label?: string;
@@ -31,6 +36,7 @@ export function StatusStackIcon({
   counts,
   complete,
   size = 18,
+  active = false,
   label,
   decorative = false,
   className,
@@ -76,7 +82,8 @@ export function StatusStackIcon({
       aria-label={
         decorative ? undefined : `${label ? label + ": " : ""}${summary}`
       }
-      className={className}
+      className={["uikit-stack-motion", className].filter(Boolean).join(" ")}
+      data-open={active}
       data-status-stack=""
       data-all-passed={allPassed || undefined}
       data-complete={complete === true}
@@ -94,6 +101,13 @@ export function StatusStackIcon({
           <path
             key={index}
             data-status-layer={status}
+            data-stack-layer=""
+            style={
+              {
+                transformOrigin: `11px ${center}px`,
+                transform: `translate(calc(var(--uikit-stack-fan, 0) * ${(depth - 0.5) * 4.5}px), calc(var(--uikit-stack-fan, 0) * ${(depth - 0.5) * 1.6}px)) rotate(calc(var(--uikit-stack-fan, 0) * ${(depth - 0.5) * 32}deg)) scaleX(calc(1 - var(--uikit-stack-fan, 0) * .2))`,
+              } as CSSProperties
+            }
             d={`M2 ${center} 11 ${center - 4} 20 ${center} 11 ${center + 4}Z`}
             fill={pastel}
             stroke={outline}
