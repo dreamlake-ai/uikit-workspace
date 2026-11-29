@@ -123,7 +123,12 @@ test("status stacks keep exact accessible states and completion badge in a compa
 
 test("collection layers hint on hover and hold expansion without moving labels", async ({
   page,
+  isMobile,
 }) => {
+  test.skip(
+    isMobile,
+    "Pointer-hover states are checked on desktop; touch has a separate tap test.",
+  );
   await page.goto("/components/status-stack-icon");
   await page.waitForLoadState("networkidle");
   const demo = page.getByRole("region", {
@@ -175,7 +180,10 @@ test("collection layers hint on hover and hold expansion without moving labels",
   await row.click();
   await page.mouse.move(0, 0);
   await expect.poll(fan).toBe("0");
-  await row.focus();
+  await expect(row).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(row).toBeFocused();
   await expect.poll(fan).toBe("0.4");
   await page.keyboard.press("Enter");
   await expect.poll(fan).toBe("1");
@@ -237,4 +245,32 @@ test("selected collection rows retain their Bindr fan without an explicit open p
       ),
     )
     .toBe("0");
+});
+
+test("touch collection tap closes without a sticky hover hint", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Touch-specific pointer intent");
+  await page.goto("/components/status-stack-icon");
+  await page.waitForLoadState("networkidle");
+  const row = page
+    .getByRole("region", { name: "Collection disclosure motion" })
+    .getByRole("button", { name: /Model quality/ });
+  const icon = row.locator(".uikit-stack-motion");
+  const fan = () =>
+    icon.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+    );
+  await row.tap();
+  await expect.poll(fan).toBe("1");
+  await row.tap();
+  await expect.poll(fan).toBe("0");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await row.tap();
+  await expect.poll(fan).toBe("1");
+  await expect(icon.locator("[data-stack-layer]").first()).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
 });

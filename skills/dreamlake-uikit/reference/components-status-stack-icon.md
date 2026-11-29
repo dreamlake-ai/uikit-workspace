@@ -51,7 +51,9 @@ existing semantic green/red/neutral colors and stays within the icon bounds.
 
 `active={expanded}` holds the layers fully spread while a group is open or selected.
 The default is `false`. Hover or keyboard focus gives a smaller fan; it never
-collapses an already active stack. Only the layers move: the status badge, icon
+collapses an already active stack. Pointer hover applies only on hover-capable devices;
+keyboard focus uses focus-visible intent. A mouse or touch collapse returns to rest
+after pointer leave without needing to blur the control. Only the layers move: the status badge, icon
 slot and neighboring label stay fixed. Reduced motion removes transitions while
 retaining distinct resting, hover and expanded states.
 
