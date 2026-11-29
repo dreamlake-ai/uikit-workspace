@@ -68,3 +68,5 @@ export * from "./TabbedContainer";
 export * from "./PreviewStack";
 
 export * from "./LogViewer";
+
+export * from "./VersionHistory";
