@@ -2,12 +2,21 @@
 .uikit-stack-motion {
   --uikit-stack-fan: 0;
 }
-.uikit-stack-motion:hover,
-:where([data-collection-motion]:is(:hover, :focus-visible, :focus-within))
-  .uikit-stack-motion,
-:where(.uikit-collection-row:is(:hover, :focus-visible, :focus-within))
-  .uikit-stack-motion,
-:where([data-keyboard-row]:is(:hover, :focus-visible, :focus-within))
+@media (hover: hover) {
+  .uikit-stack-motion:hover,
+  :where(
+      [data-collection-motion]:hover,
+      .uikit-collection-row:hover,
+      [data-keyboard-row]:hover
+    )
+    .uikit-stack-motion {
+    --uikit-stack-fan: 0.4;
+  }
+}
+:where([data-collection-motion], .uikit-collection-row, [data-keyboard-row]):is(
+    :focus-visible,
+    :has(:focus-visible)
+  )
   .uikit-stack-motion {
   --uikit-stack-fan: 0.4;
 }

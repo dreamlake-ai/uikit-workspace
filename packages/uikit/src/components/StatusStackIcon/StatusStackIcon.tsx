@@ -105,7 +105,7 @@ export function StatusStackIcon({
             style={
               {
                 transformOrigin: `11px ${center}px`,
-                transform: `translate(calc(var(--uikit-stack-fan) * ${(depth - 0.5) * 4.5}px), calc(var(--uikit-stack-fan) * ${(depth - 0.5) * 1.6}px)) rotate(calc(var(--uikit-stack-fan) * ${(depth - 0.5) * 32}deg)) scaleX(calc(1 - var(--uikit-stack-fan) * .2))`,
+                transform: `translate(calc(var(--uikit-stack-fan, 0) * ${(depth - 0.5) * 4.5}px), calc(var(--uikit-stack-fan, 0) * ${(depth - 0.5) * 1.6}px)) rotate(calc(var(--uikit-stack-fan, 0) * ${(depth - 0.5) * 32}deg)) scaleX(calc(1 - var(--uikit-stack-fan, 0) * .2))`,
               } as CSSProperties
             }
             d={`M2 ${center} 11 ${center - 4} 20 ${center} 11 ${center + 4}Z`}

@@ -173,7 +173,6 @@ test("collection layers hint on hover and hold expansion without moving labels",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(layer).toHaveCSS("transition-duration", "0s");
   await row.click();
-  await row.evaluate((el) => (el as HTMLElement).blur());
   await page.mouse.move(0, 0);
   await expect.poll(fan).toBe("0");
   await row.focus();

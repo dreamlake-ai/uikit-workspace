@@ -16,9 +16,9 @@ const SIZES: Record<CollectionEntrySize, string> = {
 const CARD_W = 13;
 const CARD_H = 17;
 /** How far each successive back card sits to the right of the one before. */
-const CARD_STEP = 3;
+const CARD_STEP = 2;
 /** Extra spread per back card when the row is hovered or expanded. */
-const FAN_STEP = 2;
+const FAN_STEP = 4;
 const MAX_LAYERS = 3;
 
 /**
@@ -29,6 +29,7 @@ const MAX_LAYERS = 3;
  */
 function CardStack({ layers, open }: { layers: number; open: boolean }) {
   const width = 27;
+  const offset = (width - CARD_W - (layers - 1) * CARD_STEP) / 2;
   return (
     <span
       aria-hidden
@@ -40,10 +41,7 @@ function CardStack({ layers, open }: { layers: number; open: boolean }) {
         <span
           key={i}
           data-stack-layer=""
-          className={cn(
-            "absolute rounded-[3px] border",
-            "transition-transform duration-150 ease-out",
-          )}
+          className="absolute rounded-[3px] border"
           style={{
             width: CARD_W,
             // Back cards shrink toward the vertical center, so the stack
@@ -55,9 +53,9 @@ function CardStack({ layers, open }: { layers: number; open: boolean }) {
             backgroundColor:
               "color-mix(in srgb, currentColor 8%, var(--bg, #fff))",
             zIndex: layers - i,
-            // Rest offset inline, fan via CSS var the button toggles — a
-            // transform transition needs both endpoints on the same property.
-            transform: `translateX(calc(${i * CARD_STEP}px + var(--uikit-stack-fan, 0) * ${i * FAN_STEP}px))`,
+            // Spread symmetrically inside the reserved slot. The shared motion
+            // stylesheet owns the transition and keyboard-intent states.
+            transform: `translateX(calc(${offset + i * CARD_STEP}px + var(--uikit-stack-fan, 0) * ${(i - (layers - 1) / 2) * FAN_STEP}px))`,
           }}
         />
       ))}
