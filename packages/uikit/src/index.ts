@@ -5,20 +5,20 @@
 // helper composes Tailwind classes with tailwind-merge configured for
 // the uikit-prefixed utility groups.
 
-export * from "./components";
-export { cn } from "./lib/utils";
-export type { ToggleShape } from "./lib/toggleShape";
-export { useIsMobile } from "./lib/useIsMobile";
-export { useHiddenContentFocus } from "./lib/useHiddenContentFocus";
-export { useHoverSlider } from "./lib/useHoverSlider";
-export { usePointerDrag, type PointerDragOptions } from "./lib/usePointerDrag";
-export { useTooltipPress, type TooltipPress } from "./lib/tooltip-press";
-export { useListSelection } from "./lib/useListSelection";
+export * from './components'
+export { cn } from './lib/utils'
+export type { ToggleShape } from './lib/toggleShape'
+export { useIsMobile } from './lib/useIsMobile'
+export { useHiddenContentFocus } from './lib/useHiddenContentFocus'
+export { useHoverSlider } from './lib/useHoverSlider'
+export { usePointerDrag, type PointerDragOptions } from './lib/usePointerDrag'
+export { useTooltipPress, type TooltipPress } from './lib/tooltip-press'
+export { useListSelection } from './lib/useListSelection'
 export type {
   ListSelectionApi,
   ListSelectionModifiers,
   UseListSelectionOptions,
-} from "./lib/useListSelection";
+} from './lib/useListSelection'
 // TreeDataItem / TreeDataItemWithMeta come from the TreeView component (./components).
 export type {
   DialSchema,
@@ -28,19 +28,16 @@ export type {
   DialCustomRenderContext,
   DialCustomRenderFn,
   NestedTypeDefinition,
-} from "./lib/dial-types";
+} from './lib/dial-types'
 
-export {
-  OutlineRail,
-  type OutlineRailProps,
-} from "./components/OutlineRail/OutlineRail";
-export { outlinePosition } from "./components/OutlineRail/geometry";
+export { OutlineRail, type OutlineRailProps } from './components/OutlineRail/OutlineRail'
+export { outlinePosition } from './components/OutlineRail/geometry'
 
 export {
   FileDropOverlay,
   isExternalFileDrag,
   useFileDropTarget,
-} from "./components/FileDropOverlay";
+} from './components/FileDropOverlay'
 
 export {
   CollectionList,
@@ -53,22 +50,31 @@ export {
   ListDivider,
   CollectionRow,
   CollectionRowBody,
-} from "./components/CollectionList";
+} from './components/CollectionList'
 export type {
   CollectionRowBodyProps,
   PinnedCollectionDrawerProps,
   ListDividerProps,
-} from "./components/CollectionList";
+} from './components/CollectionList'
 
-export type { CollectionIconProps } from "./components/CollectionList";
+export type { CollectionIconProps } from './components/CollectionList'
 
 export {
   ProgressRail,
   type ProgressRailItem,
   type ProgressRailProps,
-} from "./components/ProgressRail";
+} from './components/ProgressRail'
 
-export { TruncatedText } from "./components/CollectionList/TruncatedText";
-export { StatusStackIcon, type StatusStackCounts, type StatusStackIconProps } from './components/StatusStackIcon';
+export { TruncatedText } from './components/CollectionList/TruncatedText'
+export {
+  StatusStackIcon,
+  type StatusStackCounts,
+  type StatusStackIconProps,
+} from './components/StatusStackIcon'
 
-export { PdfView, type PdfViewProps } from "./components/PdfView";
+export { PdfView, type PdfViewProps } from './components/PdfView'
+
+export {
+  useCollectionReorder,
+  type CollectionDrop,
+} from './components/CollectionList/useCollectionReorder'
