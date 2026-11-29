@@ -10,3 +10,5 @@ export type {
   UseVirtualListOptions,
   UseVirtualListResult,
 } from "./components/VirtualList/types";
+
+export { useCollectionReorder, type CollectionDrop } from "./components/CollectionList/useCollectionReorder";
