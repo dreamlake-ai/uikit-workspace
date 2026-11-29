@@ -32,7 +32,7 @@ function CardStack({ layers, open }: { layers: number; open: boolean }) {
   return (
     <span
       aria-hidden
-      className="uikit-stack-motion relative shrink-0 block"
+      className="uikit-stack-motion uikit-collection-card-icon relative shrink-0 block"
       data-open={open}
       style={{ width, height: CARD_H }}
     >
@@ -51,8 +51,7 @@ function CardStack({ layers, open }: { layers: number; open: boolean }) {
             top: i,
             bottom: i,
             left: 0,
-            borderColor:
-              "color-mix(in srgb, currentColor 50%, var(--bg, #fff))",
+            borderColor: "currentColor",
             backgroundColor:
               "color-mix(in srgb, currentColor 8%, var(--bg, #fff))",
             zIndex: layers - i,

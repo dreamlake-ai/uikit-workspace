@@ -308,7 +308,7 @@ export function CollectionIconStates() {
         role="button"
         tabIndex={0}
         aria-pressed={open}
-        icon={<BindrCollectionIcon open={open} />}
+        icon={<BindrCollectionIcon />}
         name="Bindr"
         pinned
       />

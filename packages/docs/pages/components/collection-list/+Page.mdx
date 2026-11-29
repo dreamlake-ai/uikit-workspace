@@ -137,10 +137,15 @@ Filtering and loading more stay with the host list.
 
 `FolderCollectionIcon` retains Lucide's closed/open folder silhouettes.
 `BindrCollectionIcon` uses three overlapping cards to identify a collection,
-with opaque face and outline shades derived from `currentColor`. It shares
-`CollectionEntry`'s card tint rather than adding a separate muted theme.
+with a subtle opaque face and `currentColor` outlines matching adjacent folder strokes.
+`CollectionEntry` uses the same muted icon-slot tint and opacity as `CollectionRow`;
+its card borders inherit that tint, without a second shade reduction.
 The fixed icon slot does not move labels. Hover/focus fans the layers slightly;
 `open={true}` holds their full spread and takes precedence over hover.
+Existing selected collection rows (`aria-pressed="true"`) and keyboard rows
+(`aria-selected="true"`) also hold the Bindr fan open without an explicit `open` prop.
+This selected-row fallback applies only to the collection mark, not a status stack
+whose disclosure state belongs to its caller.
 Reduced motion retains these states without transitions. Custom interactive hosts
 can use `data-collection-motion`; standard collection and keyboard rows already
 provide the hover/focus context. See the [interactive state example](/components/status-stack-icon#collection-disclosure-states).

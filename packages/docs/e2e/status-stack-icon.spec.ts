@@ -84,6 +84,10 @@ test("status stacks keep exact accessible states and completion badge in a compa
         ((el.parentElement as HTMLElement).style.background =
           "var(--selected-bg)"),
     );
+    // Exercise the largest category counts at full spread as well as rest.
+    await all.evaluate((el) => el.setAttribute("data-open", "true"));
+    await running.evaluate((el) => el.setAttribute("data-open", "true"));
+    await page.waitForTimeout(200);
     const fits = await all.evaluate((el) => {
       const svg = el as SVGSVGElement;
       const box = svg.getBBox();
@@ -191,4 +195,47 @@ test("collection layers hint on hover and hold expansion without moving labels",
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("selected collection rows retain their Bindr fan without an explicit open prop", async ({
+  page,
+}) => {
+  await page.goto("/components/collection-list");
+  await page.waitForLoadState("networkidle");
+  const toggle = page.getByRole("button", {
+    name: "Show active icons",
+    exact: true,
+  });
+  await toggle.click();
+  const row = page
+    .locator(".uikit-collection-row[aria-pressed]")
+    .filter({ has: page.locator(".uikit-bindr-glyph") });
+  const icon = row.locator(".uikit-bindr-glyph");
+  await expect(icon).toHaveAttribute("data-open", "false");
+  await icon.hover();
+  await expect
+    .poll(() =>
+      icon.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+      ),
+    )
+    .toBe("1");
+  await page.mouse.move(0, 0);
+  await expect
+    .poll(() =>
+      icon.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+      ),
+    )
+    .toBe("1");
+  await page
+    .getByRole("button", { name: "Show resting icons", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      icon.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
+      ),
+    )
+    .toBe("0");
 });

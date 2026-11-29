@@ -64,7 +64,7 @@ export function BindrCollectionIcon({
             height={18 - index * 2}
             rx={2}
             fill="color-mix(in srgb, currentColor 8%, var(--bg, #fff))"
-            stroke="color-mix(in srgb, currentColor 50%, var(--bg, #fff))"
+            stroke="currentColor"
             strokeWidth={strokeWidth}
             style={{
               transform: `translateX(calc(${index * 3}px + var(--uikit-stack-fan) * ${index * 2}px))`,

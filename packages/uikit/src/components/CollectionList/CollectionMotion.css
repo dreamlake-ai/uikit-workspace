@@ -11,7 +11,12 @@
   .uikit-stack-motion {
   --uikit-stack-fan: 0.4;
 }
-.uikit-stack-motion[data-open="true"] {
+.uikit-stack-motion[data-open="true"],
+:where(
+    .uikit-collection-row[aria-pressed="true"],
+    [data-keyboard-row][aria-selected="true"]
+  )
+  .uikit-bindr-glyph.uikit-stack-motion {
   --uikit-stack-fan: 1;
 }
 .uikit-stack-motion [data-stack-layer] {
@@ -21,4 +26,10 @@
   .uikit-stack-motion [data-stack-layer] {
     transition: none;
   }
+}
+
+/* Same semantic icon slot tint as CollectionRow, without changing card footprint. */
+.uikit-collection-card-icon {
+  color: var(--muted, var(--uikit-muted));
+  opacity: 0.75;
 }
