@@ -1,5 +1,6 @@
-import { Folder, FolderOpen, FolderKanban } from "lucide-react";
+import { Folder, FolderOpen } from "lucide-react";
 import "./CollectionList.css";
+import "./CollectionMotion.css";
 
 export interface CollectionIconProps {
   size?: number;
@@ -39,7 +40,7 @@ export function FolderCollectionIcon({
   );
 }
 
-/** Keep the shared Bindr mark, with translucent depth and a small active lift. */
+/** Layered collection cards inherit the surrounding icon tint. */
 export function BindrCollectionIcon({
   size = 18,
   strokeWidth = 1.5,
@@ -47,17 +48,30 @@ export function BindrCollectionIcon({
 }: CollectionIconProps) {
   return (
     <span
-      className="uikit-collection-glyph uikit-bindr-glyph"
+      className="uikit-collection-glyph uikit-bindr-glyph uikit-stack-motion"
       data-open={open}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      <FolderKanban
-        size={size}
-        strokeWidth={strokeWidth}
-        fill="currentColor"
-        fillOpacity={0.12}
-      />
+      <svg viewBox="0 0 24 24" width={size} height={size} focusable="false">
+        {[2, 1, 0].map((index) => (
+          <rect
+            key={index}
+            data-stack-layer=""
+            x={1}
+            y={3 + index}
+            width={11}
+            height={18 - index * 2}
+            rx={2}
+            fill="color-mix(in srgb, currentColor 8%, var(--bg, #fff))"
+            stroke="color-mix(in srgb, currentColor 50%, var(--bg, #fff))"
+            strokeWidth={strokeWidth}
+            style={{
+              transform: `translateX(calc(${index * 3}px + var(--uikit-stack-fan) * ${index * 2}px))`,
+            }}
+          />
+        ))}
+      </svg>
     </span>
   );
 }

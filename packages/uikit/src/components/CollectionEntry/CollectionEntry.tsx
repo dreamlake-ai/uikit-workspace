@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
+import "../CollectionList/CollectionMotion.css";
 
 export type CollectionEntrySize = "sm" | "md";
 
@@ -15,7 +16,7 @@ const SIZES: Record<CollectionEntrySize, string> = {
 const CARD_W = 13;
 const CARD_H = 17;
 /** How far each successive back card sits to the right of the one before. */
-const CARD_STEP = 5;
+const CARD_STEP = 3;
 /** Extra spread per back card when the row is hovered or expanded. */
 const FAN_STEP = 2;
 const MAX_LAYERS = 3;
@@ -26,19 +27,21 @@ const MAX_LAYERS = 3;
  * transforms, and so each card carries the real panel/faint tokens — the
  * glyph is a miniature of the entries it stands for, in both themes.
  */
-function CardStack({ layers }: { layers: number }) {
-  const width = CARD_W + (MAX_LAYERS - 1) * (CARD_STEP + FAN_STEP);
+function CardStack({ layers, open }: { layers: number; open: boolean }) {
+  const width = 27;
   return (
     <span
       aria-hidden
-      className="relative shrink-0 block"
+      className="uikit-stack-motion relative shrink-0 block"
+      data-open={open}
       style={{ width, height: CARD_H }}
     >
       {Array.from({ length: layers }, (_, i) => (
         <span
           key={i}
+          data-stack-layer=""
           className={cn(
-            "absolute rounded-[3px] border border-uikit-faint bg-uikit-panel",
+            "absolute rounded-[3px] border",
             "transition-transform duration-150 ease-out",
           )}
           style={{
@@ -48,7 +51,10 @@ function CardStack({ layers }: { layers: number }) {
             top: i,
             bottom: i,
             left: 0,
-            opacity: 1 - i * 0.3,
+            borderColor:
+              "color-mix(in srgb, currentColor 50%, var(--bg, #fff))",
+            backgroundColor:
+              "color-mix(in srgb, currentColor 8%, var(--bg, #fff))",
             zIndex: layers - i,
             // Rest offset inline, fan via CSS var the button toggles — a
             // transform transition needs both endpoints on the same property.
@@ -73,8 +79,10 @@ function Chevron({ expanded }: { expanded: boolean }) {
   );
 }
 
-export interface CollectionEntryProps
-  extends Omit<ComponentProps<"button">, "children"> {
+export interface CollectionEntryProps extends Omit<
+  ComponentProps<"button">,
+  "children"
+> {
   /** The entry's name, e.g. a styled "# All Bindrs" node. */
   label: ReactNode;
   /** How many entries the collection holds — shown as meta, and a stack of
@@ -120,14 +128,13 @@ export function CollectionEntry({
   const disclosure = expanded !== undefined || onExpandedChange !== undefined;
   const isExpanded = expanded === true;
   const layers =
-    count === undefined
-      ? MAX_LAYERS
-      : Math.min(MAX_LAYERS, Math.max(1, count));
+    count === undefined ? MAX_LAYERS : Math.min(MAX_LAYERS, Math.max(1, count));
 
   return (
     <button
       type="button"
       aria-expanded={disclosure ? isExpanded : undefined}
+      data-collection-motion=""
       onClick={(e) => {
         onClick?.(e);
         if (!e.defaultPrevented) onExpandedChange?.(!isExpanded);
@@ -138,7 +145,7 @@ export function CollectionEntry({
         // Opaque hover (ink mixed into bg, not ink over transparent), so the
         // row still occludes anything sticky behind it in a host list.
         "hover:bg-[color-mix(in_srgb,var(--ink)_5%,var(--bg))]",
-        "hover:[--uikit-stack-fan:1]",
+
         "transition-colors duration-150",
         // `outline-solid`: `outline-none` zeroes Tailwind v4's outline-style
         // variable, so `outline-2` alone paints nothing.
@@ -146,15 +153,10 @@ export function CollectionEntry({
         SIZES[size],
         className,
       )}
-      style={
-        {
-          "--uikit-stack-fan": isExpanded ? 1 : undefined,
-          ...style,
-        } as React.CSSProperties
-      }
+      style={style}
       {...props}
     >
-      <CardStack layers={layers} />
+      <CardStack layers={layers} open={isExpanded} />
       <span className="min-w-0 truncate font-semibold tracking-[-.01em]">
         {label}
       </span>

@@ -135,19 +135,16 @@ Filtering and loading more stay with the host list.
   <CollectionIconStates />
 </Preview>
 
-`FolderCollectionIcon` and `BindrCollectionIcon` use the upstream Lucide folder,
-open-folder and folder-kanban paths with translucent fills. Hover or keyboard
-focus activates a short 180ms transition; `open` holds the active state for an
-expanded or selected collection. Folders crossfade to the open silhouette, Bindrs
-lift slightly, and the pinned drawer uses a larger 28px canvas with three softly
-rounded, translucent perspective sheets. Softly blurred rear edges and small contact shadows give the stack depth while the front edge stays crisp. Its neutral pin lifts toward the top left and
-fades away when expanded, leaving the papers unobstructed. The sheets separate
-and rotate on hover or keyboard focus, compress on press, and fan wider while
-expanded. Expanded hover opens the fan a little further. Closing gathers the
-papers and brings the pin back. Paper transforms take 240ms and the pin fades in
-180ms; the fixed slot keeps the label still throughout the sequence.
-Reduced-motion users get immediate state changes. For folder and Bindr icons, `size` defaults to 18 and
-`strokeWidth` to 1.5; use a lighter stroke for large icons.
+`FolderCollectionIcon` retains Lucide's closed/open folder silhouettes.
+`BindrCollectionIcon` uses three overlapping cards to identify a collection,
+with opaque face and outline shades derived from `currentColor`. It shares
+`CollectionEntry`'s card tint rather than adding a separate muted theme.
+The fixed icon slot does not move labels. Hover/focus fans the layers slightly;
+`open={true}` holds their full spread and takes precedence over hover.
+Reduced motion retains these states without transitions. Custom interactive hosts
+can use `data-collection-motion`; standard collection and keyboard rows already
+provide the hover/focus context. See the [interactive state example](/components/status-stack-icon#collection-disclosure-states).
+Remove consumer transforms, opacity or face-color overrides when adopting it.
 
 ## Compact grid
 
@@ -205,3 +202,8 @@ When composing compact tree rows, reuse `useHoverSlider` for one moving hover ba
 Mark its host `data-uikit-hover-host` to suppress individual row hover fills.
 The [compact tree example](/components/compact-tree-list) shows full-row tracking,
 group-primary expansion and persistent leaf-only selection.
+
+The pinned drawer retains its separate 28px perspective-sheet treatment: the pin
+lifts away as the papers fan, and returns when closed. Its existing press and
+reduced-motion behavior is unchanged. Folder and Bindr icon `size` defaults to
+18 and `strokeWidth` to 1.5.
