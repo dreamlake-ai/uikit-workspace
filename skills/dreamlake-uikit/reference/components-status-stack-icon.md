@@ -46,3 +46,17 @@ summarizes outcomes and does not control disclosure.
 The component has no evaluation schema, data fetching, inferred test hierarchy or
 status aggregation logic. Keep those responsibilities with the caller. It uses
 existing semantic green/red/neutral colors and stays within the icon bounds.
+
+## Collection disclosure states
+
+`active={expanded}` holds the layers fully spread while a group is open or selected.
+The default is `false`. Hover or keyboard focus gives a smaller fan; it never
+collapses an already active stack. Only the layers move: the status badge, icon
+slot and neighboring label stay fixed. Reduced motion removes transitions while
+retaining distinct resting, hover and expanded states.
+
+`CollectionRow` and `[data-keyboard-row]` provide row hover/focus automatically.
+For a custom row, put `data-collection-motion` on its existing interactive host.
+Keep disclosure state with that host; the icon adds no click handler or focus target.
+The same recipe applies to `BindrCollectionIcon open` and `CollectionEntry expanded`.
+Do not add whole-icon bounce handlers or override the shared layer transforms.
