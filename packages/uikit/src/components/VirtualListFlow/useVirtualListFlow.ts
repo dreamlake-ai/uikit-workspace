@@ -66,7 +66,7 @@ export function useVirtualListFlow(
     if (isFixed) {
       const h = itemHeight as number;
       const totalHeight = itemCount * h;
-      const rawStart = Math.floor(scrollTop / h);
+      const rawStart = Math.min(itemCount - 1, Math.floor(scrollTop / h));
       const rawEnd = Math.ceil((scrollTop + containerHeight) / h);
       const start = Math.max(0, rawStart - overscan);
       const end = Math.min(itemCount - 1, rawEnd + overscan);

@@ -128,3 +128,37 @@ immediate transition; hidden status text and `aria-busy` retain accessible feedb
 <Preview source={refreshSrc} filename="PullToRefreshSpec.tsx">
   <PullToRefreshSpec />
 </Preview>
+
+## Share the existing content pane
+
+import { ExternalScrollSpec } from "../../../components/specimens/components/virtual-list-flow/ExternalScrollSpec";
+import externalSrc from "../../../components/specimens/components/virtual-list-flow/ExternalScrollSpec.tsx?raw";
+
+<Preview source={externalSrc} filename="ExternalScrollSpec.tsx">
+  <ExternalScrollSpec />
+</Preview>
+
+Pass `scrollElement={pane}` to virtualize rows against an existing ancestor element.
+Keep that element in callback-ref state; `null` means the ref is not ready, while
+omitting the prop preserves the existing internally scrolling behavior. External
+mode ignores `height`, leaves the list in document flow, and uses native parent
+scroll events. It never intercepts wheel input or changes the window scroll.
+Do not add an overflow or fixed height to the list's own `className`/`style`.
+The ancestor must contain the list and own the scrollable viewport.
+
+The rendered range accounts for preceding content, pane resizing and layout
+siblings changing height. Padding reserves the unmounted rows; row rendering
+stays bounded even when the entire list is before or after the viewport.
+`onScroll` receives the ancestor's scrollTop. Load-ahead checks the list end
+against that viewport; cursor deduplication is unchanged. Pull-to-refresh is
+list-local and disabled in external mode; implement page refresh on its owner.
+The component does not manage keyboard selection or synthesize focus targets.
+
+For fixed-height keyboard navigation, call
+`scrollVirtualListItemIntoView(listElement, pane, index, itemHeight)` with a valid
+item index, wait for the target row to mount via the range callback, then focus it
+with `{preventScroll:true}`. The helper scrolls only the supplied pane, retaining
+its horizontal position; it does not call the browser's ancestor-scrolling
+`element.scrollIntoView()`. Dynamic-height lists require measured offset-aware
+navigation owned by the caller. Full-file text selection cannot include
+unmounted rows; use an explicit download or paged reader for that purpose.

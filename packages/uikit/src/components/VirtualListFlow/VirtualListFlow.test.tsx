@@ -184,3 +184,49 @@ it("shows the Lucide droplet only for physical pulling and preserves rows while 
   expect(host.querySelectorAll("[data-row]")).toHaveLength(3);
   expect(host.querySelector("[role=status]")?.textContent).toBe("Refreshing…");
 });
+
+it("external scrolling clamps padding after the list and remeasures preceding layout", () => {
+  const pane = document.createElement("div");
+  host.append(pane);
+  let top = -20000;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const y = this === pane ? 0 : top;
+      return {
+        top: y,
+        bottom: y + (this === pane ? 200 : 16000),
+        height: this === pane ? 200 : 16000,
+        left: 0,
+        right: 300,
+        width: 300,
+        x: 0,
+        y,
+        toJSON() {},
+      };
+    },
+  );
+  // The explicit owner can be above the React host in a real layout; geometry is
+  // controlled here so ranges before/after inventory are independently testable.
+  const list = render({
+    items: Array.from({ length: 500 }, (_, i) => i),
+    itemHeight: 32,
+    scrollElement: pane,
+    hasMore: false,
+  });
+  const shell = list.querySelector("[data-virtual-flow-rows]") as HTMLElement;
+  expect(list.style.height).toBe("");
+  expect(list.className).not.toContain("overflow-auto");
+  expect(list.querySelectorAll("[data-row]").length).toBeLessThan(10);
+  const total = () =>
+    parseFloat(shell.style.paddingTop) +
+    parseFloat(shell.style.paddingBottom) +
+    list.querySelectorAll("[data-row]").length * 32;
+  expect(total()).toBe(16000);
+  top = 400;
+  act(() => {
+    for (const callback of resizeCallbacks) callback([], {} as ResizeObserver);
+  });
+  expect(total()).toBe(16000);
+  expect(list.querySelector("[data-row]")?.textContent).toBe("0");
+  pane.remove();
+});

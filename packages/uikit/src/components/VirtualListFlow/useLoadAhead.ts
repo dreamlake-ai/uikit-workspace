@@ -6,12 +6,14 @@ export function useLoadAhead(
   ref: RefObject<HTMLDivElement | null>,
   {
     key,
+    viewport,
     enabled,
     loading,
     threshold,
     load,
   }: {
     key: string | number;
+    viewport?: { height: number; distanceToEnd: number };
     enabled: boolean;
     loading: boolean;
     threshold: number;
@@ -36,12 +38,13 @@ export function useLoadAhead(
       !enabled ||
       loading ||
       pending.current ||
-      node.clientHeight <= 0 ||
+      (viewport?.height ?? node.clientHeight) <= 0 ||
       attempted.current?.key === key
     )
       return;
     if (
-      node.scrollHeight - node.scrollTop - node.clientHeight >
+      (viewport?.distanceToEnd ??
+        node.scrollHeight - node.scrollTop - node.clientHeight) >
       Math.max(0, threshold)
     )
       return;
