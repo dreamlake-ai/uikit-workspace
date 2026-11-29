@@ -136,6 +136,10 @@ export interface TooltipProps {
   delayDuration?: number
   /** Preferred side of the trigger. Default 'top'. */
   side?: Side
+  /** Alignment along the trigger. Default 'center'. */
+  align?: 'start' | 'center' | 'end'
+  /** Shift along the trigger. Positive values move toward inline end on a top or bottom side. */
+  alignOffset?: number
   /** Gap between trigger and tooltip, in px. Default 6. */
   sideOffset?: number
   /** Follow mouse position; keyboard focus remains anchored to the trigger. */
@@ -168,6 +172,8 @@ export function Tooltip({
   onOpenChange,
   delayDuration,
   side = 'top',
+  align = 'center',
+  alignOffset = 0,
   sideOffset = 6,
   showArrow = true,
   followPointer = false,
@@ -202,11 +208,11 @@ export function Tooltip({
   const { refs, floatingStyles, context, update, isPositioned } = useFloating({
     open,
     onOpenChange: setOpen,
-    placement,
+    placement: align === 'center' ? placement : `${placement}-${align}`,
     whileElementsMounted: (reference, floating, run) =>
       autoUpdate(reference, floating, run, { animationFrame: pollFrames }),
     middleware: [
-      offset(sideOffset + (showArrow ? 4 : 0)),
+      offset({ mainAxis: sideOffset + (showArrow ? 4 : 0), crossAxis: alignOffset }),
       // `crossAxis: false` so flip judges only the axis the placement is ON.
       // With the default (true) a wide tooltip on a control near a viewport
       // edge was rejected for sticking out SIDEWAYS, and flip — running before
