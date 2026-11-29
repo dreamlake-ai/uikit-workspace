@@ -5,3 +5,5 @@ export type {
   UseVirtualListFlowOptions,
   UseVirtualListFlowResult,
 } from "./types";
+
+export { scrollVirtualListItemIntoView } from "./scrollVirtualListItemIntoView";

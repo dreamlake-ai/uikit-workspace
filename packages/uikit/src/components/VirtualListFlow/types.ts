@@ -11,6 +11,9 @@ export type { ItemHeight, ItemMeasurement } from "../VirtualList/types";
 import type { VirtualListProps } from "../VirtualList/types";
 
 export interface VirtualListFlowProps<T> extends VirtualListProps<T> {
+  /** Share an ancestor scroll pane. Undefined owns scrolling; null waits for the ancestor ref.
+   * External mode ignores height and disables list-local pull-to-refresh. */
+  scrollElement?: HTMLElement | null;
   /** Advance when the next cursor changes, including empty filtered pages. Defaults to items.length. */
   loadMoreKey?: string | number;
 }

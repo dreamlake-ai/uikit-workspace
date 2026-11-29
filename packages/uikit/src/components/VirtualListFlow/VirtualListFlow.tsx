@@ -31,6 +31,7 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -56,6 +57,7 @@ interface VirtualListFlowComponentProps<T>
 function VirtualListFlowInner<T>(
   {
     items,
+    scrollElement,
     itemHeight,
     estimatedItemHeight = 40,
     height = "100%",
@@ -81,7 +83,68 @@ function VirtualListFlowInner<T>(
   ref: React.ForwardedRef<HTMLDivElement>,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const pullDistance = usePullToRefresh(containerRef, onRefresh, refreshing);
+  const external = scrollElement !== undefined;
+  const rowsRef = useRef<HTMLDivElement>(null);
+  const pullDistance = usePullToRefresh(
+    containerRef,
+    external ? undefined : onRefresh,
+    refreshing,
+  );
+  const [externalViewport, setExternalViewport] = useState({
+    top: 0,
+    height: 0,
+    distanceToEnd: Infinity,
+  });
+  const measureExternal = useCallback(() => {
+    const rows = rowsRef.current;
+    if (!scrollElement || !rows) return;
+    const pane = scrollElement.getBoundingClientRect();
+    const box = rows.getBoundingClientRect();
+    const top = pane.top + scrollElement.clientTop;
+    const bottom = top + scrollElement.clientHeight;
+    const next = {
+      top: Math.max(0, top - box.top),
+      height: Math.max(0, bottom - Math.max(top, box.top)),
+      distanceToEnd: box.bottom - bottom,
+    };
+    setExternalViewport((old) =>
+      old.top === next.top &&
+      old.height === next.height &&
+      old.distanceToEnd === next.distanceToEnd
+        ? old
+        : next,
+    );
+  }, [scrollElement]);
+  useLayoutEffect(() => {
+    measureExternal();
+  });
+  useEffect(() => {
+    if (!scrollElement) return;
+    const update = () => measureExternal();
+    const scroll = () => {
+      measureExternal();
+      onScroll?.(scrollElement.scrollTop);
+    };
+    scrollElement.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", update);
+    const observer = new ResizeObserver(update);
+    observer.observe(scrollElement);
+    // Observe the list and preceding layout siblings: expanding metadata above
+    // the list changes its offset even when the pane itself does not resize.
+    let node: Element | null = containerRef.current;
+    while (node && node !== scrollElement) {
+      if (node.parentElement)
+        for (const sibling of node.parentElement.children)
+          observer.observe(sibling);
+      node = node.parentElement;
+    }
+    update();
+    return () => {
+      observer.disconnect();
+      scrollElement.removeEventListener("scroll", scroll);
+      window.removeEventListener("resize", update);
+    };
+  }, [scrollElement, measureExternal, onScroll]);
   const [scrollTop, setScrollTop] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
 
@@ -102,7 +165,7 @@ function VirtualListFlowInner<T>(
   // the panel resizes (e.g. parent layout shift).
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || external) return;
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         setContainerHeight(entry.contentRect.height);
@@ -111,7 +174,7 @@ function VirtualListFlowInner<T>(
     ro.observe(container);
     setContainerHeight(container.clientHeight);
     return () => ro.disconnect();
-  }, []);
+  }, [external]);
 
   // Measurement bookkeeping. `measurements` is a stable Map (kept in a
   // ref); `measurementVersion` is the signal for re-running the layout
@@ -134,9 +197,11 @@ function VirtualListFlowInner<T>(
       itemCount: items.length,
       itemHeight,
       estimatedItemHeight,
-      containerHeight: Math.max(0, containerHeight - stickyHeaderHeight),
+      containerHeight: external
+        ? externalViewport.height
+        : Math.max(0, containerHeight - stickyHeaderHeight),
       overscan,
-      scrollTop,
+      scrollTop: external ? externalViewport.top : scrollTop,
       measurements: measurementsRef.current,
       measurementVersion,
     });
@@ -152,6 +217,12 @@ function VirtualListFlowInner<T>(
 
   useLoadAhead(containerRef, {
     key: loadMoreKey,
+    viewport: external
+      ? {
+          height: externalViewport.height,
+          distanceToEnd: externalViewport.distanceToEnd,
+        }
+      : undefined,
     enabled: hasMore && !refreshing,
     loading: loadingMore,
     threshold: loadMoreThreshold,
@@ -194,23 +265,27 @@ function VirtualListFlowInner<T>(
   return (
     <div
       ref={setRefs}
-      className={cn("relative w-full overflow-auto", className)}
+      className={cn("relative w-full", !external && "overflow-auto", className)}
       style={{
-        height,
-        ...(onRefresh ? { overscrollBehaviorY: "contain" as const } : {}),
+        height: external ? undefined : height,
+        ...(!external && onRefresh
+          ? { overscrollBehaviorY: "contain" as const }
+          : {}),
         ...style,
       }}
       aria-busy={refreshing || undefined}
-      onScroll={handleScroll}
+      onScroll={external ? undefined : handleScroll}
       {...props}
     >
-      {onRefresh && (
+      {!external && onRefresh && (
         <PullRefreshDroplet distance={pullDistance} refreshing={refreshing} />
       )}
       {stickyHeader && stickyHeaderHeight > 0 && (
         <div className="sticky top-0 z-10">{stickyHeader}</div>
       )}
       <div
+        ref={rowsRef}
+        data-virtual-flow-rows
         style={{
           paddingTop: spaceAbove,
           paddingBottom: spaceBelow,

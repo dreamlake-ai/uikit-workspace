@@ -1,0 +1,63 @@
+.uikit-log-viewer {
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--f-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--ink);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.uikit-log-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 8px;
+  min-width: 0;
+}
+.uikit-log-viewer[data-line-numbers] .uikit-log-row {
+  grid-template-columns: 4ch minmax(0, 1fr);
+}
+.uikit-log-viewer[data-timestamps] .uikit-log-row {
+  grid-template-columns: 14ch minmax(0, 1fr);
+}
+.uikit-log-viewer[data-line-numbers][data-timestamps] .uikit-log-row {
+  grid-template-columns: 4ch 14ch minmax(0, 1fr);
+}
+.uikit-log-number {
+  color: var(--muted);
+  text-align: right;
+}
+.uikit-log-timestamp {
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.uikit-log-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.uikit-log-viewer[data-mode="preview"] .uikit-log-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.uikit-log-row[data-tone="muted"] {
+  color: var(--muted);
+}
+.uikit-log-row[data-tone="info"] {
+  color: var(--accent);
+}
+.uikit-log-row[data-tone="success"] {
+  color: var(--tone-green);
+}
+.uikit-log-row[data-tone="warning"] {
+  color: var(--tone-amber);
+}
+.uikit-log-row[data-tone="error"] {
+  color: var(--tone-red);
+}
+.uikit-log-check {
+  color: #23aaff;
+}
