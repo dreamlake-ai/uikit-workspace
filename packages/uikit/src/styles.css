@@ -1479,21 +1479,21 @@ html[data-theme="dark"] {
 .uikit-preview-stack-layer img, .uikit-preview-stack-layer video { object-fit: cover; }
 .uikit-preview-stack-layer[data-depth="0"] {
   z-index: 3;
-  transform: translate3d(calc(var(--uikit-preview-fan) * -25%), calc(var(--uikit-preview-fan) * 26%), calc(var(--uikit-preview-fan) * 90px)) rotateX(calc(var(--uikit-preview-fan) * -12deg)) rotateY(calc(var(--uikit-preview-fan) * -18deg)) rotate(calc(var(--uikit-preview-fan) * -14deg));
+  transform: translate3d(calc(var(--uikit-preview-fan) * -25%), calc(var(--uikit-preview-fan) * 26%), calc(var(--uikit-preview-fan) * 90px)) rotateX(calc(var(--uikit-preview-fan) * -12deg)) rotateY(calc(var(--uikit-preview-fan) * -18deg)) rotate(calc(var(--uikit-preview-fan) * -20deg));
 }
 .uikit-preview-stack-layer[data-depth="1"] {
   z-index: 2;
   opacity: calc(.75 + var(--uikit-preview-fan) * .15);
   filter: blur(.35px);
   backdrop-filter: blur(8px);
-  transform: translate3d(calc(4% - var(--uikit-preview-fan) * 16%), calc(-6% + var(--uikit-preview-fan) * 16%), calc(-12px + var(--uikit-preview-fan) * 40px)) rotateX(calc(var(--uikit-preview-fan) * -6deg)) rotateY(calc(var(--uikit-preview-fan) * -9deg)) rotate(calc(2deg - var(--uikit-preview-fan) * 9deg));
+  transform: translate3d(calc(4% - var(--uikit-preview-fan) * 6%), calc(-6% + var(--uikit-preview-fan) * 12%), calc(-12px + var(--uikit-preview-fan) * 40px)) rotateX(calc(var(--uikit-preview-fan) * -6deg)) rotateY(calc(var(--uikit-preview-fan) * -9deg)) rotate(calc(2deg - var(--uikit-preview-fan) * 2deg));
 }
 .uikit-preview-stack-layer[data-depth="2"] {
   z-index: 1;
   opacity: calc(.45 + var(--uikit-preview-fan) * .3);
   filter: blur(.6px);
   backdrop-filter: blur(12px);
-  transform: translate3d(calc(8% - var(--uikit-preview-fan) * 8%), calc(-12% + var(--uikit-preview-fan) * 12%), -24px) rotate(calc(4deg - var(--uikit-preview-fan) * 4deg));
+  transform: translate3d(calc(8% + var(--uikit-preview-fan) * 10%), calc(-12% - var(--uikit-preview-fan) * 6%), -24px) rotateX(calc(var(--uikit-preview-fan) * 6deg)) rotateY(calc(var(--uikit-preview-fan) * 10deg)) rotate(calc(4deg + var(--uikit-preview-fan) * 14deg));
 }
 .uikit-preview-stack[data-layers="1"] .uikit-preview-stack-layer { inset: 0; transform: none; }
 :is(button, a, [role="button"]):focus-visible .uikit-preview-stack { --uikit-preview-fan: 1; }

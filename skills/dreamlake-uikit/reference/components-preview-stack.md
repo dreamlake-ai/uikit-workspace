@@ -2,9 +2,10 @@
 
 Show what a folder or collection contains using a sharp representative cover, with
 up to two translucent, softly blurred covers behind it. The layers have perspective
-and spread toward the bottom left on hover or keyboard focus. The front cover
-springs furthest outward in three dimensions, the middle cover follows, and the
-back cover stays near its resting position. The thumbnail well and stack wrapper
+and fan in opposing directions on hover or keyboard focus. The front cover
+springs down-left in three dimensions with a counterclockwise turn, the middle
+cover stays near the center, and the rear cover opens up-right with a clockwise
+turn. This reveals each cover instead of sliding the whole deck to one side. The thumbnail well and stack wrapper
 keep exactly the same bounds: only the cards move. They remain still with reduced motion.
 Keep collection stacks above ordinary entries, in the host's existing grid.
 
