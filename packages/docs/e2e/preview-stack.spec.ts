@@ -1,8 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("collection covers keep one action, readable front and motion preferences", async ({
+test("book covers share one left edge, turn on hover, and keep one folder action", async ({
   page,
 }, testInfo) => {
+  test.skip(
+    Boolean(testInfo.project.use.hasTouch),
+    "Desktop pointer and keyboard contract",
+  );
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/components/preview-stack");
   await page.waitForLoadState("networkidle");
   const example = page.getByRole("region", { name: "Preview stack example" });
@@ -10,72 +16,74 @@ test("collection covers keep one action, readable front and motion preferences",
     name: "Load plates into dish rack 198 episodes",
   });
   const stack = first.locator(".uikit-preview-stack");
-  await expect(stack.locator(".uikit-preview-stack-layer")).toHaveCount(3);
-  await expect(
-    example
-      .getByRole("button", { name: "Single environment 1 environment" })
-      .locator(".uikit-preview-stack-layer"),
-  ).toHaveCount(1);
+  const layers = stack.locator(".uikit-preview-stack-layer");
+  const front = layers.nth(0);
+  const middle = layers.nth(1);
+  const rear = layers.nth(2);
+  const well = first.locator(".uikit-collection-icon--preview-stack");
+  await expect(layers).toHaveCount(3);
   await expect(stack).toHaveAttribute("aria-hidden", "true");
   await expect(stack).toHaveAttribute("inert", "");
-  await expect(stack.locator('[data-depth="0"]')).toHaveCSS("filter", "none");
-  await expect(stack.locator('[data-depth="0"]')).toHaveCSS(
-    "background-color",
-    "rgba(0, 0, 0, 0)",
-  );
-  const well = first.locator(".uikit-collection-icon--preview-stack");
   await expect(well).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(well).toHaveCSS("overflow", "visible");
-  const rear = stack.locator('[data-depth="2"]');
-  const rest = await rear.evaluate((el) => getComputedStyle(el).transform);
-  const front = stack.locator('[data-depth="0"]');
-  const middle = stack.locator('[data-depth="1"]');
-  const restingBounds = await front.boundingBox();
+  await expect(front).toHaveCSS("filter", "none");
+  await expect(middle).toHaveCSS("border-top-width", "4px");
+  await first.scrollIntoViewIfNeeded();
+  const wrapperBounds = (await stack.boundingBox())!;
   const wellBounds = await well.boundingBox();
-  const wrapperBounds = await stack.boundingBox();
-  await first.hover();
-  await page.waitForTimeout(500);
-  const expandedBounds = await front.boundingBox();
-  expect(expandedBounds!.x).toBeLessThan(restingBounds!.x - 15);
-  expect(expandedBounds!.y + expandedBounds!.height / 2).toBeGreaterThan(
-    restingBounds!.y + restingBounds!.height / 2 + 15,
-  );
-  expect(await well.boundingBox()).toEqual(wellBounds);
-  expect(await stack.boundingBox()).toEqual(wrapperBounds);
-  await expect(well).toHaveCSS("transform", "none");
-  await expect(stack).toHaveCSS("transform", "none");
-  const transforms = await Promise.all(
-    [front, middle, rear].map((layer) =>
-      layer.evaluate((el) => {
-        const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-        return { x: m.m41, y: m.m42, z: m.m43, angle: Math.atan2(m.m12, m.m11) * 180 / Math.PI };
+  const middleBounds = await middle.boundingBox();
+  const rest = await front.evaluate((el) => getComputedStyle(el).transform);
+  const widths: number[] = [];
+  for (const [pose, fraction] of [0.15, 0.5, 0.85].entries()) {
+    await page.mouse.move(
+      wrapperBounds.x + wrapperBounds.width * fraction,
+      wrapperBounds.y + wrapperBounds.height / 2,
+    );
+    await expect(stack).toHaveAttribute("data-page", String(pose));
+    await page.waitForTimeout(420);
+    widths.push((await front.boundingBox())!.width);
+    expect(await stack.boundingBox()).toEqual(wrapperBounds);
+    expect(await well.boundingBox()).toEqual(wellBounds);
+    expect(await middle.boundingBox()).toEqual(middleBounds);
+    await expect(middle).toHaveCSS("transform", "none");
+    const hinges = await layers.evaluateAll((elements) =>
+      elements.map((el) => {
+        const style = getComputedStyle(el);
+        const matrix = new DOMMatrixReadOnly(style.transform);
+        return {
+          origin: style.transformOrigin,
+          left: (el as HTMLElement).offsetLeft,
+          top: (el as HTMLElement).offsetTop,
+          height: (el as HTMLElement).offsetHeight,
+          // Pure Y rotation leaves every point on the shared left edge fixed.
+          shift: [
+            matrix.m12,
+            matrix.m21,
+            matrix.m23,
+            matrix.m32,
+            matrix.m41,
+            matrix.m42,
+            matrix.m43,
+          ],
+        };
       }),
-    ),
-  );
-  expect(transforms[0].x).toBeLessThan(transforms[1].x);
-  expect(transforms[0].y).toBeGreaterThan(transforms[1].y);
-  expect(transforms[0].z).toBeGreaterThan(60);
-  expect(transforms[1].z).toBeGreaterThan(transforms[2].z);
-  // A fan opens both sides, rather than moving every card down-left.
-  expect(transforms[0].x).toBeLessThan(0);
-  expect(transforms[0].y).toBeGreaterThan(0);
-  expect(transforms[2].x).toBeGreaterThan(0);
-  expect(transforms[2].y).toBeLessThan(0);
-  expect(transforms[0].angle).toBeLessThan(-15);
-  expect(transforms[2].angle).toBeGreaterThan(15);
-  expect(Math.abs(transforms[1].angle)).toBeLessThan(3);
-  await expect(
-    example
-      .getByRole("button", { name: "Single environment 1 environment" })
-      .locator('[data-depth="0"]'),
-  ).toHaveCSS("transform", "none");
-  await example.screenshot({
-    path: testInfo.outputPath("preview-stack-hover.png"),
-  });
+    );
+    expect(hinges[0]).toEqual(hinges[1]);
+    expect(hinges[2]).toEqual(hinges[1]);
+    expect(hinges[0].origin.startsWith("0px ")).toBe(true);
+    expect(hinges[0].shift).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    await example.screenshot({
+      path: testInfo.outputPath(`preview-stack-page-${pose}.png`),
+    });
+  }
+  expect(widths[0]).toBeGreaterThan(widths[1] + 10);
+  expect(widths[1]).toBeGreaterThan(widths[2] + 10);
+  await expect(example.getByRole("status")).toHaveText("Choose a collection");
   await page.mouse.move(0, 0);
+  await expect(stack).not.toHaveAttribute("data-page");
   await first.focus();
   await expect
-    .poll(() => rear.evaluate((el) => getComputedStyle(el).transform))
+    .poll(() => front.evaluate((el) => getComputedStyle(el).transform))
     .not.toBe(rest);
   await page.keyboard.press("Enter");
   await expect(example.getByRole("status")).toHaveText(
@@ -85,14 +93,16 @@ test("collection covers keep one action, readable front and motion preferences",
   await expect(
     example.getByRole("button", { name: "Pick up the mug 198 episodes" }),
   ).toBeFocused();
+  const single = example
+    .getByRole("button", { name: "Single environment 1 environment" })
+    .locator(".uikit-preview-stack-layer");
+  await expect(single).toHaveCount(1);
+  await expect(single).toHaveCSS("transform", "none");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await first.focus();
+  await first.hover();
+  await expect(front).toHaveCSS("transform", rest);
   await expect(rear).toHaveCSS("transition-duration", "0s");
-  await expect(rear).toHaveCSS("transform", rest);
-  await first.blur();
-  await example.screenshot({
-    path: testInfo.outputPath("preview-stack-light.png"),
-  });
+  await expect(stack).not.toHaveAttribute("data-page");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() =>
     document.documentElement.setAttribute("data-theme", "dark"),
@@ -105,4 +115,26 @@ test("collection covers keep one action, readable front and motion preferences",
   await example.screenshot({
     path: testInfo.outputPath("preview-stack-dark-narrow.png"),
   });
+  expect(errors).toEqual([]);
+});
+
+test("touch opens the collection without turning decorative pages", async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.use.hasTouch, "Touch contract");
+  await page.goto("/components/preview-stack");
+  await page.waitForLoadState("networkidle");
+  const example = page.getByRole("region", { name: "Preview stack example" });
+  const first = example.getByRole("button", {
+    name: "Load plates into dish rack 198 episodes",
+  });
+  const stack = first.locator(".uikit-preview-stack");
+  const front = stack.locator('[data-depth="0"]');
+  const rest = await front.evaluate((el) => getComputedStyle(el).transform);
+  await first.tap();
+  await expect(example.getByRole("status")).toHaveText(
+    "Opened: Load plates into dish rack",
+  );
+  await expect(stack).not.toHaveAttribute("data-page");
+  await expect(front).toHaveCSS("transform", rest);
 });

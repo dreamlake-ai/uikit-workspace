@@ -50,14 +50,14 @@ export function Demo() {
     <CollectionLayoutProvider value={2}>
       <section
         aria-label="Preview stack example"
-        style={{ padding: "32px 24px 0" }}
+        style={{ padding: "28px 16px 0" }}
       >
         <div
           style={{
             display: "grid",
             gridTemplateColumns:
-              "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-            gap: 20,
+              "repeat(auto-fit, minmax(min(100%, 120px), 1fr))",
+            gap: 24,
           }}
         >
           {[
