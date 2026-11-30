@@ -48,7 +48,7 @@ test("collection covers keep one action, readable front and motion preferences",
     [front, middle, rear].map((layer) =>
       layer.evaluate((el) => {
         const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-        return { x: m.m41, y: m.m42, z: m.m43 };
+        return { x: m.m41, y: m.m42, z: m.m43, angle: Math.atan2(m.m12, m.m11) * 180 / Math.PI };
       }),
     ),
   );
@@ -56,6 +56,14 @@ test("collection covers keep one action, readable front and motion preferences",
   expect(transforms[0].y).toBeGreaterThan(transforms[1].y);
   expect(transforms[0].z).toBeGreaterThan(60);
   expect(transforms[1].z).toBeGreaterThan(transforms[2].z);
+  // A fan opens both sides, rather than moving every card down-left.
+  expect(transforms[0].x).toBeLessThan(0);
+  expect(transforms[0].y).toBeGreaterThan(0);
+  expect(transforms[2].x).toBeGreaterThan(0);
+  expect(transforms[2].y).toBeLessThan(0);
+  expect(transforms[0].angle).toBeLessThan(-15);
+  expect(transforms[2].angle).toBeGreaterThan(15);
+  expect(Math.abs(transforms[1].angle)).toBeLessThan(3);
   await expect(
     example
       .getByRole("button", { name: "Single environment 1 environment" })
