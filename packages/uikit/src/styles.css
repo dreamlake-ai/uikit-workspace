@@ -1452,48 +1452,53 @@ html[data-theme="dark"] {
 .uikit-drawer-panel[data-direction="bottom"] { --uikit-drawer-y: 100%; }
 @media (prefers-reduced-motion: reduce) { .uikit-drawer-panel { animation: none; } }
 
-/* A collection's first cover remains readable; the rear covers suggest depth. */
+/* Collection pages share the middle cover's left edge as their book hinge. */
 .uikit-preview-stack {
   display: block;
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
   perspective: 900px;
-  isolation: isolate;
+  perspective-origin: 6% 48%;
+  transform-style: preserve-3d;
   pointer-events: none;
   user-select: none;
   --uikit-preview-fan: 0;
+  --uikit-preview-turn: 1;
 }
+.uikit-preview-stack[data-page="0"] { --uikit-preview-turn: 0; }
+.uikit-preview-stack[data-page="2"] { --uikit-preview-turn: 2; }
 .uikit-preview-stack-layer {
   position: absolute;
-  inset: 12% 8% 0 0;
+  inset: 4% 6% 8% 6%;
   overflow: hidden;
   border-radius: 5px;
   background: transparent;
   border: 1px solid color-mix(in srgb, var(--color-uikit-ink) 12%, transparent);
   box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
-  transform-origin: 80% 20%;
-  transition: transform 420ms cubic-bezier(.16,1.3,.36,1), opacity 240ms ease-out;
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(.2,.8,.2,1), opacity 240ms ease-out, filter 240ms ease-out;
 }
 .uikit-preview-stack-layer > * { width: 100%; height: 100%; }
 .uikit-preview-stack-layer img, .uikit-preview-stack-layer video { object-fit: cover; }
 .uikit-preview-stack-layer[data-depth="0"] {
   z-index: 3;
-  transform: translate3d(calc(var(--uikit-preview-fan) * -25%), calc(var(--uikit-preview-fan) * 26%), calc(var(--uikit-preview-fan) * 90px)) rotateX(calc(var(--uikit-preview-fan) * -12deg)) rotateY(calc(var(--uikit-preview-fan) * -18deg)) rotate(calc(var(--uikit-preview-fan) * -20deg));
+  transform: rotateY(calc(-3deg - var(--uikit-preview-fan) * (31deg + var(--uikit-preview-turn) * 30deg)));
 }
 .uikit-preview-stack-layer[data-depth="1"] {
   z-index: 2;
-  opacity: calc(.75 + var(--uikit-preview-fan) * .15);
-  filter: blur(.35px);
-  backdrop-filter: blur(8px);
-  transform: translate3d(calc(4% - var(--uikit-preview-fan) * 6%), calc(-6% + var(--uikit-preview-fan) * 12%), calc(-12px + var(--uikit-preview-fan) * 40px)) rotateX(calc(var(--uikit-preview-fan) * -6deg)) rotateY(calc(var(--uikit-preview-fan) * -9deg)) rotate(calc(2deg - var(--uikit-preview-fan) * 2deg));
+  /* The gray frame belongs to this one card, not the expanding deck. */
+  background: color-mix(in srgb, var(--color-uikit-ink) 9%, var(--bg, white));
+  border: 4px solid color-mix(in srgb, var(--color-uikit-ink) 12%, var(--bg, white));
+  opacity: calc(.82 + var(--uikit-preview-fan) * .18);
+  transform: none;
 }
 .uikit-preview-stack-layer[data-depth="2"] {
   z-index: 1;
-  opacity: calc(.45 + var(--uikit-preview-fan) * .3);
-  filter: blur(.6px);
-  backdrop-filter: blur(12px);
-  transform: translate3d(calc(8% + var(--uikit-preview-fan) * 10%), calc(-12% - var(--uikit-preview-fan) * 6%), -24px) rotateX(calc(var(--uikit-preview-fan) * 6deg)) rotateY(calc(var(--uikit-preview-fan) * 10deg)) rotate(calc(4deg + var(--uikit-preview-fan) * 14deg));
+  opacity: calc(.58 + var(--uikit-preview-fan) * .24);
+  filter: blur(calc(.35px - var(--uikit-preview-fan) * .35px));
+  backdrop-filter: blur(8px);
+  transform: rotateY(calc(8deg - var(--uikit-preview-fan) * (26deg + var(--uikit-preview-turn) * 14deg)));
 }
 .uikit-preview-stack[data-layers="1"] .uikit-preview-stack-layer { inset: 0; transform: none; }
 :is(button, a, [role="button"]):focus-visible .uikit-preview-stack { --uikit-preview-fan: 1; }

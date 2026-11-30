@@ -10,14 +10,16 @@ import source from "../../../components/specimens/components/preview-stack/Demo.
 
 # PreviewStack
 
-Show what a folder or collection contains using a sharp representative cover, with
-up to two translucent, softly blurred covers behind it. The layers have perspective
-and fan in opposing directions on hover or keyboard focus. The front cover
-springs down-left in three dimensions with a counterclockwise turn, the middle
-cover stays near the center, and the rear cover opens up-right with a clockwise
-turn. This reveals each cover instead of sliding the whole deck to one side. The thumbnail well and stack wrapper
-keep exactly the same bounds: only the cards move. They remain still with reduced motion.
-Keep collection stacks above ordinary entries, in the host's existing grid.
+Show up to three covers from a folder or collection. Keep the first cover sharp.
+On hover or keyboard focus, open the covers like a book. All pages use the left
+edge of the middle card as their hinge. The middle card stays flat and has a gray
+frame. The frame wraps that card, not the expanded deck.
+
+Move the pointer across the cover to turn through three page positions. This
+motion previews the collection. It does not select an episode or open a folder.
+The wrapper keeps the same size and position. Touch input and reduced motion
+keep the covers still. Put collection stacks above ordinary entries in the
+existing grid.
 
 <Preview source={source} filename="Demo.tsx">
   <Demo />
@@ -29,7 +31,8 @@ Wrap the stack and its title in one native link or button. Opening the collectio
 belongs to that wrapper; the stack is decorative, inert and pointer-transparent.
 Its previews are hidden from assistive technology so duplicate image descriptions
 do not repeat the collection name. Use noninteractive image or thumbnail nodes.
-Keep menus outside the primary action. The stack does not fetch files, resolve
+Keep menus outside the primary action in the DOM, but place them over the cover
+with a higher stacking level. Moving onto a menu must not open the collection. The stack does not fetch files, resolve
 permissions, create an episode list or start playback.
 
 ```tsx
@@ -51,8 +54,8 @@ no previews render nothing. The host chooses a folder icon, loading state or ret
 action when covers are unavailable. Resolve cover URLs through the same authorized
 asset path as ordinary previews, and do not download a whole scene for a cover.
 
-The stack fills its parent width with a 16:10 footprint, including space for its
-rear layers at rest. The stack has no background panel. Leave overflow visible
+The stack fills its parent width with a 16:10 footprint. Its middle card owns the
+frame. The wrapper has no background panel. Leave overflow visible
 around its host so the expanded covers can extend beyond that footprint. In a
 `CollectionRowBody`, set
 `classNames={{ icon: "uikit-collection-icon--preview-stack" }}` to remove the

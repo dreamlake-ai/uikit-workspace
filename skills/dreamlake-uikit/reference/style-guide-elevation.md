@@ -30,17 +30,14 @@ the component.
 
 ## Collection preview depth
 
-Use [PreviewStack](/components/preview-stack/) when covers represent the contents
-of a collection. Keep the representative front cover sharp and readable; at most
-two translucent, softly blurred covers sit behind it in an isolated perspective
-stack. Hover or keyboard focus fans the cards in opposing directions: the front
-springs down-left, the middle stays near center, and the rear opens up-right.
-The front and rear turn in opposite directions, with the front lifted furthest
-outward in three dimensions. Animate only the
-individual covers; the backing and thumbnail wrapper must not scale, translate or
-change bounds. Keep the backing transparent and the thumbnail host
-unclipped; use the `uikit-collection-icon--preview-stack` modifier in collection
-tiles. The fan extends beyond the resting footprint and stops for reduced motion. A single cover stays
-flat. This depth communicates a collection, not an extra modal or independent
-set of actions; navigation and the accessible name belong to one surrounding
-link or button.
+Use [PreviewStack](/components/preview-stack/) to show a collection's contents.
+Keep the first cover sharp. Use at most three covers. On hover or keyboard focus,
+the pages open like a book from the left edge of the middle card. The middle card
+stays flat. Its gray frame wraps that card, not the full deck. Pointer movement
+turns through three page positions without selecting or opening an item.
+
+Only the pages move. The wrapper and thumbnail well keep their size and position.
+Keep the well transparent and unclipped. In collection tiles, use
+`uikit-collection-icon--preview-stack`. Keep the menu above the pages. Touch input
+and reduced motion keep the covers still. A single cover stays flat. One
+surrounding link or button owns navigation and the accessible name.
