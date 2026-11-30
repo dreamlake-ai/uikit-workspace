@@ -28,6 +28,10 @@ test("book covers share one left edge, turn on hover, and keep one folder action
   await expect(well).toHaveCSS("overflow", "visible");
   await expect(front).toHaveCSS("filter", "none");
   await expect(middle).toHaveCSS("border-top-width", "4px");
+  // WebKit can honor explicit paint order instead of sorting these page planes.
+  await expect(front).toHaveCSS("z-index", "3");
+  await expect(rear).toHaveCSS("z-index", "2");
+  await expect(middle).toHaveCSS("z-index", "1");
   await first.scrollIntoViewIfNeeded();
   const wrapperBounds = (await stack.boundingBox())!;
   const wellBounds = await well.boundingBox();

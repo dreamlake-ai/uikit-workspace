@@ -33,7 +33,8 @@ the component.
 Use [PreviewStack](/components/preview-stack/) to show a collection's contents.
 Keep the first cover sharp. Use at most three covers. On hover or keyboard focus,
 the pages open like a book from the left edge of the middle card. The middle card
-stays flat. Its gray frame wraps that card, not the full deck. Pointer movement
+stays flat. Its gray frame wraps that card, not the full deck. Keep both turning
+pages above this frame in the stacking order. Pointer movement
 turns through three page positions without selecting or opening an item.
 
 Only the pages move. The wrapper and thumbnail well keep their size and position.

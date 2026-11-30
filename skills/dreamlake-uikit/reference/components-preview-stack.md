@@ -3,7 +3,8 @@
 Show up to three covers from a folder or collection. Keep the first cover sharp.
 On hover or keyboard focus, open the covers like a book. All pages use the left
 edge of the middle card as their hinge. The middle card stays flat and has a gray
-frame. The frame wraps that card, not the expanded deck.
+frame. The frame wraps that card, not the expanded deck. Both turning pages stay
+above the flat frame, including in Safari.
 
 Move the pointer across the cover to turn through three page positions. This
 motion previews the collection. It does not select an episode or open a folder.
