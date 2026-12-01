@@ -11,9 +11,13 @@ below. Failure takes priority over running. Other states have no outcome mark; t
 
 Layers use faint opaque pastel fills. Lower layers fade toward the neutral surface so
 foreground status remains clear without colors showing through overlapping layers.
+The resting stack fills its 24-unit drawing box more fully than before — each layer
+is 20 units wide and the stack reaches about 2 units from the top and bottom edges,
+roughly a tenth larger than the earlier 18-unit footprint — while the rendered slot
+stays `size` px (18 by default), so rows and neighboring labels do not shift.
 Two- and three-layer stacks share close, evenly spaced geometry; four categories
-use a slightly tighter gap to stay within the same bounds. Two categories
-stay centered in the same 18px slot. The completion check remains blue.
+use a tighter gap to stay within the same bounds. Two categories
+stay centered in the same slot. The completion check remains blue.
 
 ## Counts and completeness are explicit
 
@@ -49,16 +53,38 @@ existing semantic green/red/neutral colors and stays within the icon bounds.
 
 ## Collection disclosure states
 
-`active={expanded}` holds the layers fully spread while a group is open or selected.
-The default is `false`. Hover or keyboard focus gives a smaller fan; it never
-collapses an already active stack. Pointer hover applies only on hover-capable devices;
-keyboard focus uses focus-visible intent. A mouse or touch collapse returns to rest
-after pointer leave without needing to blur the control. Only the layers move: the status badge, icon
-slot and neighboring label stay fixed. Reduced motion removes transitions while
-retaining distinct resting, hover and expanded states.
+`active={selected}` marks the group as selected or expanded; the default is `false`.
+What it shows depends on the outcome:
+
+- **Decided outcome** (a red × or the blue completion check): the layers fade and
+  collapse toward the center while the mark grows to a full-size centered check or
+  cross. The row then reads as "this group, and its verdict". The SVG carries
+  `data-settled="true"` in this state.
+- **Running or undecided** (amber ring, or no mark at all): the layers hold the full
+  fan so the row still reads as a group in progress, and the running ring stays
+  with the stack. The SVG carries `data-open="true"` only.
+
+`active` changes only what is drawn. The accessible label, the exact counts, the
+`role="img"` contract and the `size` slot are the same in every state, so a selected
+row announces nothing new and nothing around it moves.
+
+Hover or keyboard focus gives a smaller fan; it never collapses an already active
+stack, and a settled stack ignores hover and focus hints. On the fan every layer
+moves, the bottom one included: the whole stack eases left, the top layer rises and
+the bottom drops, and each layer tilts about its own center so the fan opens above,
+below and to the left without shrinking. The outcome mark drifts a little with the
+stack instead of staying pinned. The icon slot and neighboring label stay fixed.
+
+Pointer hover applies only on hover-capable devices; keyboard focus uses
+focus-visible intent. A mouse or touch collapse returns to rest after pointer leave
+without needing to blur the control. Reduced motion removes the layer and mark
+transitions while retaining distinct resting, hover, expanded and settled states.
+Colors do not change between states: passed stays green, failed red, running amber,
+and the completion check `#23aaff`.
 
 `CollectionRow` and `[data-keyboard-row]` provide row hover/focus automatically.
 For a custom row, put `data-collection-motion` on its existing interactive host.
 Keep disclosure state with that host; the icon adds no click handler or focus target.
-The same recipe applies to `BindrCollectionIcon open` and `CollectionEntry expanded`.
+`BindrCollectionIcon open` and `CollectionEntry expanded` share the same fan hint
+but never settle; the settled state is specific to this icon's outcome mark.
 Do not add whole-icon bounce handlers or override the shared layer transforms.

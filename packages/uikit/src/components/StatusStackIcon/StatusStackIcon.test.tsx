@@ -129,3 +129,82 @@ it("prioritizes a clear failure badge over running without inventing a success s
   });
   expect(host.querySelector("[data-status-badge]")).toBeNull();
 });
+
+it("settles only a selected group with a decided outcome into the full-size mark", () => {
+  render({
+    counts: { passed: 8, failed: 2, other: 0 },
+    complete: true,
+    active: true,
+  });
+  let svg = host.querySelector("svg")!;
+  expect(svg.getAttribute("data-open")).toBe("true");
+  expect(svg.getAttribute("data-settled")).toBe("true");
+  expect(host.querySelector('[data-status-badge="failed"]')).not.toBeNull();
+  render({
+    counts: { passed: 8, failed: 0, other: 0 },
+    complete: true,
+    active: true,
+  });
+  svg = host.querySelector("svg")!;
+  expect(svg.getAttribute("data-settled")).toBe("true");
+  expect(host.querySelector("[data-status-check]")).not.toBeNull();
+  // Running, undecided and inactive groups keep their layers.
+  render({
+    counts: { passed: 4, failed: 0, running: 2, other: 1 },
+    complete: false,
+    active: true,
+  });
+  svg = host.querySelector("svg")!;
+  expect(svg.getAttribute("data-open")).toBe("true");
+  expect(svg.hasAttribute("data-settled")).toBe(false);
+  expect(host.querySelector('[data-status-badge="running"]')).not.toBeNull();
+  render({
+    counts: { passed: 5, failed: 0, other: 0 },
+    complete: false,
+    active: true,
+  });
+  expect(host.querySelector("svg")!.hasAttribute("data-settled")).toBe(false);
+  expect(host.querySelector("[data-status-badge]")).toBeNull();
+  render({
+    counts: { passed: 8, failed: 2, other: 0 },
+    complete: true,
+    active: false,
+  });
+  expect(host.querySelector("svg")!.hasAttribute("data-settled")).toBe(false);
+});
+
+it("drives every layer and the outcome mark from the shared fan variable", () => {
+  render({ counts: { passed: 8, failed: 2, other: 0 }, complete: true });
+  const layers = [
+    ...host.querySelectorAll<SVGPathElement>("[data-stack-layer]"),
+  ];
+  expect(layers).toHaveLength(2);
+  for (const layer of layers) {
+    expect(layer.style.transform).toContain("var(--uikit-stack-fan, 0)");
+    expect(layer.style.transform).toContain("var(--uikit-stack-settle, 0)");
+    expect(layer.style.transform).not.toContain("scaleX");
+  }
+  const badge = host.querySelector<SVGGElement>("[data-status-badge]")!;
+  expect(badge.style.transform).toContain("var(--uikit-stack-fan, 0)");
+  expect(badge.style.transform).toContain("var(--uikit-stack-settle, 0)");
+  // Resting geometry fills the 24-unit box more fully than the 18-unit
+  // original (18 wide, 8 tall) while staying inside it, and the pair stays
+  // centered on the vertical middle.
+  const diamonds = layers.map((layer) => {
+    const [left, centerY, , top, right, , , bottom] = layer
+      .getAttribute("d")!
+      .replace(/[MZ]/g, "")
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    return { left, right, top, bottom, centerY };
+  });
+  for (const { left, right, top, bottom } of diamonds) {
+    expect(right - left).toBeGreaterThanOrEqual(19.5);
+    expect(bottom - top).toBeGreaterThanOrEqual(8.6);
+    expect(left).toBeGreaterThanOrEqual(1.5);
+    expect(right).toBeLessThanOrEqual(22.5);
+  }
+  expect((diamonds[0].centerY + diamonds[1].centerY) / 2).toBeCloseTo(12, 5);
+  expect(diamonds[0].centerY - diamonds[1].centerY).toBeCloseTo(5.5, 5);
+});
