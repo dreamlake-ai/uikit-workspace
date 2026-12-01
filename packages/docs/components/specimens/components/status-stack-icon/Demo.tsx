@@ -112,8 +112,8 @@ export function Demo() {
         className="space-y-3 max-w-sm"
       >
         <p className="text-uikit-12 text-uikit-muted">
-          Hover for a hint; click to select a group. Finished groups trade their
-          layers for one full-size mark; a running group stays fanned.
+          Hover to fan the layers open to the left; click to select a group,
+          which spreads them a little more and fades the outcome mark.
         </p>
         {groups.map((group) => {
           const open = selected === group.id;

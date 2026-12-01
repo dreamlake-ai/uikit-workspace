@@ -6,8 +6,8 @@ import { test, expect, type Locator } from "@playwright/test";
  * reading bounding boxes: a tilted diamond's box over-reports by its corners,
  * and Chrome's client rects add the stroke, which the icon lets overflow.
  */
-const drawnBounds = (icon: Locator) =>
-  icon.evaluate((el) => {
+const drawnBounds = (icon: Locator, selector = "path, circle") =>
+  icon.evaluate((el, selector) => {
     const svg = el as SVGSVGElement;
     const toUser = svg.getScreenCTM()!.inverse();
     const bounds = {
@@ -16,9 +16,7 @@ const drawnBounds = (icon: Locator) =>
       maxX: -Infinity,
       maxY: -Infinity,
     };
-    for (const shape of svg.querySelectorAll<SVGGeometryElement>(
-      "path, circle",
-    )) {
+    for (const shape of svg.querySelectorAll<SVGGeometryElement>(selector)) {
       const matrix = toUser.multiply(shape.getScreenCTM()!);
       const length = shape.getTotalLength();
       for (let i = 0; i <= 48; i++) {
@@ -31,13 +29,22 @@ const drawnBounds = (icon: Locator) =>
       }
     }
     return bounds;
-  });
+  }, selector);
 const expectInsideViewBox = async (icon: Locator) => {
   const bounds = await drawnBounds(icon);
   expect(bounds.minX).toBeGreaterThanOrEqual(-0.05);
   expect(bounds.minY).toBeGreaterThanOrEqual(-0.05);
   expect(bounds.maxX).toBeLessThanOrEqual(24.05);
   expect(bounds.maxY).toBeLessThanOrEqual(24.05);
+};
+/** A fanned stack may reach a little past its box; the row padding absorbs it. */
+const FAN_OVERFLOW = 3.5;
+const expectNearViewBox = async (icon: Locator) => {
+  const bounds = await drawnBounds(icon);
+  expect(bounds.minX).toBeGreaterThanOrEqual(-FAN_OVERFLOW);
+  expect(bounds.minY).toBeGreaterThanOrEqual(-FAN_OVERFLOW);
+  expect(bounds.maxX).toBeLessThanOrEqual(24 + FAN_OVERFLOW);
+  expect(bounds.maxY).toBeLessThanOrEqual(24 + FAN_OVERFLOW);
 };
 
 test("status stacks keep exact accessible states and completion badge in a compact slot", async ({
@@ -126,16 +133,19 @@ test("status stacks keep exact accessible states and completion badge in a compa
           "var(--selected-bg)"),
     );
     // Exercise the largest category counts at rest and at full spread; the
-    // open fan (data-open alone, no settle) must still draw inside the box.
+    // resting stack draws inside the box and the open fan stays near it.
     await expectInsideViewBox(all);
     await expectInsideViewBox(running);
     await all.evaluate((el) => el.setAttribute("data-open", "true"));
     await running.evaluate((el) => el.setAttribute("data-open", "true"));
     await page.waitForTimeout(200);
-    await expectInsideViewBox(all);
-    await expectInsideViewBox(running);
+    await expectNearViewBox(all);
+    await expectNearViewBox(running);
     for (const layer of await running.locator("[data-status-layer]").all())
       await expect(layer).toHaveCSS("fill-opacity", "1");
+    await all.evaluate((el) => el.setAttribute("data-open", "false"));
+    await running.evaluate((el) => el.setAttribute("data-open", "false"));
+    await page.waitForTimeout(200);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -145,7 +155,7 @@ test("status stacks keep exact accessible states and completion badge in a compa
   ).toBe(true);
 });
 
-test("collection layers hint on hover, settle decided groups and keep running groups fanned", async ({
+test("collection layers fan open to the left on hover, spread a bit more when selected, and fade the mark", async ({
   page,
   isMobile,
 }) => {
@@ -165,7 +175,6 @@ test("collection layers hint on hover, settle decided groups and keep running gr
   const label = row.locator("span");
   await row.scrollIntoViewIfNeeded();
   const baseline = await label.boundingBox();
-  const iconBox = await icon.boundingBox();
   const fan = () =>
     icon.evaluate((el) =>
       getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
@@ -178,85 +187,79 @@ test("collection layers hint on hover, settle decided groups and keep running gr
     badge.evaluate((el) => getComputedStyle(el).transform);
   const rest = await transforms();
   const restBadge = await badgeTransform();
+  const restBounds = await drawnBounds(icon, "[data-stack-layer]");
+  await expectInsideViewBox(icon);
+  // Hover: a clearly visible fan. Every layer tilts about its right vertex, so
+  // the drawn outline grows to the left, above and below, and the mark drifts.
   await row.hover();
   await expect.poll(fan).toBe("0.4");
   await page.waitForTimeout(210);
   const hint = await transforms();
-  // Every layer moves on hover, the bottom one included, and the mark drifts with them.
   hint.forEach((t, i) => expect(t).not.toBe(rest[i]));
   expect(await badgeTransform()).not.toBe(restBadge);
-  await expectInsideViewBox(icon);
-  // Selecting a failed group collapses the layers behind a full-size centered cross.
+  const hintBounds = await drawnBounds(icon, "[data-stack-layer]");
+  expect(hintBounds.minX).toBeLessThan(restBounds.minX - 0.5);
+  expect(hintBounds.minY).toBeLessThan(restBounds.minY - 1);
+  expect(hintBounds.maxY).toBeGreaterThan(restBounds.maxY + 1);
+  // The right edge is the pivot: it does not move outward.
+  expect(hintBounds.maxX).toBeLessThanOrEqual(restBounds.maxX + 0.6);
+  await expectNearViewBox(icon);
+  await expect(badge).toHaveCSS("opacity", "1");
+  // Selected: the layers spread a bit more than the hint and the mark fades;
+  // nothing grows, and the layers stay visible.
   await row.click();
-  await expect(icon).toHaveAttribute("data-settled", "true");
-  await expect.poll(fan).toBe("0");
-  await page.waitForTimeout(210);
-  for (const layer of await layers.all())
-    await expect(layer).toHaveCSS("opacity", "0");
-  const settled = await badge.boundingBox();
-  const centerX = settled!.x + settled!.width / 2 - iconBox!.x;
-  const centerY = settled!.y + settled!.height / 2 - iconBox!.y;
-  expect(Math.abs(centerX - iconBox!.width / 2)).toBeLessThan(1.5);
-  expect(Math.abs(centerY - iconBox!.height / 2)).toBeLessThan(1.5);
-  expect(settled!.width).toBeGreaterThan(iconBox!.width * 0.55);
+  await expect(icon).toHaveAttribute("data-open", "true");
+  await expect.poll(fan).toBe("1");
   await page.mouse.move(0, 0);
-  await expect(icon).toHaveAttribute("data-settled", "true");
+  await expect.poll(fan).toBe("1");
+  await page.waitForTimeout(210);
+  const openBounds = await drawnBounds(icon, "[data-stack-layer]");
+  expect(openBounds.minX).toBeLessThan(hintBounds.minX);
+  expect(openBounds.minY).toBeLessThan(hintBounds.minY);
+  expect(openBounds.maxY).toBeGreaterThan(hintBounds.maxY);
+  await expectNearViewBox(icon);
+  await expect(badge).toHaveCSS("opacity", "0");
+  expect(await badgeTransform()).not.toContain("scale");
+  for (const layer of await layers.all())
+    await expect(layer).toHaveCSS("opacity", "1");
   await expect(row).toHaveAttribute("aria-pressed", "true");
   expect(await label.boundingBox()).toEqual(baseline);
   await expect(icon).toHaveCSS("width", "18px");
-  // A passed group settles into the blue check the same way.
+  // A passed group behaves the same: the blue check fades while open.
   const smoke = demo.getByRole("button", { name: /Smoke tests/ });
   await smoke.click();
   await page.mouse.move(0, 0);
   const smokeIcon = smoke.locator(".uikit-stack-motion");
-  await expect(smokeIcon).toHaveAttribute("data-settled", "true");
+  await expect(smokeIcon).toHaveAttribute("data-open", "true");
   await expect(icon).toHaveAttribute("data-open", "false");
+  await expect(smokeIcon.locator("[data-status-badge]")).toHaveCSS(
+    "opacity",
+    "0",
+  );
   await expect(
     smokeIcon.locator("[data-status-check] path:last-child"),
   ).toHaveCSS("stroke", "rgb(35, 170, 255)");
-  // A running group stays a fanned stack with its ring, inside the slot.
+  // A running group keeps its amber layer while open; the ring fades like the others.
   const nightly = demo.getByRole("button", { name: /Nightly evaluation/ });
   await nightly.click();
   await page.mouse.move(0, 0);
   const nightlyIcon = nightly.locator(".uikit-stack-motion");
   await expect(nightlyIcon).toHaveAttribute("data-open", "true");
-  await expect(nightlyIcon).not.toHaveAttribute("data-settled", "true");
-  await expect
-    .poll(() =>
-      nightlyIcon.evaluate((el) =>
-        getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
-      ),
-    )
-    .toBe("1");
-  await page.waitForTimeout(210);
   await expect(
-    nightlyIcon.locator('[data-status-badge="running"]'),
-  ).toBeVisible();
-  for (const child of await nightlyIcon
-    .locator("[data-stack-layer], [data-status-badge]")
-    .all())
-    await expect(child).toHaveCSS("opacity", "1");
-  await expectInsideViewBox(nightlyIcon);
-  // The open fan reaches past its resting outline above, below and to the left.
-  const nightlyLayers = nightlyIcon.locator("[data-stack-layer]");
-  const openBounds = await drawnBounds(nightlyIcon);
+    nightlyIcon.locator('[data-status-layer="running"]'),
+  ).toHaveCount(1);
+  await expect(nightlyIcon.locator('[data-status-badge="running"]')).toHaveCSS(
+    "opacity",
+    "0",
+  );
+  await expect(nightlyIcon.locator("[data-stack-layer]")).toHaveCount(3);
+  await expectNearViewBox(nightlyIcon);
   await nightly.click();
   await page.mouse.move(0, 0);
   await expect(nightlyIcon).toHaveAttribute("data-open", "false");
-  await page.waitForTimeout(210);
-  const restBounds = await drawnBounds(nightlyIcon);
-  expect(openBounds.minX).toBeLessThan(restBounds.minX);
-  expect(openBounds.minY).toBeLessThan(restBounds.minY);
-  expect(openBounds.maxY).toBeGreaterThan(restBounds.maxY);
-  await expect(nightlyLayers).toHaveCount(3);
-  await nightly.click();
-  await page.mouse.move(0, 0);
-  await expect(nightlyIcon).toHaveAttribute("data-open", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(layers.first()).toHaveCSS("transition-duration", "0s");
   await expect(badge).toHaveCSS("transition-duration", "0s");
-  await nightly.click();
-  await page.mouse.move(0, 0);
   await expect.poll(fan).toBe("0");
   await row.focus();
   await page.keyboard.press("Tab");
@@ -264,10 +267,11 @@ test("collection layers hint on hover, settle decided groups and keep running gr
   await expect(row).toBeFocused();
   await expect.poll(fan).toBe("0.4");
   await page.keyboard.press("Enter");
-  await expect(icon).toHaveAttribute("data-settled", "true");
-  await expect.poll(fan).toBe("0");
+  await expect(icon).toHaveAttribute("data-open", "true");
+  await expect.poll(fan).toBe("1");
   await page.keyboard.press("Enter");
-  await expect(icon).not.toHaveAttribute("data-settled", "true");
+  await expect(icon).toHaveAttribute("data-open", "false");
+  await expect.poll(fan).toBe("0.4");
   for (const theme of ["light", "dark"]) {
     await page.evaluate(
       (t) => document.documentElement.setAttribute("data-theme", t),
@@ -278,6 +282,9 @@ test("collection layers hint on hover, settle decided groups and keep running gr
     });
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  // Let the narrow layout settle before measuring; an immediate read can
+  // catch the previous width's scroll extent.
+  await page.waitForTimeout(150);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -343,13 +350,14 @@ test("touch collection tap closes without a sticky hover hint", async ({
     icon.evaluate((el) =>
       getComputedStyle(el).getPropertyValue("--uikit-stack-fan").trim(),
     );
-  // A decided group settles on tap: the shared fan is forced to rest while
-  // the mark takes over, and a second tap restores the layers.
+  // A tap opens the group: the fan holds its wider spread and the mark fades;
+  // a second tap returns to rest with no sticky hover hint.
   await row.tap();
-  await expect(icon).toHaveAttribute("data-settled", "true");
-  await expect.poll(fan).toBe("0");
+  await expect(icon).toHaveAttribute("data-open", "true");
+  await expect.poll(fan).toBe("1");
+  await expect(icon.locator("[data-status-badge]")).toHaveCSS("opacity", "0");
   await row.tap();
-  await expect(icon).not.toHaveAttribute("data-settled", "true");
+  await expect(icon).toHaveAttribute("data-open", "false");
   await expect.poll(fan).toBe("0");
   const running = page
     .getByRole("region", { name: "Collection disclosure motion" })

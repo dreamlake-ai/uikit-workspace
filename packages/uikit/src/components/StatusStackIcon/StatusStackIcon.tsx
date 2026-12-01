@@ -16,9 +16,9 @@ export interface StatusStackIconProps {
   /** Explicit inventory/report completeness; never inferred from reported successes. */
   complete: boolean;
   /**
-   * The group is selected or expanded. A terminal outcome (failure, or the
-   * completion check) settles into a full-size centered mark; running and
-   * undecided groups hold the full fan instead.
+   * The group is selected or expanded: the layers hold a wider fan than the
+   * hover hint and the outcome mark fades out, since the children now show
+   * their outcomes.
    */
   active?: boolean;
   size?: number;
@@ -38,22 +38,22 @@ const tones = {
 
 /* Layer geometry in the 24-unit viewBox. A resting stack spans about 2..22
    both ways — roughly a tenth larger than the original 18-unit footprint —
-   while the rendered slot stays `size` px. Layer paths stay inside the box
-   in every state; only the 1.5-unit stroke may reach past the top or bottom
-   edge, by at most half its width, when a running stack holds the full fan. */
+   while the rendered slot stays `size` px. The fan pivots on each layer's
+   right vertex, so the stack opens toward the left like a hand of cards; the
+   SVG lets it overflow its box a little, which the row's padding absorbs. */
 const HALF_W = 9.9;
 const HALF_H = 4.4;
-/* Horizontal shift of the whole stack, and the outermost layers' tilt, at
-   full fan. Both scale with --uikit-stack-fan (0 rest, 0.4 hint, 1 open). */
-const FAN_SHIFT_X = 0.9;
-const FAN_TILT = 4;
-/* Vertical room a tilted layer needs beyond its own half height. */
-const TILT_RISE = HALF_W * Math.sin((FAN_TILT * Math.PI) / 180);
-const MAX_SPREAD = 2.8;
 const STROKE = 1.5;
-/* Where the outcome mark sits at rest, and how far it travels when settled. */
+/* Outermost layers' tilt about the right vertex, and the extra vertical
+   separation, at --uikit-stack-fan-eased = 1. The hint (eased 0.4) opens
+   ±8°; open (eased 0.64) ±12.8°. */
+const FAN_TILT = 20;
+const FAN_SPREAD = 1.5;
+/* The whole stack also eases left as it fans, so the hint reads as opening
+   toward the left rather than only pivoting. */
+const FAN_SHIFT_X = 2.5;
+/* Where the outcome mark sits, and how far it drifts with the fan. */
 const BADGE_AT = 17;
-const BADGE_SETTLED_SCALE = 1.6;
 
 /** Category layers, not a progress percentage. Counts and completeness belong to the caller. */
 export function StatusStackIcon({
@@ -92,23 +92,11 @@ export function StatusStackIcon({
     present.length > 1
       ? present
       : Array.from({ length: 3 }, () => present[0] ?? "other");
-  // Only a decided outcome settles; a running or undecided group keeps its
-  // fanned stack so the row still reads as a group in progress.
-  const settled =
-    active === true && (outcome === "passed" || outcome === "failed");
   const spacing = layers.length === 4 ? 4 : 5.5;
-  const outerCenter = 12 + ((layers.length - 1) / 2) * spacing;
-  // Spread the outer layers as far as the viewBox allows once tilted, so the
-  // open fan never leaves the icon slot for any category count.
-  const spread = Math.min(
-    MAX_SPREAD,
-    2 * (24 - HALF_H - TILT_RISE - outerCenter),
-  );
   const summary = valid
     ? `${counts.passed} passed, ${counts.failed} failed, ${running} running, ${counts.other} other; ${complete === true ? "complete" : "incomplete"}`
     : "Status unavailable";
-  const fan = "var(--uikit-stack-fan, 0)";
-  const settle = "var(--uikit-stack-settle, 0)";
+  const fan = "var(--uikit-stack-fan-eased, 0)";
   return (
     <svg
       viewBox="0 0 24 24"
@@ -122,7 +110,6 @@ export function StatusStackIcon({
       }
       className={["uikit-stack-motion", className].filter(Boolean).join(" ")}
       data-open={active}
-      data-settled={settled || undefined}
       data-status-stack=""
       data-all-passed={allPassed || undefined}
       data-complete={complete === true}
@@ -135,14 +122,11 @@ export function StatusStackIcon({
         const center = 12 + ((layers.length - 1) / 2 - index) * spacing;
         const pastel = `color-mix(in srgb, ${tones[status]} ${8 + depth * 12}%, var(--bg, #fff))`;
         const outline = `color-mix(in srgb, ${tones[status]} ${20 + depth * 18}%, var(--bg, #fff))`;
-        // Every layer moves with the fan: the whole stack eases left, the
-        // top rises and the bottom drops, and each tilts about its own center
-        // so the fan opens above, below and to the left. Settling pulls the
-        // layers into the middle and shrinks them under the growing mark.
-        const fanX = `${fan} * ${-FAN_SHIFT_X}px`;
-        const fanY = `${fan} * ${((0.5 - depth) * spread).toFixed(3)}px`;
-        const settleY = `${settle} * ${(12 - center).toFixed(3)}px`;
+        // Every layer moves with the fan: each tilts about its right vertex so
+        // the left ends spread apart, the top rising and the bottom dropping,
+        // with a little extra vertical separation so the layers stay distinct.
         const tilt = `${fan} * ${((depth - 0.5) * 2 * FAN_TILT).toFixed(3)}deg`;
+        const spreadY = `${fan} * ${((0.5 - depth) * FAN_SPREAD).toFixed(3)}px`;
         return (
           <path
             key={index}
@@ -150,8 +134,8 @@ export function StatusStackIcon({
             data-stack-layer=""
             style={
               {
-                transformOrigin: `12px ${center}px`,
-                transform: `translate(calc(${fanX}), calc(${fanY} + ${settleY})) rotate(calc(${tilt})) scale(calc(1 - ${settle} * .35))`,
+                transformOrigin: `${12 + HALF_W}px ${center}px`,
+                transform: `translate(calc(${fan} * ${-FAN_SHIFT_X}px), calc(${spreadY})) rotate(calc(${tilt}))`,
               } as CSSProperties
             }
             d={`M${12 - HALF_W} ${center} 12 ${center - HALF_H} ${12 + HALF_W} ${center} 12 ${center + HALF_H}Z`}
@@ -171,22 +155,16 @@ export function StatusStackIcon({
           strokeLinejoin="round"
           style={
             {
-              // Drawn about its own origin so one transform both parks the
-              // mark at the lower right (drifting with the fan) and, when
-              // settled, carries it to the center at full size.
+              // Drawn about its own origin and parked at the lower right; it
+              // drifts a touch with the fan and fades while the group is open.
               transformOrigin: "0 0",
-              transform: `translate(calc(${BADGE_AT}px + ${fan} * ${-FAN_SHIFT_X}px + ${settle} * ${12 - BADGE_AT}px), calc(${BADGE_AT}px + ${fan} * .3px + ${settle} * ${12 - BADGE_AT}px)) scale(calc(1 + ${settle} * ${BADGE_SETTLED_SCALE - 1}))`,
+              transform: `translate(calc(${BADGE_AT}px + ${fan} * -1px), calc(${BADGE_AT}px + ${fan} * .6px))`,
             } as CSSProperties
           }
         >
           {outcome === "running" ? (
             <>
-              <circle
-                data-status-halo=""
-                r={4.5}
-                stroke="var(--bg, #fff)"
-                strokeWidth={4}
-              />
+              <circle r={4.5} stroke="var(--bg, #fff)" strokeWidth={4} />
               <circle
                 r={4.5}
                 stroke={tones.running}
@@ -198,7 +176,6 @@ export function StatusStackIcon({
           ) : (
             <>
               <path
-                data-status-halo=""
                 d={
                   outcome === "passed"
                     ? "m-5 0 4 4 6-8"

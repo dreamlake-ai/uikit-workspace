@@ -1,44 +1,31 @@
 /* Status-stack-only motion. The shared CollectionMotion sheet owns the fan
-   value (hover hint, focus intent, open = full fan); this sheet adds the
-   settled state a selected group with a terminal outcome collapses into. */
+   value (0 rest, 0.4 hover and focus hint, 1 open). This sheet eases that value
+   so the hint is clearly visible and the open state spreads only a bit more,
+   and fades the outcome mark while the group is open. */
 .uikit-stack-motion[data-status-stack] {
-  --uikit-stack-settle: 0;
+  /* 0 → 0, 0.4 → 0.4, 1 → 0.64 */
+  --uikit-stack-fan-eased: calc(
+    var(--uikit-stack-fan, 0) - max(0, var(--uikit-stack-fan, 0) - 0.4) * 0.6
+  );
   overflow: visible;
 }
-/* Selected + terminal outcome: the layers fade and collapse while the mark
-   grows to a full-size centered check or cross. Hover and focus hints are
-   suppressed; there is nothing left to fan. */
-.uikit-stack-motion[data-status-stack][data-settled="true"] {
-  --uikit-stack-fan: 0;
-  --uikit-stack-settle: 1;
-}
-/* Plain opacity values, not calc(): Chromium can crash interpolating a calc()
-   opacity when the subtree is hidden mid-transition. */
 .uikit-stack-motion[data-status-stack] [data-stack-layer] {
+  transition: transform 180ms ease-out;
+}
+.uikit-stack-motion[data-status-stack] [data-status-badge] {
   opacity: 1;
   transition:
     transform 180ms ease-out,
     opacity 180ms ease-out;
 }
-.uikit-stack-motion[data-status-stack][data-settled="true"] [data-stack-layer] {
-  opacity: 0;
-}
-.uikit-stack-motion[data-status-stack] [data-status-badge] {
-  transition: transform 180ms ease-out;
-}
-/* The surface-colored halo only separates the mark from layers underneath.
-   Once those have faded it would scale into a pale blob on a tinted row. */
-.uikit-stack-motion[data-status-stack] [data-status-halo] {
-  opacity: 1;
-  transition: opacity 180ms ease-out;
-}
-.uikit-stack-motion[data-status-stack][data-settled="true"] [data-status-halo] {
+/* Open or selected: the layers hold their wider fan and the mark fades away
+   rather than growing; the children now carry the outcome. */
+.uikit-stack-motion[data-status-stack][data-open="true"] [data-status-badge] {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .uikit-stack-motion[data-status-stack] [data-stack-layer],
-  .uikit-stack-motion[data-status-stack] [data-status-badge],
-  .uikit-stack-motion[data-status-stack] [data-status-halo] {
+  .uikit-stack-motion[data-status-stack] [data-status-badge] {
     transition: none;
   }
 }

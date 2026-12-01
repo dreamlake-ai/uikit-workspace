@@ -130,47 +130,38 @@ it("prioritizes a clear failure badge over running without inventing a success s
   expect(host.querySelector("[data-status-badge]")).toBeNull();
 });
 
-it("settles only a selected group with a decided outcome into the full-size mark", () => {
+it("marks a selected group open without changing its layers, mark or label", () => {
   render({
     counts: { passed: 8, failed: 2, other: 0 },
     complete: true,
     active: true,
   });
-  let svg = host.querySelector("svg")!;
+  const svg = host.querySelector("svg")!;
   expect(svg.getAttribute("data-open")).toBe("true");
-  expect(svg.getAttribute("data-settled")).toBe("true");
-  expect(host.querySelector('[data-status-badge="failed"]')).not.toBeNull();
-  render({
-    counts: { passed: 8, failed: 0, other: 0 },
-    complete: true,
-    active: true,
-  });
-  svg = host.querySelector("svg")!;
-  expect(svg.getAttribute("data-settled")).toBe("true");
-  expect(host.querySelector("[data-status-check]")).not.toBeNull();
-  // Running, undecided and inactive groups keep their layers.
+  expect(svg.hasAttribute("data-settled")).toBe(false);
+  // The mark stays in the DOM (the stylesheet fades it); nothing is scaled.
+  const badge = host.querySelector<SVGGElement>(
+    '[data-status-badge="failed"]',
+  )!;
+  expect(badge).not.toBeNull();
+  expect(badge.style.transform).not.toContain("scale");
+  expect(svg.getAttribute("aria-label")).toBe(
+    "8 passed, 2 failed, 0 running, 0 other; complete",
+  );
+  expect(host.querySelectorAll("[data-stack-layer]")).toHaveLength(2);
   render({
     counts: { passed: 4, failed: 0, running: 2, other: 1 },
     complete: false,
     active: true,
   });
-  svg = host.querySelector("svg")!;
-  expect(svg.getAttribute("data-open")).toBe("true");
-  expect(svg.hasAttribute("data-settled")).toBe(false);
+  expect(host.querySelector("svg")!.getAttribute("data-open")).toBe("true");
   expect(host.querySelector('[data-status-badge="running"]')).not.toBeNull();
-  render({
-    counts: { passed: 5, failed: 0, other: 0 },
-    complete: false,
-    active: true,
-  });
-  expect(host.querySelector("svg")!.hasAttribute("data-settled")).toBe(false);
-  expect(host.querySelector("[data-status-badge]")).toBeNull();
   render({
     counts: { passed: 8, failed: 2, other: 0 },
     complete: true,
     active: false,
   });
-  expect(host.querySelector("svg")!.hasAttribute("data-settled")).toBe(false);
+  expect(host.querySelector("svg")!.getAttribute("data-open")).toBe("false");
 });
 
 it("drives every layer and the outcome mark from the shared fan variable", () => {
@@ -180,13 +171,17 @@ it("drives every layer and the outcome mark from the shared fan variable", () =>
   ];
   expect(layers).toHaveLength(2);
   for (const layer of layers) {
-    expect(layer.style.transform).toContain("var(--uikit-stack-fan, 0)");
-    expect(layer.style.transform).toContain("var(--uikit-stack-settle, 0)");
-    expect(layer.style.transform).not.toContain("scaleX");
+    // Each layer tilts about its right vertex, so the fan opens to the left.
+    expect(layer.style.transform).toContain("var(--uikit-stack-fan-eased, 0)");
+    expect(layer.style.transform).toContain("rotate(");
+    expect(layer.style.transform).not.toContain("scale");
+    expect(layer.style.transformOrigin).toBe(
+      "21.9px " + layer.style.transformOrigin.split(" ")[1],
+    );
   }
   const badge = host.querySelector<SVGGElement>("[data-status-badge]")!;
-  expect(badge.style.transform).toContain("var(--uikit-stack-fan, 0)");
-  expect(badge.style.transform).toContain("var(--uikit-stack-settle, 0)");
+  expect(badge.style.transform).toContain("var(--uikit-stack-fan-eased, 0)");
+  expect(badge.style.transform).not.toContain("scale");
   // Resting geometry fills the 24-unit box more fully than the 18-unit
   // original (18 wide, 8 tall) while staying inside it, and the pair stays
   // centered on the vertical middle.
