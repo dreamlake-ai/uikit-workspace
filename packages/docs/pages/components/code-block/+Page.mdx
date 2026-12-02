@@ -10,6 +10,8 @@ import { EditableSpec } from '../../../components/specimens/components/code-bloc
 import { PlainSpec } from '../../../components/specimens/components/code-block/PlainSpec'
 import previewSrc from '../../../components/specimens/components/code-block/PreviewSpec.tsx?raw'
 import editableSrc from '../../../components/specimens/components/code-block/EditableSpec.tsx?raw'
+import { TabbedCodeSpec } from '../../../components/specimens/components/code-block/TabbedCodeSpec'
+import tabbedSrc from '../../../components/specimens/components/code-block/TabbedCodeSpec.tsx?raw'
 import plainSrc from '../../../components/specimens/components/code-block/PlainSpec.tsx?raw'
 
 # CodeBlock
@@ -32,6 +34,15 @@ for a viewer pointed at arbitrary user files.
 
 <Preview source={previewSrc} filename="PreviewSpec.tsx">
   <PreviewSpec />
+</Preview>
+
+## Tabbed code examples
+
+Use `Tabs` to pick a snippet and render it in one `CodeBlock`. Put the
+language on the tab and the filename on the code panel.
+
+<Preview source={tabbedSrc} filename="TabbedCodeSpec.tsx">
+  <TabbedCodeSpec />
 </Preview>
 
 ## Editable
