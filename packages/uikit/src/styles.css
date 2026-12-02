@@ -1224,9 +1224,18 @@ html[data-theme="dark"] {
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   min-height: 30px;
   gap: 2px;
   border: 0;
+}
+@media (forced-colors: none) {
+  .uikit-tabbed-container .uikit-tabbed-container-tabs {
+    scrollbar-width: none;
+  }
+  .uikit-tabbed-container .uikit-tabbed-container-tabs::-webkit-scrollbar {
+    display: none;
+  }
 }
 .uikit-tabbed-container-tabs [role="tab"] {
   position: relative;
@@ -1268,7 +1277,8 @@ html[data-theme="dark"] {
   position: relative;
   z-index: 1;
   border-color: var(--faint);
-  border-bottom-color: var(--code-bg);
+  border-bottom: 0;
+  padding-bottom: 5px;
   background: var(--code-bg);
   color: var(--ink);
   font-weight: 600;
