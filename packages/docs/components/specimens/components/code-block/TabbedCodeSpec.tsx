@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { CodeBlock, Tabs } from '@dreamlake/uikit'
+import { CodeBlock, TabbedContainer } from '@dreamlake/uikit'
 
 const samples = [
   {
@@ -17,27 +16,25 @@ const samples = [
 ]
 
 export function TabbedCodeSpec() {
-  const [active, setActive] = useState('shell')
-  const sample = samples.find(({ value }) => value === active) ?? samples[0]!
-
   return (
-    <div className="min-w-0 w-full">
-      <Tabs
-        tabs={samples}
-        value={active}
-        onChange={setActive}
-        size="sm"
-        indicatorHeight={2}
-      />
-      <div role="tabpanel" aria-label={sample.label}>
-        <CodeBlock
-          value={sample.code}
-          filename={sample.filename}
-          showLang={false}
-          minHeight={96}
-          wrap
-        />
-      </div>
-    </div>
+    <TabbedContainer
+      aria-label="Code examples"
+      contentClassName="p-0!"
+      keepMounted={false}
+      items={samples.map(({ value, label, filename, code }) => ({
+        value,
+        label,
+        children: (
+          <CodeBlock
+            value={code}
+            filename={filename}
+            showLang={false}
+            minHeight={96}
+            wrap
+            className="rounded-none border-0"
+          />
+        ),
+      }))}
+    />
   )
 }
