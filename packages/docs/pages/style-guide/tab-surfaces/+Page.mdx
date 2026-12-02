@@ -31,6 +31,8 @@ UIKit calls background colors **surfaces**. A document or file preview normally 
 
 The tab strip remains on the workspace background. Set `--uikit-document-surface` to the content fill. Do not assume that a UI “panel” uses `--panel-bg`: document panels use `--bg`. In dark mode `--panel-bg` and `--bg` can be the same color; their semantic roles remain distinct. See [Color](/style-guide/color) for the full surface stack.
 
+In a [Tabbed container](/components/tabbed-container), the selected tab uses a light border on three sides and opens onto the matching code surface. The tab strip scrolls horizontally when it overflows.
+
 ## Compare the styles
 
 Use the site theme switcher to compare light and dark. Each example uses the same UIKit primitives, keeps its width stable, and retains drafts when you switch tabs.
