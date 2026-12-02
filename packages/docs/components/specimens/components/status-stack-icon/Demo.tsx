@@ -52,9 +52,36 @@ const examples: {
     complete: true,
   },
 ];
+/** Groups a row can select: a terminal failure, a terminal pass, and a run in progress. */
+const groups: {
+  id: string;
+  name: string;
+  counts: StatusStackCounts;
+  complete: boolean;
+}[] = [
+  {
+    id: "quality",
+    name: "Model quality",
+    counts: { passed: 8, failed: 2, other: 0 },
+    complete: true,
+  },
+  {
+    id: "smoke",
+    name: "Smoke tests",
+    counts: { passed: 6, failed: 0, other: 0 },
+    complete: true,
+  },
+  {
+    id: "nightly",
+    name: "Nightly evaluation",
+    counts: { passed: 4, failed: 0, running: 2, other: 1 },
+    complete: false,
+  },
+];
 export function Demo() {
   const [complete, setComplete] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
   return (
     <section aria-label="Status stack example" className="space-y-4 p-4">
       <ul className="space-y-3">
@@ -85,23 +112,30 @@ export function Demo() {
         className="space-y-3 max-w-sm"
       >
         <p className="text-uikit-12 text-uikit-muted">
-          Hover for a hint; click to keep the collection open.
+          Hover to fan the layers open to the left; click to select a group,
+          which spreads them a little more and fades the outcome mark.
         </p>
-        <button
-          type="button"
-          data-collection-motion=""
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          className="flex items-center gap-3 w-full text-left text-uikit-12"
-        >
-          <StatusStackIcon
-            active={expanded}
-            counts={{ passed: 8, failed: 2, other: 0 }}
-            complete
-            label="Group outcomes"
-          />
-          <span>Model quality</span>
-        </button>
+        {groups.map((group) => {
+          const open = selected === group.id;
+          return (
+            <button
+              key={group.id}
+              type="button"
+              data-collection-motion=""
+              aria-pressed={open}
+              onClick={() => setSelected(open ? null : group.id)}
+              className="flex items-center gap-3 w-full text-left text-uikit-12"
+            >
+              <StatusStackIcon
+                active={open}
+                counts={group.counts}
+                complete={group.complete}
+                label={group.name}
+              />
+              <span>{group.name}</span>
+            </button>
+          );
+        })}
         <button
           type="button"
           data-collection-motion=""
