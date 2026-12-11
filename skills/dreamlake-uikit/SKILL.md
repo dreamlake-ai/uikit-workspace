@@ -1,6 +1,6 @@
 ---
 name: dreamlake-uikit
-description: DreamLake uikit is the React component library and design contract — surfaces, ink, semantic color, type, geometry, and the zebra-list patterns shared by every DreamLake page. Use when answering questions about DreamLake (Overview, Avatar, Style guide, BreadcrumbTree, LLM-Readable Docs, Color, Typography, Spacing & layout, Iconography, Elevation & depth, Button, Border & radius, Split Button, Motion, CodeBlock, Loading & progress, Zebra lists, Dialog, Field, FilterBar, ListSearchInput, Menu, Tab surfaces, ProfileCard, ProfileLayout, ResizableLayout, PanelLayout, Layout controller, TabbedContainer, OutlineRail, Version history, Select, SideNav, Tabs, Panel tabs, Tab Row, Tag, TextField, VirtualList, VirtualListFlow, CollectionList, Compact tree list, ListDivider, PreviewStack, PdfView, ProgressRail, StatusStackIcon, LogViewer, VideoAnnotator, Spinner, Checkbox, Skeleton, Switch, Badge, Collapsible, Card, Chat, Alert Dialog, Drawer, Toast, UIKit Badge, Pipeline Graph, Anatomy, Pipeline Graph JSON, Architecture & Roadmap, useIsMobile, Subtask Annotation, Label, Toggle, Workflow Canvas, Node Types, Toolbar, Modal, Form Layout, Input, Mouse Cursor Icons, Tooltip, Popover, Dropdown Menu, Theme, Tree View, Context Menu, Dial, Waterfall, Slider, Media Transport, Media Viewer, File Drop Overlay, Number Inputs, Layout, Sync Scroll).
+description: DreamLake uikit is the React component library and design contract — surfaces, ink, semantic color, type, geometry, and the zebra-list patterns shared by every DreamLake page. Use when answering questions about DreamLake (Overview, Avatar, Style guide, BreadcrumbTree, LLM-Readable Docs, Color, Typography, Spacing & layout, Iconography, Elevation & depth, Button, Border & radius, Split Button, Motion, CodeBlock, Loading & progress, Zebra lists, Dialog, Field, FilterBar, ListSearchInput, Menu, Tab surfaces, ProfileCard, ProfileLayout, ResizableLayout, PanelLayout, Layout controller, TabbedContainer, OutlineRail, Version history, Select, ChatAttentionSummary, ChatCommandList, ChatUsage, ChatViewport, SideNav, Tabs, Panel tabs, Tab Row, Tag, TextField, VirtualList, VirtualListFlow, CollectionList, Compact tree list, ListDivider, PreviewStack, PdfView, ProgressRail, StatusStackIcon, LogViewer, VideoAnnotator, Spinner, Checkbox, Skeleton, Switch, Badge, Collapsible, Card, Chat, Chat sources, ChatContent, ChatTranscript, ChatAttachment, ChatMessage, ActivityTimeline, ChatOutput, Alert Dialog, ChatPlayback, ReasoningBlock, ToolCall, AgentTree, AgentDetails, ChatComposer, Drawer, ChatPanel, ChatPanelHeader, ChatPanelAction, ChatHistory, ChatEmpty, Toast, ChatResource, ChatDecision, ChatComposerChoice, UIKit Badge, Pipeline Graph, Anatomy, ChatQuote, Pipeline Graph JSON, Architecture & Roadmap, useIsMobile, Subtask Annotation, Label, Toggle, Workflow Canvas, Node Types, Toolbar, Modal, Form Layout, Input, Mouse Cursor Icons, Tooltip, Popover, Dropdown Menu, Theme, Tree View, Context Menu, Dial, Waterfall, Slider, Media Transport, Media Viewer, File Drop Overlay, Number Inputs, Layout, Sync Scroll).
 ---
 # DreamLake
 
@@ -37,6 +37,10 @@ file that matches the question; each is a self-contained markdown page.
 - `reference/components-outline-rail.md` — OutlineRail: A curved outline rail showing the visible document span, with a top dot and terminal square.
 - `reference/components-version-history.md` — Version history: Controlled version list and inline text diff for saved documents and releases.
 - `reference/components-select.md` — Select: Composable single-select with a trigger, value, and grouped items.
+- `reference/components-chat-chat-attention-summary.md` — ChatAttentionSummary: Group recorded items that need a reply or review.
+- `reference/components-chat-chat-command-list.md` — ChatCommandList: Offer commands, people or resources beside the message input.
+- `reference/components-chat-chat-usage.md` — ChatUsage: Show recorded usage and an optional breakdown.
+- `reference/components-chat-chat-viewport.md` — ChatViewport: Follow new output and keep the reading position when loading earlier messages.
 - `reference/components-side-nav.md` — SideNav: Sidebar shell with pinned header/footer and a scrollable body of titled, sticky groups.
 - `reference/components-tabs.md` — Tabs: Animated tab switcher with underline or segment variants, multiple sizes, and controlled/uncontrolled state.
 - `reference/components-panel-tabs.md` — Panel tabs: The shared panel-tab design for lists, documents, terminals, sessions and chats.
@@ -61,11 +65,33 @@ file that matches the question; each is a self-contained markdown page.
 - `reference/components-badge.md` — Badge: Small inline status/category chip — neutral container, tone in the ink.
 - `reference/components-collapsible.md` — Collapsible: Expand/collapse region with an animated-height content area.
 - `reference/components-card.md` — Card: Panel container with padding, hairline border, and an optional collapse toggle.
-- `reference/components-chat.md` — Chat: Show messages, agents, tools and results in a live or saved conversation.
+- `reference/components-chat.md` — Chat: Assemble a Built-in Agent panel for live work, recent conversations and saved results.
+- `reference/components-chat-chat-sources.md` — Chat sources: Read an authorized DSH turn or a direct vendor log and pass display data to UIKit Chat.
+- `reference/components-chat-chat-content.md` — ChatContent: Render Markdown, DreamLake references and layout directives in a chat message.
+- `reference/components-chat-chat-transcript.md` — ChatTranscript: Give a conversation an accessible name.
+- `reference/components-chat-chat-attachment.md` — ChatAttachment: Show attached context and open its preview inside the conversation.
+- `reference/components-chat-chat-message.md` — ChatMessage: Use ChatMessage to show one author’s message.
+- `reference/components-chat-activity-timeline.md` — ActivityTimeline: Group the work for one turn.
+- `reference/components-chat-chat-output.md` — ChatOutput: Inspect a result and its recorded source in place.
 - `reference/components-alert-dialog.md` — Alert Dialog: Modal confirmation dialog for destructive or consequential actions.
+- `reference/components-chat-chat-playback.md` — ChatPlayback: Control reply playback and its settings inside the conversation.
+- `reference/components-chat-reasoning-block.md` — ReasoningBlock: Use ReasoningBlock for a short progress summary the provider released for display.
+- `reference/components-chat-tool-call.md` — ToolCall: Use ToolCall to show one tool attempt.
+- `reference/components-chat-agent-tree.md` — AgentTree: Show who worked on a task.
+- `reference/components-chat-agent-details.md` — AgentDetails: Use AgentDetails to explain a selected agent or tool beside its conversation.
+- `reference/components-chat-chat-composer.md` — ChatComposer: Place a multiline composer at the foot of a conversation.
 - `reference/components-drawer.md` — Drawer: Edge-anchored panel (sheet) that slides in from any side.
+- `reference/components-chat-chat-panel.md` — ChatPanel: Place an agent conversation in a window or existing app panel.
+- `reference/components-chat-chat-panel-header.md` — ChatPanelHeader: Use the panel header for the current conversation title or a row of open tabs.
+- `reference/components-chat-chat-panel-action.md` — ChatPanelAction: Use this compact icon button for a panel or composer action.
+- `reference/components-chat-chat-history.md` — ChatHistory: Show recent conversations in groups.
+- `reference/components-chat-chat-empty.md` — ChatEmpty: Give a new conversation a useful starting point.
 - `reference/components-toast.md` — Toast: Transient notifications via an imperative toast() API and a Toaster.
+- `reference/components-chat-chat-resource.md` — ChatResource: Show a file, Memo or report that belongs to the conversation.
+- `reference/components-chat-chat-decision.md` — ChatDecision: Show a pending request or its recorded decision beside the conversation.
+- `reference/components-chat-chat-composer-choice.md` — ChatComposerChoice: Let the reader choose an available composer setting in place, such as a model or permission level.
 - `reference/components-uikit-badge.md` — UIKit Badge: Version chip showing the @dreamlake/uikit package name and version.
+- `reference/components-chat-chat-quote.md` — ChatQuote: Keep selected source lines attached to a conversation draft.
 - `reference/components-use-is-mobile.md` — useIsMobile: SSR-safe viewport hook with a configurable breakpoint (768px by default).
 - `reference/components-label.md` — Label: Form label with size variants, associated via htmlFor.
 - `reference/components-toggle.md` — Toggle: Two-state toggle button, a segmented ToggleButtons group, and the outlined pill rows.

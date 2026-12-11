@@ -1,0 +1,15 @@
+# ChatHistory
+
+Show recent conversations in groups. Select a row to return to that conversation inside the panel.
+
+## Using the component
+
+The caller supplies readable labels, stable conversation IDs and current status. Group by Today or Earlier when those labels fit the supplied dates. A running row can show progress while a disabled row remains unavailable.
+
+## Props
+
+groups contains groups with id, label and items. Each item has id and title and can include description, status, running and disabled. selectedId controls the current item. onSelect returns its selection to the host. onBack returns to the conversation. onLoadMore and loading support paging. error explains a failed load.
+
+label defaults to Sessions. id identifies the region. actions supplies extra header controls. Optional children follow the groups. Set onRetry to offer a retry after error. emptyText belongs to each group. Without onSelect the rows are disabled. While a row has focus, the up and down arrows move through available rows, and Home and End choose the ends. Escape or Back to chat calls onBack.
+
+[See it in the assembled chat.](/components/chat/#assembled-chat)
