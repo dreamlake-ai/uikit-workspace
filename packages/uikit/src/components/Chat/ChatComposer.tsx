@@ -67,6 +67,13 @@ export function ChatComposer({
   const composing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const prefix = useRef<HTMLSpanElement>(null);
+  const custom = children != null;
+  const saved = !custom && value == null;
+  const hasEditor = !custom && !saved;
+  // A host can pass fresh JSX for the same prefix on every stream update.
+  // When size observation is unavailable, remeasure the changed slot on render.
+  const measuredContext =
+    typeof ResizeObserver === "undefined" ? context : context != null;
   function alignContextWithScroll() {
     const label = prefix.current;
     if (label && input.current) {
@@ -98,21 +105,24 @@ export function ChatComposer({
     };
     align();
     alignContextWithScroll();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(align);
-    observer.observe(label);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [context, contextPlacement]);
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(align) : null;
+    observer?.observe(label);
+    observer?.observe(element);
+    const fonts = element.ownerDocument.fonts;
+    fonts?.addEventListener("loadingdone", align);
+    return () => {
+      observer?.disconnect();
+      fonts?.removeEventListener("loadingdone", align);
+    };
+  }, [hasEditor, measuredContext, contextPlacement]);
   useLayoutEffect(() => {
     const node = input.current;
     if (!node) return;
     node.style.height = "auto";
     node.style.height = `${Math.min(240, Math.max(84, node.scrollHeight))}px`;
     alignContextWithScroll();
-  }, [value]);
-  const custom = children != null;
-  const saved = !custom && value == null;
+  }, [hasEditor, value]);
   const inactive = disabled || readOnly || saved;
   const editable = !inactive && !!onValueChange;
   const pending = status !== "idle";
