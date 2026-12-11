@@ -45,10 +45,20 @@ it("follows measured content, pauses before a wheel changes the offset, and resu
     extent = 1200;
     observe();
     expect(node.scrollTop).toBe(1000);
+    const capture = vi.fn();
+    node.addEventListener("scroll", capture, { once: true });
+    extent = 1300;
+    observe();
+    expect(capture).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(capture).toHaveBeenCalledTimes(1);
     node.scrollTop = 100;
     node.dispatchEvent(new Event("scroll"));
+    const notify = vi.fn();
+    node.addEventListener("scroll", notify);
     await act(() => root.render(render("B")));
-    expect(node.scrollTop).toBe(1000);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(node.scrollTop).toBe(1100);
   } finally {
     await act(() => root.unmount());
     height.mockRestore();

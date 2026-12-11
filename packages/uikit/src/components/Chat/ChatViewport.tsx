@@ -38,8 +38,17 @@ export function useChatScroll({
     if (Math.abs(extent - node.scrollTop) < 1) return;
     node.scrollTop = extent;
     position.current = { top: node.scrollTop, extent };
-    // A virtual list needs its new visible range even if the browser defers scroll events.
-    node.dispatchEvent(new Event("scroll"));
+    // Notify virtual lists after React finishes layout. Document capture handlers can render UI.
+    const version = generation.current;
+    const top = node.scrollTop;
+    queueMicrotask(() => {
+      if (
+        container.current === node &&
+        generation.current === version &&
+        node.scrollTop === top
+      )
+        node.dispatchEvent(new Event("scroll"));
+    });
   }, [followOutput]);
   const onScroll = useCallback(() => {
     const node = container.current;
