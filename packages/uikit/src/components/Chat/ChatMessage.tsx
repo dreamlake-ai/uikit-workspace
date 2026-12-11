@@ -29,6 +29,7 @@ export interface ChatMessageProps extends Omit<
   appearance?: "plain" | "conversation";
   /** Visible, authorized message source. Copy uses this exact string, even when children override its rendering. */
   source?: string;
+  format?: "text" | "markdown";
   sender?: string;
   timestamp?: string;
   dateTime?: string;
@@ -192,6 +193,7 @@ export function ChatMessage({
   role,
   label,
   source,
+  format = role === "user" ? "text" : "markdown",
   sender,
   timestamp,
   dateTime,
@@ -222,7 +224,9 @@ export function ChatMessage({
     (!readOnly && (onReply || onSpeak || onFork || onRewind));
   const body =
     children ??
-    (source ? (
+    (source && format === "text" ? (
+      <span className="whitespace-pre-wrap">{source}</span>
+    ) : source ? (
       <ChatContent
         text={source}
         mode={!readOnly && renderDirective ? "live" : "read-only"}

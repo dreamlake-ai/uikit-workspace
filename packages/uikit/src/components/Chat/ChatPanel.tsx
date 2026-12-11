@@ -250,6 +250,8 @@ export function ChatPanelAction({
       icon
       aria-label={label}
       title={label}
+      data-variant={props.variant ?? "action"}
+      data-size={props.size ?? "sm"}
       {...props}
     >
       <span aria-hidden="true" className="inline-flex">
