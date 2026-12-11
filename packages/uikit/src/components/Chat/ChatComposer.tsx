@@ -1,5 +1,6 @@
 import { CornerDownLeft, ListPlus, Square } from "lucide-react";
 import {
+  useId,
   useLayoutEffect,
   useRef,
   type ComponentProps,
@@ -59,9 +60,16 @@ export function ChatComposer({
   className,
   ...props
 }: ChatComposerProps) {
+  const contextId = useId();
   const composing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const prefix = useRef<HTMLSpanElement>(null);
+  function alignContextWithScroll() {
+    const label = prefix.current;
+    if (label && input.current) {
+      label.style.transform = `translateY(${-input.current.scrollTop}px)`;
+    }
+  }
   useLayoutEffect(() => {
     const element = input.current,
       label = prefix.current;
@@ -74,6 +82,7 @@ export function ChatComposer({
       element.style.textIndent = `${label.getBoundingClientRect().width + 6}px`;
     };
     align();
+    alignContextWithScroll();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(align);
     observer.observe(label);
@@ -84,6 +93,7 @@ export function ChatComposer({
     if (!node) return;
     node.style.height = "auto";
     node.style.height = `${Math.min(240, Math.max(84, node.scrollHeight))}px`;
+    alignContextWithScroll();
   }, [value]);
   const custom = children != null;
   const saved = !custom && value == null;
@@ -158,50 +168,61 @@ export function ChatComposer({
                   {attachments}
                 </div>
               )}
-              {context != null && (
-                <span
-                  ref={prefix}
-                  inert={inactive}
-                  className="pointer-events-auto absolute z-[2] max-w-[45%] truncate rounded bg-uikit-faint px-0.5 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted"
-                >
-                  {context}
-                </span>
-              )}
-              <textarea
-                ref={input}
-                aria-label="Message"
-                data-composer=""
-                rows={4}
-                value={value ?? ""}
-                placeholder={inputPlaceholder}
-                disabled={inactive}
-                readOnly={!editable}
-                maxLength={maxLength}
-                onChange={(event) => {
-                  if (editable) onValueChange(event.currentTarget.value);
-                }}
-                onCompositionStart={() => {
-                  composing.current = true;
-                }}
-                onCompositionEnd={() => {
-                  composing.current = false;
-                }}
-                onKeyDown={(event) => {
-                  if (
-                    event.key !== "Enter" ||
-                    event.shiftKey ||
-                    event.defaultPrevented ||
-                    composing.current ||
-                    event.nativeEvent.isComposing ||
-                    event.nativeEvent.keyCode === 229 ||
-                    !editable
-                  )
-                    return;
-                  event.preventDefault();
-                  if (submit) submit();
-                }}
-                className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-1 focus-visible:outline-uikit-accent"
-              />
+              <div className="relative min-w-0">
+                {context != null && (
+                  <div className="pointer-events-none absolute inset-0 z-[2] overflow-clip">
+                    <span
+                      id={contextId}
+                      ref={prefix}
+                      inert={inactive}
+                      onFocusCapture={() => {
+                        if (input.current) input.current.scrollTop = 0;
+                        alignContextWithScroll();
+                      }}
+                      className="pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate rounded bg-uikit-faint px-0.5 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted"
+                    >
+                      {context}
+                    </span>
+                  </div>
+                )}
+                <textarea
+                  ref={input}
+                  aria-label="Message"
+                  data-composer=""
+                  aria-describedby={context != null ? contextId : undefined}
+                  onScroll={alignContextWithScroll}
+                  rows={4}
+                  value={value ?? ""}
+                  placeholder={inputPlaceholder}
+                  disabled={inactive}
+                  readOnly={!editable}
+                  maxLength={maxLength}
+                  onChange={(event) => {
+                    if (editable) onValueChange(event.currentTarget.value);
+                  }}
+                  onCompositionStart={() => {
+                    composing.current = true;
+                  }}
+                  onCompositionEnd={() => {
+                    composing.current = false;
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key !== "Enter" ||
+                      event.shiftKey ||
+                      event.defaultPrevented ||
+                      composing.current ||
+                      event.nativeEvent.isComposing ||
+                      event.nativeEvent.keyCode === 229 ||
+                      !editable
+                    )
+                      return;
+                    event.preventDefault();
+                    if (submit) submit();
+                  }}
+                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-1 focus-visible:outline-uikit-accent"
+                />
+              </div>
               {menus && (
                 <div className="contents" inert={inactive}>
                   {menus}
