@@ -1,21 +1,6 @@
-import {
-  CornerDownLeft,
-  ListPlus,
-  Check,
-  ChevronDown,
-  Square,
-} from "lucide-react";
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import {CornerDownLeft,ListPlus,Square} from "lucide-react";
+import {useLayoutEffect,useRef,type ComponentProps,type ReactNode} from "react";
 import { cn } from "../../lib/utils";
-import { Button } from "../Button";
-import { buttonStyle } from "./ActivityRow";
 
 export interface ChatComposerProps extends Omit<
   ComponentProps<"fieldset">,
@@ -240,99 +225,5 @@ export function ChatComposer({
         </div>
       )}
     </fieldset>
-  );
-}
-
-export interface ChatComposerOption {
-  value: string;
-  label: string;
-  description?: string;
-  disabled?: boolean;
-}
-export interface ChatComposerChoiceProps {
-  label: string;
-  value: string;
-  options: readonly ChatComposerOption[];
-  onValueChange?: (value: string) => void;
-  disabled?: boolean;
-}
-/** A mode or capability selector. Choices occupy ordinary space inside the composer. */
-export function ChatComposerChoice({
-  label,
-  value,
-  options,
-  onValueChange,
-  disabled = false,
-}: ChatComposerChoiceProps) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const selected = options.find((option) => option.value === value);
-  const available = !disabled && !!onValueChange && options.length > 0;
-  function close() {
-    setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
-  }
-  return (
-    <div
-      className={cn("min-w-0", open && available && "basis-full")}
-      onKeyDown={(event) => {
-        if (open && event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <Button
-        ref={trigger}
-        variant="action"
-        size="sm"
-        type="button"
-        aria-label={selected ? label + ", " + selected.label : label}
-        aria-expanded={open && available}
-        aria-controls={open && available ? id : undefined}
-        disabled={!available}
-        onClick={() => setOpen(!open)}
-      >
-        {selected?.label ?? label}
-        <ChevronDown size={12} aria-hidden="true" />
-      </Button>
-      {open && available && (
-        <div
-          id={id}
-          role="group"
-          aria-label={label}
-          className="my-1 flex min-w-0 flex-col border-l border-uikit-faint pl-2"
-        >
-          {options.map((option) => (
-            <button
-              type="button"
-              key={option.value}
-              aria-pressed={value === option.value}
-              disabled={option.disabled}
-              className={cn(
-                "flex min-h-9 items-center gap-2 px-2 py-1 text-uikit-12",
-                buttonStyle,
-              )}
-              onClick={() => {
-                close();
-                onValueChange(option.value);
-              }}
-            >
-              {value === option.value && <Check size={12} aria-hidden="true" />}
-              <span>
-                {option.label}
-                {option.description && (
-                  <span className="block text-uikit-11 text-uikit-muted">
-                    {option.description}
-                  </span>
-                )}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

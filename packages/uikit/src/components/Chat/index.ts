@@ -14,3 +14,7 @@ export * from "./ChatMessage";
 export * from "./ChatViewport";
 export * from "./ChatContent";
 export * from "./ChatAttentionSummary";
+export * from "./ChatComposerChoice";
+export * from "./ChatAttachment";
+export * from "./ChatOutput";
+export * from "./ChatPlayback";

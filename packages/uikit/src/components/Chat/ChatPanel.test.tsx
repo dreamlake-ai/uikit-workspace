@@ -239,13 +239,13 @@ it("opens composer choices and rich results in place, and gates approval buttons
   await act(async () => root.render(view()));
   const current = button('[aria-label="Access, Read only"]');
   await click(current);
-  const options = host.querySelector('[role="group"][aria-label="Access"]')!;
+  const options = host.querySelector('[role="menu"][aria-label="Access"]')!;
   await click(options.querySelectorAll("button")[1]);
   expect(choose).toHaveBeenCalledWith("ask");
   expect(document.activeElement).toBe(current);
   await click(current);
   await key(current, "Escape");
-  expect(host.querySelector('[role="group"][aria-label="Access"]')).toBeNull();
+  expect(host.querySelector('[role="menu"][aria-label="Access"]')).toBeNull();
   expect(
     document.querySelector('[role="dialog"],[aria-modal="true"]'),
   ).toBeNull();
@@ -329,4 +329,73 @@ it("keeps a running tool attached to its original row through completion and nes
   expect(
     host.querySelector('[aria-label="Read changes, Failed"]'),
   ).not.toBeNull();
+});
+
+it("uses a checked inline radio menu, optional loading/error state and keyboard focus across disabled options", async () => {
+  const notify = vi.fn();
+  const pick = vi.fn();
+  function Mode({
+    loading = false,
+    error,
+  }: {
+    loading?: boolean;
+    error?: string;
+  }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <ChatComposerChoice
+        label="Permissions"
+        icon="P"
+        compact
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          notify(next);
+        }}
+        value="read"
+        options={[
+          {
+            value: "read",
+            label: "Read only",
+            description: "Read project data.",
+          },
+          { value: "blocked", label: "Admin", disabled: true },
+          { value: "ask", label: "Ask first" },
+        ]}
+        onValueChange={pick}
+        loading={loading}
+        error={error}
+        description="Current scope"
+        footer={<span>Updates this chat</span>}
+      />
+    );
+  }
+  await act(async () => root.render(<Mode loading />));
+  const trigger = button('[aria-haspopup="menu"]');
+  expect(trigger.getAttribute("aria-label")).toBe("Permissions, Read only");
+  await key(trigger, "ArrowDown");
+  expect(notify).toHaveBeenLastCalledWith(true);
+  expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
+  expect(host.textContent).toContain("Loading choices…");
+  expect(host.textContent).toContain("Updates this chat");
+  await key(document.activeElement as HTMLElement, "End");
+  expect(document.activeElement?.textContent).toBe("Ask first");
+  await key(document.activeElement as HTMLElement, "ArrowDown");
+  expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
+  await key(document.activeElement as HTMLElement, "ArrowUp");
+  expect(document.activeElement?.textContent).toBe("Ask first");
+  await click(document.activeElement as HTMLElement);
+  expect([pick.mock.calls[0], notify.mock.lastCall]).toEqual([
+    ["ask"],
+    [false],
+  ]);
+  expect(document.activeElement).toBe(trigger);
+  await act(async () => root.render(<Mode error="Choices unavailable." />));
+  await click(trigger);
+  expect(host.querySelector('[role="status"]')?.textContent).toBe(
+    "Choices unavailable.",
+  );
+  await key(document.activeElement as HTMLElement, "Escape");
+  expect(host.querySelector('[role="menu"]')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
 });
