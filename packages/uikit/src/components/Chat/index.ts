@@ -18,3 +18,4 @@ export * from "./ChatComposerChoice";
 export * from "./ChatAttachment";
 export * from "./ChatOutput";
 export * from "./ChatPlayback";
+export * from "./ChatQuote";
