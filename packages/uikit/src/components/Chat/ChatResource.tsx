@@ -3,6 +3,7 @@ import { type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../Button";
 import { buttonStyle } from "./ActivityRow";
+import { chatResourceHref } from "./chatResourceHref";
 
 export interface ChatResourceProps extends Omit<
   ComponentProps<"div">,
@@ -11,6 +12,11 @@ export interface ChatResourceProps extends Omit<
   title: string;
   description?: string;
   icon?: ReactNode;
+  kind?: string;
+  thumbnail?: ReactNode;
+  href?: string;
+  target?: ComponentProps<"a">["target"];
+  rel?: string;
   onOpen?: () => void;
 }
 /** A file, Memo, Artifact or other referenced result. The host supplies authorized preview content. */
@@ -18,20 +24,31 @@ export function ChatResource({
   title,
   description,
   icon,
+  kind,
+  thumbnail,
+  href,
+  target,
+  rel,
   onOpen,
   children,
   className,
   ...props
 }: ChatResourceProps) {
+  const safeHref = chatResourceHref(href);
   const content = (
     <>
       <span
         className="inline-flex shrink-0 text-uikit-muted"
         aria-hidden="true"
       >
-        {icon ?? <FileText size={15} />}
+        {thumbnail ?? icon ?? <FileText size={15} />}
       </span>
       <span className="min-w-0">
+        {kind && (
+          <span className="block font-uikit-mono text-uikit-11 text-uikit-muted">
+            {kind}
+          </span>
+        )}
         <span className="block break-words font-medium">{title}</span>
         {description && (
           <span className="block break-words text-uikit-12 text-uikit-muted">
@@ -48,7 +65,31 @@ export function ChatResource({
       {...props}
       className={cn("min-w-0 rounded-lg border border-uikit-faint", className)}
     >
-      {onOpen ? (
+      {safeHref ? (
+        <a
+          className={cn(row, buttonStyle, "text-uikit-ink no-underline")}
+          href={safeHref}
+          target={target}
+          rel={
+            target === "_blank"
+              ? [rel, "noopener", "noreferrer"].filter(Boolean).join(" ")
+              : rel
+          }
+          onClick={(event) => {
+            if (
+              !event.defaultPrevented &&
+              event.button === 0 &&
+              !event.ctrlKey &&
+              !event.metaKey &&
+              !event.shiftKey &&
+              !event.altKey
+            )
+              onOpen?.();
+          }}
+        >
+          {content}
+        </a>
+      ) : href === undefined && onOpen ? (
         <button type="button" className={cn(row, buttonStyle)} onClick={onOpen}>
           {content}
         </button>
@@ -69,7 +110,14 @@ export interface ChatDecisionProps extends Omit<
 > {
   title: string;
   description?: string;
-  status?: "pending" | "allowed" | "denied" | "expired" | "cancelled";
+  status?:
+    | "pending"
+    | "allowed"
+    | "denied"
+    | "expired"
+    | "cancelled"
+    | "unknown";
+  statusLabel?: string;
   readOnly?: boolean;
   allowLabel?: string;
   denyLabel?: string;
@@ -86,11 +134,13 @@ const decisionLabels = {
   denied: "Denied",
   expired: "Expired",
   cancelled: "Cancelled",
+  unknown: "Status unavailable",
 };
 export function ChatDecision({
   title,
   description,
   status = "pending",
+  statusLabel,
   allowLabel = "Allow",
   denyLabel = "Deny",
   busy = false,
@@ -122,7 +172,7 @@ export function ChatDecision({
       {children}
       <div className="mt-1 flex flex-wrap items-center gap-1">
         <span role="status" className="mr-auto text-uikit-12 text-uikit-muted">
-          {decisionLabels[status]}
+          {statusLabel ?? decisionLabels[status]}
         </span>
         {canDecide && onDeny && (
           <Button
