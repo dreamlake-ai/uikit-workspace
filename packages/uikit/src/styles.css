@@ -852,6 +852,21 @@ html[data-theme="dark"] {
   --uikit-dur-collapse: 220ms;
   --uikit-ease-collapse: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* A finished call folds in its original place. Only its current public row
+   is painted during the exit; details never enter the closing surface. */
+@keyframes uikit-chat-complete {
+  from { grid-template-rows: 1fr; opacity: 1; }
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
+[data-chat-activity] [data-chat-folded-row="completing"] {
+  display: grid;
+  overflow: hidden;
+  animation: uikit-chat-complete var(--uikit-dur-collapse) var(--uikit-ease-collapse) both;
+}
+[data-chat-activity] [data-chat-folded-row="completing"] > div { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  [data-chat-activity] [data-chat-folded-row="completing"] { animation: none; }
+}
 .uikit-collapsible-content[data-measured] {
   transition: height var(--uikit-dur-collapse) var(--uikit-ease-collapse);
 }

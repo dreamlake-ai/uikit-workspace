@@ -14,6 +14,7 @@ import {
 } from "../Collapsible";
 import { Spinner } from "../Spinner";
 import { ActivityRow, buttonStyle, staysVisible } from "./ActivityRow";
+import { FoldedActivityRows } from "./FoldedActivityRows";
 import { AgentTree } from "./AgentTree";
 import { AgentDetails } from "./AgentDetails";
 import type { ChatActivityItem } from "./types";
@@ -226,7 +227,14 @@ export function ActivityTimeline({
           }{" "}
           need attention.
         </span>
-        {!open && pinned.map((entry) => row(entry, false))}
+        {!open && (
+          <FoldedActivityRows
+            items={items}
+            selectedOrigin={selectedOrigin || undefined}
+          >
+            {(entry) => row(entry, false)}
+          </FoldedActivityRows>
+        )}
         <CollapsibleContent>
           {open && (
             <div
