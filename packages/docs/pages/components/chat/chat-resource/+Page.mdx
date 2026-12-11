@@ -1,0 +1,29 @@
+---
+title: ChatResource
+section: Components
+order: 241
+description: Show a file, Memo or report that belongs to the conversation.
+---
+
+import { ChatResourceSpec } from '../../../../components/specimens/components/chat/ChatResourceSpec'
+import source from '../../../../components/specimens/components/chat/ChatResourceSpec.tsx?raw'
+
+# ChatResource
+
+Show a file, Memo or report that belongs to the conversation. Expose an open action only when the reader can use it.
+
+<Preview source={source} filename="ChatResourceSpec.tsx">
+  <ChatResourceSpec />
+</Preview>
+
+## Using the component
+
+The label and optional description keep context near the answer. In the example, selecting the report reveals an already available result. The app checks access before reading a remote resource.
+
+## Props
+
+title names the resource. description and icon give it context. onOpen handles selection. Optional children carry permitted resource content.
+
+Optional kind and thumbnail identify the resource. A safe href can link to an HTTP, HTTPS or relative destination. target and rel apply to the link. A blocked destination stays a static row. Use onOpen for an authorized in-panel preview.
+
+[See it in the assembled chat.](/components/chat/#assembled-chat)
