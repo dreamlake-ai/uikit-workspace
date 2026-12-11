@@ -154,3 +154,27 @@ it("shows authorized resource links as native anchors and keeps rejected links a
   ])
     expect(chatResourceHref(value)).toBe(value);
 });
+
+it("renders Markdown and DreamLake directives through the same public message, with host services restricted to live mode", async () => {
+  const source =
+    "**Unit checks passed.**\n\n::artifact[release/report]\n\n:::col\nReview complete.\n:::\n";
+  const render = vi.fn(() => <span>Authorized report</span>);
+  const show = (readOnly: boolean) => (
+    <ChatMessage
+      role="assistant"
+      source={source}
+      sender="Build reviewer"
+      readOnly={readOnly}
+      renderDirective={render}
+    />
+  );
+  await act(async () => root.render(show(true)));
+  expect(host.querySelector("strong")?.textContent).toBe("Unit checks passed.");
+  expect(host.textContent).toContain("release/report");
+  expect(host.textContent).toContain("Review complete.");
+  expect(render).not.toHaveBeenCalled();
+  expect(host.querySelector("iframe,img")).toBeNull();
+  await act(async () => root.render(show(false)));
+  expect(host.textContent).toContain("Authorized report");
+  expect(render).toHaveBeenCalled();
+});
