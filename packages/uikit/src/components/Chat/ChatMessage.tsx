@@ -336,7 +336,14 @@ export function ChatMessage({
               )}
               {status && <span>{status}</span>}
               {signature && (
-                <span className="break-words text-[10px] font-medium uppercase tracking-[0.06em]">
+                <span
+                  className={cn(
+                    "break-words font-medium",
+                    readOnly
+                      ? "font-uikit-mono text-uikit-11"
+                      : "text-[10px] uppercase tracking-[0.06em]",
+                  )}
+                >
                   {signature}
                 </span>
               )}
