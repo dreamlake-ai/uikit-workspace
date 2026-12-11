@@ -263,7 +263,16 @@ export interface WorkflowSpecEdge {
   toPort?: string   // default 'in'
 }
 
+export interface WorkflowCableClip {
+  id: string
+  edgeIds: string[]
+  x: number
+  y: number
+  expanded?: boolean
+}
+
 export interface WorkflowSpec {
+  presentation?: { clips?: WorkflowCableClip[] }
   version: 1
   name: string
   description?: string
