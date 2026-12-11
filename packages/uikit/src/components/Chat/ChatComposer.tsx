@@ -189,26 +189,24 @@ export function ChatComposer({
                       ? "Thinking…"
                       : ""}
                 </span>
-                {(onSend || onStop || onQueue) && (
-                  <button
-                    type="button"
-                    aria-label={actionLabel}
-                    title={actionLabel}
-                    disabled={!click}
-                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted hover:bg-uikit-faint focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35"
-                    onClick={click || undefined}
-                  >
-                    {pending ? (
-                      submit ? (
-                        <ListPlus size={14} />
-                      ) : (
-                        <Square size={12} />
-                      )
+                <button
+                  type="button"
+                  aria-label={actionLabel}
+                  title={actionLabel}
+                  disabled={!click}
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted hover:bg-uikit-faint focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35"
+                  onClick={click || undefined}
+                >
+                  {pending ? (
+                    submit ? (
+                      <ListPlus size={14} />
                     ) : (
-                      <CornerDownLeft size={14} />
-                    )}
-                  </button>
-                )}
+                      <Square size={12} />
+                    )
+                  ) : (
+                    <CornerDownLeft size={14} />
+                  )}
+                </button>
               </div>
             </div>
             {footer}
