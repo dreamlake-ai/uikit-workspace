@@ -19,7 +19,9 @@ Read the answer below the activity group. Select **Read integration report** to 
 
 ## Activity records
 
-The app converts source data into the small records that UIKit displays. In DreamLake, `ChatRecordV1` belongs to the app. It carries the session, turn and sequence number so the app can validate an event and apply it to the right turn. After applying an update, the app passes the current list of `ChatActivityItem` values to `ActivityTimeline`. A saved reader can pass a recorded item directly to `ToolCall`. A UIKit consumer imports only the view type from `@dreamlake/uikit`.
+Use `ChatActivityItem` from `@dreamlake/uikit` for the rows a reader can see. In the DreamLake app draft, the Built-in Agent maps its existing tool receipts directly to this type. The saved reader maps the archive data the viewer may read. ActivityTimeline takes the resulting list in display order. ToolCall can display one finished item on its own.
+
+The app also has a proposed replay reducer. It validates `ChatRecordV1` records, uses the session, turn and sequence number to apply each update, and produces the same activity view. `ChatRecordV1` belongs to the app. A UIKit consumer needs only `ChatActivityItem`.
 
 | Field | Type | What the component does with it |
 | --- | --- | --- |
