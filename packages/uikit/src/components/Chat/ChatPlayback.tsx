@@ -7,7 +7,14 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Button } from "../Button";
 import { Slider } from "../Slider";
 import { Spinner } from "../Spinner";
@@ -34,6 +41,8 @@ export interface ChatPlaybackProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   disabled?: boolean;
+  /** Place the action in an existing message footer while settings stay in this panel. */
+  renderTrigger?: (trigger: ReactElement) => ReactNode;
 }
 export function ChatPlayback({
   status,
@@ -53,10 +62,12 @@ export function ChatPlayback({
   open: controlled,
   onOpenChange,
   disabled = false,
+  renderTrigger,
 }: ChatPlaybackProps) {
   const [localOpen, setLocalOpen] = useState(false);
   const [showVolume, setShowVolume] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const volumeHost = useRef<HTMLDivElement>(null);
   const volumeButton = useRef<HTMLButtonElement>(null);
   const id = useId();
   const active = status !== "idle" && status !== "error";
@@ -72,7 +83,48 @@ export function ChatPlayback({
     setOpen(false);
     trigger.current?.focus({ preventScroll: true });
   }
+  useEffect(() => {
+    if (!showVolume) return;
+    const dismiss = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !volumeHost.current?.contains(event.target)
+      )
+        setShowVolume(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [showVolume]);
   const triggerLabel = active ? "Close reply playback" : "Read reply aloud";
+  const triggerButton = (
+    <Button
+      ref={trigger}
+      type="button"
+      variant="action"
+      size="sm"
+      icon
+      aria-label={triggerLabel}
+      title={triggerLabel}
+      data-chat-playback-trigger=""
+      data-playing={status === "playing" || undefined}
+      value={status === "playing"}
+      className="size-5 rounded-[5px] p-0 text-uikit-muted hover:text-uikit-ink aria-pressed:text-uikit-accent [&_svg]:size-[14px]"
+      aria-pressed={status === "playing"}
+      aria-expanded={open}
+      aria-controls={open ? id : undefined}
+      disabled={disabled}
+      onClick={() => {
+        if (active) {
+          close();
+          return;
+        }
+        if (!open) setOpen(true);
+        onPlay();
+      }}
+    >
+      <AudioLines size={14} aria-hidden="true" />
+    </Button>
+  );
   return (
     <div
       data-chat-playback=""
@@ -85,75 +137,56 @@ export function ChatPlayback({
         }
       }}
     >
-      <Button
-        ref={trigger}
-        type="button"
-        variant="action"
-        size="sm"
-        icon
-        aria-label={triggerLabel}
-        title={triggerLabel}
-        aria-pressed={status === "playing"}
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        disabled={disabled}
-        onClick={() => {
-          if (active) {
-            close();
-            return;
-          }
-          if (!open) setOpen(true);
-          onPlay();
-        }}
-      >
-        <AudioLines size={14} aria-hidden="true" />
-      </Button>
+      {renderTrigger ? renderTrigger(triggerButton) : triggerButton}
       {open && (
         <fieldset
           id={id}
           disabled={disabled}
           aria-label="Reply playback options"
-          className="m-0 flex min-w-0 flex-wrap items-center gap-1 border-0 py-1"
+          data-chat-playback-options=""
+          className="m-0 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-0 py-1 text-uikit-muted [&_[data-slot=slider-range]]:bg-current [&_[data-slot=slider-thumb]]:bg-current"
         >
-          {active && status !== "paused" ? (
-            onPause && (
+          <div className="inline-flex items-center gap-1">
+            {active && status !== "paused" ? (
+              onPause && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="action"
+                  icon
+                  aria-label="Pause reading reply"
+                  onClick={onPause}
+                >
+                  <Pause size={13} aria-hidden="true" />
+                </Button>
+              )
+            ) : (
               <Button
                 type="button"
                 size="sm"
                 variant="action"
                 icon
-                aria-label="Pause reading reply"
-                onClick={onPause}
+                aria-label="Play or resume reply"
+                onClick={status === "paused" ? (onResume ?? onPlay) : onPlay}
               >
-                <Pause size={13} aria-hidden="true" />
+                <Play size={13} aria-hidden="true" />
               </Button>
-            )
-          ) : (
+            )}
             <Button
               type="button"
               size="sm"
               variant="action"
               icon
-              aria-label="Play or resume reply"
-              onClick={status === "paused" ? (onResume ?? onPlay) : onPlay}
+              aria-label="Stop reading reply"
+              disabled={!active}
+              onClick={() => {
+                onStop();
+                trigger.current?.focus({ preventScroll: true });
+              }}
             >
-              <Play size={13} aria-hidden="true" />
+              <Square size={12} aria-hidden="true" />
             </Button>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            variant="action"
-            icon
-            aria-label="Stop reading reply"
-            disabled={!active}
-            onClick={() => {
-              onStop();
-              trigger.current?.focus({ preventScroll: true });
-            }}
-          >
-            <Square size={12} aria-hidden="true" />
-          </Button>
+          </div>
           {speed !== undefined && onCycleSpeed && (
             <Button
               type="button"
@@ -167,6 +200,15 @@ export function ChatPlayback({
           )}
           {volume !== undefined && onVolumeChange && (
             <div
+              ref={volumeHost}
+              onBlur={(event) => {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node | null,
+                  )
+                )
+                  setShowVolume(false);
+              }}
               className="min-w-0"
               onKeyDown={(event) => {
                 if (showVolume && event.key === "Escape") {

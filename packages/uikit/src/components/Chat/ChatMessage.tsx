@@ -102,6 +102,8 @@ function MessageCopy({
   return (
     <>
       <MessageAction
+        data-chat-copy=""
+        data-copied={result === "copied" || undefined}
         label={result === "copied" ? "Message copied" : "Copy message"}
         disabled={result === "copying"}
         onClick={copy}

@@ -28,6 +28,10 @@ export interface ChatComposerChoiceProps {
   compact?: boolean;
   icon?: ReactNode;
   triggerLabel?: string;
+  triggerTitle?: string;
+  triggerClassName?: string;
+  /** Visible name to keep a missing or unavailable choice recognizable. */
+  valueLabel?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   description?: ReactNode;
@@ -45,6 +49,9 @@ export function ChatComposerChoice({
   compact = false,
   icon,
   triggerLabel,
+  triggerTitle,
+  triggerClassName,
+  valueLabel,
   open: controlledOpen,
   onOpenChange,
   description,
@@ -100,6 +107,7 @@ export function ChatComposerChoice({
     triggerLabel ?? (selected ? label + ", " + selected.label : label);
   return (
     <div
+      aria-label={label}
       className={cn("min-w-0", visible && "basis-full")}
       onKeyDown={(event) => {
         if (visible && !event.defaultPrevented && event.key === "Escape") {
@@ -116,7 +124,8 @@ export function ChatComposerChoice({
         type="button"
         icon={compact}
         aria-label={name}
-        title={name}
+        title={triggerTitle ?? name}
+        className={triggerClassName}
         aria-haspopup="menu"
         aria-expanded={visible}
         aria-controls={visible ? id : undefined}
@@ -140,7 +149,11 @@ export function ChatComposerChoice({
             {iconContent}
           </span>
         )}
-        {!compact && (selected?.label ?? label)}
+        {!compact && (
+          <span className="min-w-0 truncate">
+            {valueLabel ?? selected?.label ?? label}
+          </span>
+        )}
         {(!compact || !iconContent) && (
           <ChevronDown size={12} aria-hidden="true" />
         )}
@@ -206,6 +219,13 @@ export function ChatComposerChoice({
                 type="button"
                 key={option.value}
                 role="menuitemradio"
+                aria-label={option.label}
+                aria-describedby={
+                  option.description
+                    ? id + "-" + option.value + "-description"
+                    : undefined
+                }
+                aria-disabled={option.disabled || undefined}
                 aria-checked={value === option.value}
                 disabled={option.disabled}
                 className={cn(
@@ -225,7 +245,10 @@ export function ChatComposerChoice({
                 <span className="min-w-0 flex-1">
                   <span className="block break-words">{option.label}</span>
                   {option.description && (
-                    <span className="block text-uikit-11 text-uikit-muted">
+                    <span
+                      id={id + "-" + option.value + "-description"}
+                      className="block text-uikit-11 text-uikit-muted"
+                    >
                       {option.description}
                     </span>
                   )}
