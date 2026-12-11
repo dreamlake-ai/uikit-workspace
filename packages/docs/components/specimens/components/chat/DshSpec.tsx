@@ -24,6 +24,26 @@ const records = [
       },
     },
   },
+  {
+    ...scope,
+    seq: 5,
+    value: {
+      type: "tool/result",
+      seq: 5,
+      data: {
+        turn: 1,
+        step: 1,
+        message: {
+          id: "receipt-1",
+          role: "tool",
+          source: { kind: "tool", callId: "tests" },
+          toolCallId: "tests",
+          content: [],
+          isError: false,
+        },
+      },
+    },
+  },
 ];
 
 export function DshSpec() {
@@ -38,7 +58,7 @@ export function DshSpec() {
         <ChatMessage appearance="conversation" role="user" label="You">
           Read the latest build report.
         </ChatMessage>
-        <ActivityTimeline items={activities} />
+        <ActivityTimeline items={activities} defaultOpen />
       </ChatTranscript>
     </ChatPanel>
   );

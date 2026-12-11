@@ -82,7 +82,7 @@ Give every attempt a stable ID within its conversation. Change its status or pro
 
 ### One tool call, two updates
 
-A tool begins with the status running. When its source supplies a final result, update that item to complete or failed. A failed row stays available when its group folds. A materialized DSH session event can provide that first call directly. In this example the record has no result yet.
+A tool begins with the status running. When its source supplies a final result, update that item to complete or failed. A failed row stays available when its group folds. Here the DSH call at sequence 4 starts read_report. A tool result at sequence 5 names the same call ID and completes it. The reader produces one completed row. Open it to inspect the recorded outcome. The call arguments and result payload stay outside the rendered transcript.
 
 <Preview source={dshSource} filename="DshSpec.tsx">
   <DshSpec />
