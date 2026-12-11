@@ -19,7 +19,12 @@ const pkg = JSON.parse(
 };
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/list.ts", "src/outline.ts"],
+  entry: [
+    "src/index.ts",
+    "src/list.ts",
+    "src/outline.ts",
+    "src/chat-sources.ts",
+  ],
   format: ["esm"],
   dts: true,
   clean: true,
