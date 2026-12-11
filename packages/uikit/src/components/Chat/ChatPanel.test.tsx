@@ -219,6 +219,31 @@ it("keeps the context on the first draft line through scrolling, keyboard focus 
   expect(host.querySelector("textarea")).toBe(input);
 });
 
+it("reserves a fixed gutter for an interactive context on every line", async () => {
+  const render = (contextPlacement: "gutter" | "first-line") => (
+    <ChatComposer
+      value="first line\nsecond line"
+      onValueChange={() => {}}
+      context={<button>Workspace</button>}
+      contextPlacement={contextPlacement}
+    />
+  );
+  await act(async () => root.render(render("gutter")));
+  const input = host.querySelector("textarea")!;
+  const label = document.getElementById(
+    input.getAttribute("aria-describedby")!,
+  )!;
+  expect(input.style.paddingInlineStart).toMatch(/px$/);
+  expect(input.style.textIndent).toBe("");
+  input.scrollTop = 30;
+  await act(async () => input.dispatchEvent(new Event("scroll")));
+  expect(label.style.transform).toBe("");
+  await act(async () => root.render(render("first-line")));
+  expect(input.style.paddingInlineStart).toBe("");
+  expect(input.style.textIndent).toMatch(/px$/);
+  expect(label.style.transform).toBe("translateY(-30px)");
+});
+
 it("opens composer choices and rich results in place, and gates approval buttons by capability and saved status", async () => {
   const choose = vi.fn(),
     open = vi.fn(),

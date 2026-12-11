@@ -30,6 +30,8 @@ export interface ChatComposerProps extends Omit<
   canSend?: boolean;
   placeholder?: string;
   context?: ReactNode;
+  /** Reserve room on every line for a fixed context control. */
+  contextPlacement?: "first-line" | "gutter";
   attachments?: ReactNode;
   toolbar?: ReactNode;
   actions?: ReactNode;
@@ -57,6 +59,7 @@ export function ChatComposer({
   actions,
   attachments,
   context,
+  contextPlacement = "first-line",
   className,
   ...props
 }: ChatComposerProps) {
@@ -67,27 +70,40 @@ export function ChatComposer({
   function alignContextWithScroll() {
     const label = prefix.current;
     if (label && input.current) {
-      label.style.transform = `translateY(${-input.current.scrollTop}px)`;
+      label.style.transform =
+        contextPlacement === "gutter"
+          ? ""
+          : `translateY(${-input.current.scrollTop}px)`;
     }
   }
   useLayoutEffect(() => {
     const element = input.current,
       label = prefix.current;
     if (!element) return;
-    if (!label) {
-      element.style.textIndent = "";
-      return;
-    }
+    element.style.textIndent = "";
+    element.style.paddingInlineStart = "";
+    if (!label) return;
     const align = () => {
-      element.style.textIndent = `${label.getBoundingClientRect().width + 6}px`;
+      const style = getComputedStyle(element);
+      label.style.font = style.font;
+      label.style.fontFamily = style.fontFamily;
+      label.style.fontSize = style.fontSize;
+      label.style.lineHeight = style.lineHeight;
+      label.style.letterSpacing = style.letterSpacing;
+      const gap = (parseFloat(style.fontSize) || 12) / 2;
+      const inset = `${label.getBoundingClientRect().width + gap}px`;
+      if (contextPlacement === "gutter")
+        element.style.paddingInlineStart = inset;
+      else element.style.textIndent = inset;
     };
     align();
     alignContextWithScroll();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(align);
     observer.observe(label);
+    observer.observe(element);
     return () => observer.disconnect();
-  }, [context]);
+  }, [context, contextPlacement]);
   useLayoutEffect(() => {
     const node = input.current;
     if (!node) return;
@@ -183,10 +199,15 @@ export function ChatComposer({
                       ref={prefix}
                       inert={inactive}
                       onFocusCapture={() => {
-                        if (input.current) input.current.scrollTop = 0;
+                        if (input.current && contextPlacement === "first-line")
+                          input.current.scrollTop = 0;
                         alignContextWithScroll();
                       }}
-                      className="pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate rounded bg-uikit-faint px-0.5 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted"
+                      className={cn(
+                        "pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted",
+                        contextPlacement === "first-line" &&
+                          "rounded bg-uikit-faint px-0.5",
+                      )}
                     >
                       {context}
                     </span>
