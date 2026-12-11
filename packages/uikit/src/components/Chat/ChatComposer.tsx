@@ -147,7 +147,10 @@ export function ChatComposer({
                 {beforeInput}
               </div>
             )}
-            <div className="relative min-w-0 rounded-xl bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink">
+            <div
+              data-chat-editor-surface=""
+              className="relative min-w-0 rounded-xl bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
+            >
               {toolbar != null && (
                 <div
                   role="group"
@@ -168,11 +171,15 @@ export function ChatComposer({
                   {attachments}
                 </div>
               )}
-              <div className="relative min-w-0">
+              <div
+                data-chat-editor-input=""
+                className="relative min-h-0 min-w-0"
+              >
                 {context != null && (
                   <div className="pointer-events-none absolute inset-0 z-[2] overflow-clip">
                     <span
                       id={contextId}
+                      data-chat-editor-context=""
                       ref={prefix}
                       inert={inactive}
                       onFocusCapture={() => {
@@ -220,7 +227,7 @@ export function ChatComposer({
                     event.preventDefault();
                     if (submit) submit();
                   }}
-                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-1 focus-visible:outline-uikit-accent"
+                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-none"
                 />
               </div>
               {menus && (
