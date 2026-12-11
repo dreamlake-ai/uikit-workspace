@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  ActivityTimeline,
+  AgentTree,
+  ChatComposer,
+  ToolCall,
+  type ChatActivityItem,
+} from "./index";
+
+let host: HTMLDivElement;
+let root: Root;
+const failed: ChatActivityItem = {
+  id: "call",
+  kind: "tool",
+  label: "Read tests",
+  status: "failed",
+  detail: "Report expired.",
+};
+beforeEach(() => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([
+    { width: 100, height: 30 },
+  ] as any);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+});
+
+it("keeps attention visible and returns focus to the call after reading an updated result", async () => {
+  const view = (item: ChatActivityItem) => (
+    <ActivityTimeline
+      items={[
+        item,
+        { id: "done", kind: "agent", label: "PR reviewer", status: "complete" },
+      ]}
+    />
+  );
+  await act(async () => root.render(view(failed)));
+  const trigger = Array.from(host.querySelectorAll("button")).find((button) =>
+    button.textContent?.includes("Read tests"),
+  )!;
+  expect(trigger).toBeTruthy();
+  trigger.focus();
+  await act(async () => trigger.click());
+  const dialog = document.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain("Report expired.");
+  await act(async () =>
+    root.render(view({ ...failed, detail: "Replacement report available." })),
+  );
+  expect(dialog.textContent).toContain("Replacement report available.");
+  const closeButton = dialog.querySelector<HTMLButtonElement>(
+    '[aria-label="Close details"]',
+  )!;
+  await act(async () =>
+    closeButton.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    ),
+  );
+  await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  await act(async () =>
+    root.render(view({ ...failed, detail: "Second update." })),
+  );
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it("uses explicit links and retains every agent in a broken hierarchy", async () => {
+  const agents = [
+    ["a", "b"],
+    ["b", "a"],
+    ["c", "lost"],
+    ["d", "c"],
+  ].map(
+    ([id, parentId]): ChatActivityItem => ({
+      id,
+      parentId,
+      kind: "agent",
+      label: id,
+      status: "complete",
+    }),
+  );
+  await act(async () => root.render(<AgentTree items={agents} />));
+  expect(host.querySelectorAll("li")).toHaveLength(4);
+  expect(host.querySelectorAll("[data-tree-guides]")).toHaveLength(1);
+  expect(host.textContent).toContain("Child of c");
+});
+
+it("retains manual tool expansion during updates; saved controls stay disabled", async () => {
+  const view = (detail: string) => (
+    <>
+      <ToolCall item={{ ...failed, detail }} />
+      <ChatComposer readOnly>
+        <button>Send</button>
+      </ChatComposer>
+    </>
+  );
+  await act(async () => root.render(view("First result")));
+  const toggle = host.querySelector("button")!;
+  await act(async () => toggle.click());
+  await act(async () => root.render(view("Final result")));
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(host.textContent).toContain("Final result");
+  expect(host.querySelector("fieldset")?.disabled).toBe(true);
+  expect(host.querySelector("[inert] button")?.textContent).toBe("Send");
+});
+
+it("keeps a custom interrupted summary in source order and exposes one detail action", async () => {
+  const items: ChatActivityItem[] = [
+    { id: "start", kind: "summary", label: "Started", status: "complete" },
+    failed,
+    {
+      id: "stop",
+      kind: "summary",
+      label: "Interrupted",
+      status: "interrupted",
+    },
+  ];
+  const onSelect = vi.fn();
+  await act(async () =>
+    root.render(
+      <ActivityTimeline
+        items={items}
+        onSelect={onSelect}
+        renderSummary={(item) =>
+          item.id === "stop" ? <p>Review stopped before the retry.</p> : null
+        }
+      />,
+    ),
+  );
+  expect(host.querySelector('[role="group"]')).toBeNull();
+  expect(host.textContent).toContain("Interrupted");
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[aria-expanded="false"]')!.click(),
+  );
+  const group = host.querySelector('[aria-label="Work details"]')!;
+  expect(group.textContent).toMatch(/Started.*Read tests.*Review stopped/s);
+  expect(host.textContent?.match(/Review stopped/g)).toHaveLength(1);
+  await act(async () =>
+    group
+      .querySelector<HTMLButtonElement>('[aria-label="Inspect Interrupted"]')!
+      .click(),
+  );
+  expect(onSelect).toHaveBeenCalledWith(items[2]);
+});

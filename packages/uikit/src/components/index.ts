@@ -5,6 +5,7 @@ export * from "./BreadcrumbTree";
 export * from "./Button";
 export * from "./SplitButton";
 export * from "./Card";
+export * from "./Chat";
 export * from "./Checkbox";
 export * from "./CodeBlock";
 export * from "./Collapsible";

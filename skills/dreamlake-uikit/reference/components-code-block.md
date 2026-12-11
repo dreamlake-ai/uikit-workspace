@@ -16,6 +16,11 @@ JSON block never downloads the Rust parser. Anything the registry doesn't
 recognise renders as plain text rather than throwing — which is what you want
 for a viewer pointed at arbitrary user files.
 
+## Tabbed code examples
+
+Use `TabbedContainer` for raised tabs that meet the code panel. Put the
+language on the tab and the filename in the `CodeBlock` header.
+
 ## Editable
 
 `editable` takes three values: `false` (read-only), `true` (always editable),
