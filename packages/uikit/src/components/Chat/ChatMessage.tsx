@@ -136,9 +136,11 @@ function MessageCopy({
 function UserBubble({
   children,
   source,
+  block,
 }: {
   children: ReactNode;
   source?: string;
+  block: boolean;
 }) {
   const content = useRef<HTMLDivElement>(null);
   const [overflows, setOverflows] = useState(false);
@@ -162,7 +164,10 @@ function UserBubble({
   return (
     <div
       data-chat-user-bubble=""
-      className="msg-user-bubble ml-auto w-fit max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start"
+      className={cn(
+        "msg-user-bubble ml-auto max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start",
+        block ? "w-full" : "w-fit",
+      )}
     >
       <div
         ref={content}
@@ -267,7 +272,13 @@ export function ChatMessage({
       )}
       {user && files}
       {styled && user && body != null ? (
-        <UserBubble source={children == null ? source : undefined}>
+        <UserBubble
+          source={children == null ? source : undefined}
+          block={
+            format === "markdown" ||
+            (children != null && typeof children === "object")
+          }
+        >
           {body}
         </UserBubble>
       ) : (

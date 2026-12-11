@@ -6,7 +6,9 @@ Open **Read integration report** to inspect the failure in place. Choose **Back*
 
 The header, transcript and inset composer follow the Built-in Agent window. Select the Release review attachment to see which records the draft includes. The sender, time and delivery state appear below the user bubble. Copy takes the message source. The conversation and receipts in these examples are local sample data. No model connection or setup is required.
 
-## Work in progress
+## Chat panel states
+
+### Work in progress
 
 The reply below is a snapshot of a streamed answer. The browser test reader belongs to the web reviewer. Two tools have their own progress, while the failed download and its pending retry stay visible. Select an item to inspect its recorded owner.
 

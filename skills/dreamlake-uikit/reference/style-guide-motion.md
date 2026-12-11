@@ -52,6 +52,8 @@ Three tiers, two custom easings, one prohibition.
   glides to its new height on the same timing and follows a Collapsible rather than
   animating on top of it. Tokens: `--uikit-dur-collapse`, `--uikit-ease-collapse`.
 
+A completed tool can use this same disclosure timing to fold into its turn summary. Keep the answer, other running calls, failures and pending decisions visible. Under reduced motion, update the summary immediately.
+
 ## When not to animate
 
 **Never on `box-shadow`** — except the focus-visible outline. Animating shadow
