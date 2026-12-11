@@ -1,5 +1,10 @@
 # Chat
 
+## Chat panel states
+
+Choose a state or send a sample message. Each call updates independently.
+The history example holds the visible turn in place as earlier messages appear.
+
 ## Assembled chat
 
 Read the answer below the activity group. Select **Read integration report** to inspect the failure and its recorded agent, or **Read unit test results** to open the passing result. The example starts with a local conversation and a disabled composer.
