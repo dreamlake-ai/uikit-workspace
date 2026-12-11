@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, expect, it, vi } from "vitest";
+import { ChatContent, type ChatContentProps } from "./index";
+
+function render(text: string, props: Omit<ChatContentProps, "text"> = {}) {
+  const root = document.createElement("div");
+  root.innerHTML = renderToStaticMarkup(
+    createElement(ChatContent, { text, ...props }),
+  );
+  return root;
+}
+afterEach(() => vi.unstubAllGlobals());
+
+// Bracket forms used by the app's shared Memo/Chat fixture. IDs are local examples.
+const examples = [
+  ":insert[new]",
+  ":delete[old]",
+  ':replace[old]{with="new"}',
+  ":comment[review]",
+  ':color[text]{color="blue"}',
+  ':highlight[text]{color="yellow"}',
+  ":placeholder[fill in]",
+  ":memo[known-id]",
+  ":note[known-id]",
+  ":session[team/aaaaaaaaaaaaaaaaaaaaaaaa]",
+  ":tmux[aaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbb/web-ssh]",
+  ":artifact[team/artifact-id]",
+  ':preview[https://example.com]{title="Preview"}',
+  ":asset-reference[asset-id]",
+  ":bindr[bindr-id]",
+  ":file[files/report.txt]",
+  ":dashboard[team/project/folder]",
+  ":experiment[team/project/run]",
+  ":project[team/project]",
+  ":folder[team/project/folder]",
+  ":task[team/project/6aa9951250d9de84058e8ebb]",
+  ":bundle[team/kit@3#mug-01]",
+  ":viewer[library:team/assets#item]",
+  ":chatgpt-content-reference[0]",
+  ':video[https://example.com/a.mp4]{title="Demo"}',
+];
+it.each(examples)("recognizes inline and leaf syntax for %s", (text) => {
+  for (const [source, form] of [
+    [text, "inline"],
+    [":" + text, "leaf"],
+  ]) {
+    const host = vi.fn<NonNullable<ChatContentProps["renderDirective"]>>(
+      () => undefined,
+    );
+    const root = render(source, { mode: "live", renderDirective: host });
+    expect(host.mock.calls[0]?.[0]).toMatchObject({ form, source });
+    expect(root.querySelectorAll("[data-chat-directive]")).toHaveLength(1);
+  }
+});
+it("renders a saved report, including balanced columns, table, lists and fenced log", () => {
+  const content = [
+    "# Run report",
+    "",
+    "See :memo[handoff].",
+    "",
+    "::artifact[release/report]",
+    "",
+    "::::row",
+    ":::col",
+    "- **Result**",
+    "- [x] Verified",
+    ":::",
+    ":::col",
+    "| Suite | Tests |",
+    "| --- | ---: |",
+    "| UI | 18 |",
+    ":::",
+    "::::",
+    "",
+    "```log",
+    "::artifact[private/hidden]",
+    "```",
+    "",
+    "`:note[literal]`",
+  ].join("\n");
+  const root = render(content);
+  expect(root.querySelector("h1")?.textContent).toBe("Run report");
+  expect(root.querySelector("strong")?.textContent).toBe("Result");
+  expect(root.querySelector("input")?.disabled).toBe(true);
+  expect(root.querySelector("td")?.textContent).toBe("UI");
+  expect(
+    [...root.querySelectorAll("[data-chat-directive]")].map((e) =>
+      e.getAttribute("data-chat-directive"),
+    ),
+  ).toEqual(["note", "artifact", "row", "col", "col"]);
+  expect(root.querySelector("pre code")?.textContent).toContain(
+    "::artifact[private/hidden]",
+  );
+});
+it.each([
+  ["unknown", "::unknown[x]"],
+  ["invalid color", '::highlight[x]{color="url(example)"}'],
+  ["broken attributes", '::artifact[team/id]{embed="'],
+  ["media protocol", "::video[javascript:example]"],
+  ["unknown container", ":::note\n:artifact[nested]\n:::"],
+  ["unclosed row", "::::row\n:::col\nfirst"],
+  ["unsupported attrs", '::artifact[team/id]{onclick="test"}'],
+  ["escaped syntax", "\\:note[example]"],
+  ["code", "```\n::file[x]\n```"],
+  ["inside link", "[:memo[inline]](https://example.com)"],
+])("keeps %s outside the host renderer", (_, source) => {
+  const host = vi.fn(() => <button>Open</button>);
+  const root = render(source, { mode: "live", renderDirective: host });
+  expect(host).not.toHaveBeenCalled();
+  expect(root.querySelector("[data-chat-directive],button")).toBeNull();
+});
+it("calls only a trusted live renderer and lets it keep the safe fallback", () => {
+  const host = vi.fn<NonNullable<ChatContentProps["renderDirective"]>>((d) =>
+    d.name === "note" ? (
+      <button type="button">Open reviewed Memo</button>
+    ) : undefined,
+  );
+  const text = "See :memo[handoff].\n\n::artifact[release/report]";
+  expect(
+    render(text, { renderDirective: host }).querySelector("button"),
+  ).toBeNull();
+  expect(host).not.toHaveBeenCalled();
+  const live = render(text, { mode: "live", renderDirective: host });
+  expect(live.querySelector("button")?.textContent).toBe("Open reviewed Memo");
+  expect(
+    live.querySelector("[data-chat-directive=artifact]")?.textContent,
+  ).toContain("release/report");
+  expect(host.mock.calls[0][0]).toMatchObject({
+    form: "inline",
+    name: "note",
+    label: "handoff",
+    attributes: {},
+    source: ":memo[handoff]",
+  });
+});
+it("leaves saved HTML, images, resources and unsafe link schemes inert", () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const root = render(
+    [
+      "[Docs](https://example.org/guide) and [local](/sessions/visible).",
+      "",
+      "![Chart](https://example.org/pixel.png)",
+      '<iframe src="https://example.org/private"></iframe>',
+      "",
+      "[unsupported](javascript:example) [relative](//example.org/path) [credential](https://user:pass@example.org/report)",
+      "",
+      "::video[https://example.org/test.mp4]",
+      "",
+      ":tmux[host/server/session]",
+    ].join("\n"),
+  );
+  expect(
+    [...root.querySelectorAll("a")].map((e) => e.getAttribute("href")),
+  ).toEqual(["https://example.org/guide", "/sessions/visible"]);
+  expect(root.querySelector("img,video,iframe,script,button")).toBeNull();
+  expect(root.textContent).toContain("Chart");
+  expect(fetch).not.toHaveBeenCalled();
+});
