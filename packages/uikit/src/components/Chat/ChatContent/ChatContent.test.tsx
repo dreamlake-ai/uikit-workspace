@@ -159,3 +159,10 @@ it("leaves saved HTML, images, resources and unsafe link schemes inert", () => {
   expect(root.textContent).toContain("Chart");
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("preserves soft newlines inside a chat reply and literal newlines inside code", () => {
+  const root = render("First line\nSecond line\n\n```text\nfirst\nsecond\n```");
+  expect(root.querySelector("p")?.innerHTML).toMatch(/First line<br\s*\/?>\n?Second line/);
+  expect(root.querySelector("pre code")?.textContent).toBe("first\nsecond\n");
+  expect(root.querySelector("pre br")).toBeNull();
+});
