@@ -16,6 +16,9 @@ export interface ChatOutputProps extends Omit<
 > {
   title: string;
   source?: string;
+  sourceHeader?: ReactNode;
+  /** A host can supply syntax highlighting for the authorized, literal source. */
+  renderSource?: (source: string) => ReactNode;
   status?: string;
   value?: ChatOutputView;
   defaultValue?: ChatOutputView;
@@ -30,6 +33,8 @@ export function ChatOutput({
   title,
   children,
   source,
+  sourceHeader,
+  renderSource,
   status,
   value,
   defaultValue = "result",
@@ -42,6 +47,7 @@ export function ChatOutput({
   ...props
 }: ChatOutputProps) {
   const [local, setLocal] = useState(defaultValue);
+  const [sourceVisited, setSourceVisited] = useState(false);
   const id = useId();
   const text = useRef<HTMLPreElement>(null);
   const atEnd = useRef(true);
@@ -51,6 +57,9 @@ export function ChatOutput({
     : source !== undefined
       ? "source"
       : "result";
+  useLayoutEffect(() => {
+    if (current === "source" && !sourceVisited) setSourceVisited(true);
+  }, [current, sourceVisited]);
   useLayoutEffect(() => {
     if (follow && current === "source" && atEnd.current && text.current)
       text.current.scrollTop = text.current.scrollHeight;
@@ -138,19 +147,29 @@ export function ChatOutput({
           hidden={current !== "source"}
           className="[&[hidden]]:hidden"
         >
-          <pre
-            ref={text}
-            aria-label={sourceLabel}
-            tabIndex={0}
-            className="m-0 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-md bg-uikit-ink-5 p-2 font-uikit-mono text-uikit-12"
-            onScroll={(e) => {
-              const node = e.currentTarget;
-              atEnd.current =
-                node.scrollHeight - node.scrollTop - node.clientHeight < 24;
-            }}
-          >
-            {source}
-          </pre>
+          {(current === "source" || sourceVisited) && (
+            <>
+              {sourceHeader}
+              {renderSource ? (
+                renderSource(source)
+              ) : (
+                <pre
+                  ref={text}
+                  aria-label={sourceLabel}
+                  tabIndex={0}
+                  className="m-0 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-md bg-uikit-ink-5 p-2 font-uikit-mono text-uikit-12"
+                  onScroll={(e) => {
+                    const node = e.currentTarget;
+                    atEnd.current =
+                      node.scrollHeight - node.scrollTop - node.clientHeight <
+                      24;
+                  }}
+                >
+                  {source}
+                </pre>
+              )}
+            </>
+          )}
         </div>
       )}
     </section>
