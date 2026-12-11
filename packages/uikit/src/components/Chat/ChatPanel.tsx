@@ -6,11 +6,13 @@ import {
   type Ref,
   type UIEventHandler,
 } from "react";
+import { ChatViewport, type ChatScrollOptions } from "./ChatViewport";
 import { cn } from "../../lib/utils";
 import { Button, type ButtonProps } from "../Button";
 import { TabRow, type TabRowProps } from "../TabRow";
 
-export interface ChatPanelProps extends ComponentProps<"section"> {
+export interface ChatPanelProps
+  extends ComponentProps<"section">, ChatScrollOptions {
   header?: ReactNode;
   notice?: ReactNode;
   composer?: ReactNode;
@@ -35,6 +37,9 @@ export function ChatPanel({
   history,
   view = "conversation",
   scrollOwner = "panel",
+  sessionKey,
+  followOutput,
+  bottomThreshold,
   scrollRef,
   onBodyScroll,
   appearance = "window",
@@ -107,19 +112,27 @@ export function ChatPanel({
         inert={showingHistory}
         className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden"
       >
-        <div
-          data-chat-panel-body=""
-          ref={scrollRef}
-          onScroll={onBodyScroll}
-          className={cn(
-            "min-h-0 min-w-0 flex-1",
-            scrollOwner === "panel"
-              ? "overflow-y-auto overscroll-contain"
-              : "flex flex-col overflow-hidden",
-          )}
-        >
-          {children}
-        </div>
+        {scrollOwner === "panel" ? (
+          <ChatViewport
+            data-chat-panel-body=""
+            ref={scrollRef}
+            onScroll={onBodyScroll}
+            sessionKey={sessionKey}
+            followOutput={followOutput}
+            bottomThreshold={bottomThreshold}
+          >
+            {children}
+          </ChatViewport>
+        ) : (
+          <div
+            data-chat-panel-body=""
+            ref={scrollRef}
+            onScroll={onBodyScroll}
+            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          >
+            {children}
+          </div>
+        )}
         {notice != null && (
           <div
             data-chat-panel-notice=""

@@ -1,0 +1,200 @@
+import {
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+} from "react";
+import { cn } from "../../lib/utils";
+
+export interface ChatScrollOptions {
+  sessionKey?: string;
+  followOutput?: boolean;
+  bottomThreshold?: number;
+}
+
+/** Bind to the element that actually scrolls, including a VirtualListFlow root. */
+export function useChatScroll({
+  sessionKey,
+  followOutput = true,
+  bottomThreshold = 48,
+}: ChatScrollOptions = {}) {
+  const container = useRef<HTMLDivElement>(null);
+  const following = useRef(followOutput);
+  const position = useRef({ top: 0, extent: 0 });
+  const bound = useRef<HTMLDivElement | null>(null);
+  const cleanup = useRef<(() => void) | undefined>(undefined);
+  const generation = useRef(0);
+  const readerMotion = useRef(0);
+  const pause = useCallback(() => {
+    following.current = false;
+    readerMotion.current++;
+  }, []);
+  const follow = useCallback(() => {
+    const node = container.current;
+    if (!followOutput || !following.current || !node || node.clientHeight === 0)
+      return;
+    const extent = Math.max(0, node.scrollHeight - node.clientHeight);
+    if (Math.abs(extent - node.scrollTop) < 1) return;
+    node.scrollTop = extent;
+    position.current = { top: node.scrollTop, extent };
+    // A virtual list needs its new visible range even if the browser defers scroll events.
+    node.dispatchEvent(new Event("scroll"));
+  }, [followOutput]);
+  const onScroll = useCallback(() => {
+    const node = container.current;
+    if (!node || node.clientHeight === 0) return;
+    const top = node.scrollTop;
+    const extent = Math.max(0, node.scrollHeight - node.clientHeight);
+    const previous = position.current;
+    if (top < previous.top && extent >= previous.extent) pause();
+    else if (extent - top <= bottomThreshold) following.current = followOutput;
+    else if (top !== previous.top && extent === previous.extent) pause();
+    position.current = { top, extent };
+  }, [bottomThreshold, followOutput, pause]);
+  const listeners = useRef({ follow, onScroll });
+  useLayoutEffect(() => {
+    listeners.current = { follow, onScroll };
+  }, [follow, onScroll]);
+  useLayoutEffect(() => {
+    generation.current++;
+    following.current = followOutput;
+    position.current = { top: 0, extent: 0 };
+    follow();
+  }, [sessionKey, followOutput, follow]);
+  // A plain transcript can become a virtualized or tool-rich transcript during a turn.
+  useLayoutEffect(() => {
+    const node = container.current;
+    if (bound.current === node) return;
+    cleanup.current?.();
+    cleanup.current = undefined;
+    bound.current = node;
+    if (!node) return;
+    const wheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) pause();
+    };
+    const press = (event: Event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("button, summary, a, [data-chat-inspect]")
+      )
+        pause();
+    };
+    const scroll = () => listeners.current.onScroll();
+    node.addEventListener("wheel", wheel, { passive: true });
+    node.addEventListener("touchstart", pause, { passive: true });
+    node.addEventListener("click", press, true);
+    node.addEventListener("scroll", scroll, { passive: true });
+    const resize =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => listeners.current.follow())
+        : null;
+    resize?.observe(node);
+    const observeChildren = () => {
+      for (const child of node.children) resize?.observe(child);
+    };
+    observeChildren();
+    const mutation =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver((records) => {
+            for (const record of records) {
+              for (const child of record.removedNodes)
+                if (child instanceof Element) resize?.unobserve(child);
+              for (const child of record.addedNodes)
+                if (child instanceof Element) resize?.observe(child);
+            }
+            listeners.current.follow();
+          })
+        : null;
+    mutation?.observe(node, { childList: true });
+    position.current = {
+      top: node.scrollTop,
+      extent: Math.max(0, node.scrollHeight - node.clientHeight),
+    };
+    listeners.current.follow();
+    cleanup.current = () => {
+      resize?.disconnect();
+      mutation?.disconnect();
+      node.removeEventListener("wheel", wheel);
+      node.removeEventListener("touchstart", pause);
+      node.removeEventListener("click", press, true);
+      node.removeEventListener("scroll", scroll);
+    };
+  });
+  useLayoutEffect(
+    () => () => {
+      cleanup.current?.();
+      bound.current = null;
+      generation.current++;
+    },
+    [],
+  );
+  const preserveAnchor = useCallback(
+    (row: HTMLElement | null) => {
+      const node = container.current;
+      if (!row || !node || !node.contains(row)) return () => {};
+      pause();
+      const version = generation.current;
+      const intent = readerMotion.current;
+      const key = row.dataset.chatAnchor;
+      const offset =
+        row.getBoundingClientRect().top - node.getBoundingClientRect().top;
+      return () => {
+        if (
+          version !== generation.current ||
+          intent !== readerMotion.current ||
+          container.current !== node
+        )
+          return;
+        const current = node.contains(row)
+          ? row
+          : key === undefined
+            ? undefined
+            : Array.from(
+                node.querySelectorAll<HTMLElement>("[data-chat-anchor]"),
+              ).find((item) => item.dataset.chatAnchor === key);
+        if (current)
+          node.scrollTop +=
+            current.getBoundingClientRect().top -
+            node.getBoundingClientRect().top -
+            offset;
+      };
+    },
+    [pause],
+  );
+  return { container, follow, onScroll, pause, preserveAnchor };
+}
+
+export interface ChatViewportProps
+  extends ComponentProps<"div">, ChatScrollOptions {}
+
+/** Use as the single scroll owner between the persistent header and composer. */
+export function ChatViewport({
+  ref,
+  sessionKey,
+  followOutput,
+  bottomThreshold,
+  className,
+  children,
+  ...props
+}: ChatViewportProps) {
+  const { container } = useChatScroll({
+    sessionKey,
+    followOutput,
+    bottomThreshold,
+  });
+  useImperativeHandle(ref, () => container.current!, [container]);
+  return (
+    <div
+      {...props}
+      ref={container}
+      data-chat-viewport=""
+      className={cn(
+        "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
