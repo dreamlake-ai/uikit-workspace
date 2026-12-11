@@ -1,12 +1,6 @@
-import { CornerDownLeft, ListPlus, Square } from "lucide-react";
-import {
-  useLayoutEffect,
-  useRef,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import {CornerDownLeft,ListPlus,Square} from "lucide-react";
+import {useLayoutEffect,useRef,type ComponentProps,type ReactNode} from "react";
 import { cn } from "../../lib/utils";
-import { Button } from "../Button";
 
 export interface ChatComposerProps extends Omit<
   ComponentProps<"fieldset">,
@@ -62,6 +56,24 @@ export function ChatComposer({
 }: ChatComposerProps) {
   const composing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const prefix = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = input.current,
+      label = prefix.current;
+    if (!element) return;
+    if (!label) {
+      element.style.textIndent = "";
+      return;
+    }
+    const align = () => {
+      element.style.textIndent = `${label.getBoundingClientRect().width + 6}px`;
+    };
+    align();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(align);
+    observer.observe(label);
+    return () => observer.disconnect();
+  }, [context]);
   useLayoutEffect(() => {
     const node = input.current;
     if (!node) return;
@@ -131,7 +143,14 @@ export function ChatComposer({
                   {attachments}
                 </div>
               )}
-              {context}
+              {context != null && (
+                <span
+                  ref={prefix}
+                  className="pointer-events-auto absolute z-[2] max-w-[45%] truncate rounded bg-uikit-faint px-0.5 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted"
+                >
+                  {context}
+                </span>
+              )}
               <textarea
                 ref={input}
                 aria-label="Message"
@@ -171,6 +190,7 @@ export function ChatComposer({
               <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
                 <div className="flex min-w-0 items-center gap-2">{actions}</div>
                 <span
+                  data-chat-composer-status=""
                   role="status"
                   className="min-w-0 flex-1 truncate pe-2 text-end font-mono text-[10px] text-uikit-muted"
                 >

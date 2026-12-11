@@ -126,7 +126,8 @@ it("keeps the history list in the panel, preserves the host draft and scroll, an
   expect(
     host.querySelector("[data-chat-panel-composer]")?.hasAttribute("hidden"),
   ).toBe(false);
-  expect(editor.closest("[inert]")).not.toBeNull();
+  expect(editor.closest("fieldset:disabled")).not.toBeNull();
+  expect(editor.closest("[inert]")).toBeNull();
   expect(document.activeElement?.textContent).toContain("PR review");
   await key(document.activeElement as HTMLElement, "ArrowDown");
   expect(document.activeElement?.textContent).toBe("Earlier notes");

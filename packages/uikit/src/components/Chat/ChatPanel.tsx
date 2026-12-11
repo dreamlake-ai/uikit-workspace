@@ -147,7 +147,25 @@ export function ChatPanel({
         <fieldset
           data-chat-panel-composer=""
           disabled={showingHistory}
-          inert={showingHistory}
+          inert={showingHistory && !composerInHistory}
+          onClickCapture={
+            showingHistory
+              ? (event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }
+              : undefined
+          }
+          onKeyDownCapture={
+            showingHistory
+              ? (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                }
+              : undefined
+          }
           hidden={showingHistory && !composerInHistory}
           className="m-0 min-w-0 shrink-0 border-0 p-0 [&[hidden]]:hidden"
         >
