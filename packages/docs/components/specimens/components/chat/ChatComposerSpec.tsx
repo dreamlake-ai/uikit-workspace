@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Mic, Paperclip } from "lucide-react";
 import {
+  ChatAttachment,
   ChatComposer,
   ChatComposerChoice,
   ChatPanelAction,
-  ChatResource,
+  ChatQuote,
 } from "@dreamlake/uikit";
 
 export function ChatComposerSpec() {
   const [draft, setDraft] = useState("Summarize the failing browser job.");
+  const [quote, setQuote] = useState(true);
   const [mode, setMode] = useState("default");
   return (
     <ChatComposer
@@ -40,10 +42,18 @@ export function ChatComposerSpec() {
         </>
       }
       attachments={
-        <ChatResource
-          title="Browser test report"
-          description="Saved attachment · 2 checks"
-        />
+        <>
+          <ChatAttachment label="Browser test report" kind="Artifact">
+            Two browser checks passed in build 301.
+          </ChatAttachment>
+          {quote && (
+            <ChatQuote
+              title="Release notes"
+              lines={[8, 10]}
+              onRemove={() => setQuote(false)}
+            />
+          )}
+        </>
       }
     />
   );

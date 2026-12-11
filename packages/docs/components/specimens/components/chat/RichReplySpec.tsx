@@ -3,7 +3,9 @@ import {
   ChatContent,
   ChatDecision,
   ChatMessage,
+  ChatOutput,
   ChatPanel,
+  ChatPlayback,
   ChatPanelHeader,
   ChatResource,
   ChatTranscript,
@@ -73,10 +75,13 @@ export function RichReplySpec() {
                     onOpen={() => setReport(!report)}
                   >
                     {report && (
-                      <span>
+                      <ChatOutput
+                        title="Unit test receipt"
+                        source={'{"build":301,"passed":18,"failed":0}'}
+                      >
                         Build 301 completed at 10:42 AM. The browser log was
                         unavailable.
-                      </span>
+                      </ChatOutput>
                     )}
                   </ChatResource>
                 );
@@ -97,6 +102,14 @@ export function RichReplySpec() {
           role="assistant"
           source="The retry retrieved the browser log. Both browser checks passed."
           sender="Web reviewer"
+          actions={
+            <ChatPlayback
+              status="idle"
+              disabled
+              onPlay={() => {}}
+              onStop={() => {}}
+            />
+          }
           timestamp="10:46 AM"
           readOnly
         />

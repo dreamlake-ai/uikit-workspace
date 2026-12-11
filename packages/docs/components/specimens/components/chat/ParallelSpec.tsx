@@ -1,6 +1,7 @@
 import {
   ActivityTimeline,
   AgentTree,
+  ChatAttentionSummary,
   ChatComposer,
   ChatDecision,
   ChatMessage,
@@ -74,6 +75,21 @@ export function ParallelSpec() {
         />
       }
     >
+      <ChatAttentionSummary
+        groups={[
+          {
+            id: "retries",
+            label: "Review requested",
+            items: [
+              {
+                id: "log",
+                title: "Browser log retry",
+                detail: "One timed-out download needs a decision.",
+              },
+            ],
+          },
+        ]}
+      />
       <ChatTranscript label="Release checks" className="space-y-3">
         <ChatMessage
           role="user"

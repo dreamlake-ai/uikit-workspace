@@ -28,6 +28,6 @@ For the built-in multiline input, pass value and onValueChange. onSend fires on 
 
 The built-in editor grows from 84 to 240 pixels. The host can supply maxLength, status (idle, submitting or streaming) and a sendLabel. The default send label is Send message. onQueue gives the host a separate place for an additional draft during a response. A missing send capability leaves Send disabled. The editor does not contact a model.
 
-Use toolbar for model and permission choices, attachments for approved context chips, context for the text prefix and actions for controls beside send or stop. The host can place a context prefix in beforeInput and use menus, overlays and footer for permitted controls within the panel. All slots are optional React nodes. The live placeholder defaults to Write a message…. Omitting both children and value produces the read-only fallback. readOnly and busy default to false.
+Use toolbar for model and permission choices, attachments for approved context chips, context for the text prefix and actions for controls beside send or stop. The context prefix shares the first line with the draft. Use beforeInput for host content before the editor. Use menus, overlays and footer for permitted controls within the panel. All slots are optional React nodes. The live placeholder defaults to Write a message…. Omitting both children and value produces the read-only fallback. readOnly and busy default to false.
 
 [See it in the assembled chat.](/components/chat/#assembled-chat)

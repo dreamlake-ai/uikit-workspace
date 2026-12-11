@@ -4,7 +4,7 @@
 
 Open **Read integration report** to inspect the failure in place. Choose **Back** to return to the same row. The history button switches views inside the panel and preserves the draft.
 
-The header, transcript and inset composer follow the Built-in Agent window. The sender, time and delivery state appear below the user bubble. Copy takes the message source. The conversation and receipts in these examples are local sample data. No model connection or setup is required.
+The header, transcript and inset composer follow the Built-in Agent window. Select the Release review attachment to see which records the draft includes. The sender, time and delivery state appear below the user bubble. Copy takes the message source. The conversation and receipts in these examples are local sample data. No model connection or setup is required.
 
 ## Work in progress
 
@@ -12,7 +12,7 @@ The reply below is a snapshot of a streamed answer. The browser test reader belo
 
 ## Rich reply and recovery
 
-The first answer contains a Markdown table, a Memo mention, an Artifact, two layout columns and a fenced log. Open **PR #42 test report** for the locally supplied receipt. Copy the message to get its original authorized Markdown, including its directive syntax. The recorded approval and the later answer show what happened after the first download failed.
+The first answer contains a Markdown table, a Memo mention, an Artifact, two layout columns and a fenced log. Open **PR #42 test report** for the locally supplied receipt. Select **Source** to see the fields in the public result. Copy the message to get its original authorized Markdown, including its directive syntax. The recorded approval and the later answer show what happened after the first download failed. Playback stays disabled because this example has no audio service.
 
 ## Chat panel states
 

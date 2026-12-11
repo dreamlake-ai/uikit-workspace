@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { History, Mic, PanelLeft, Paperclip, Plus } from "lucide-react";
+import { History, Mic, PanelLeft, Plus } from "lucide-react";
 import {
   ActivityTimeline,
+  ChatAttachment,
   ChatComposer,
   ChatComposerChoice,
   ChatHistory,
@@ -70,7 +71,7 @@ export function CombinedSpec() {
       data-chat-specimen=""
       followOutput={false}
       aria-label="PR review panel"
-      className="mx-auto h-[min(40rem,82svh)] w-full max-w-xl"
+      className="mx-auto h-[min(41rem,90svh)] w-full max-w-xl sm:h-[min(38rem,85svh)]"
       view={history ? "history" : "conversation"}
       header={
         <ChatPanelHeader
@@ -138,10 +139,9 @@ export function CombinedSpec() {
           context="@release"
           toolbar={
             <>
-              <span className="inline-flex items-center gap-1 rounded border border-uikit-faint px-2 py-1 text-uikit-11 text-uikit-muted">
-                <Paperclip size={13} aria-hidden="true" /> Resources · Release
-                review
-              </span>
+              <ChatAttachment kind="Context" label="Release review">
+                Pull request #42 and its unit test report.
+              </ChatAttachment>
               <ChatPanelAction
                 label="Voice input"
                 icon={<Mic size={13} />}
@@ -167,7 +167,7 @@ export function CombinedSpec() {
           status="Sent"
           source="Which PRs are open, and did the tests pass?"
         />
-        <ActivityTimeline items={work} label="Worked · 3 tools · 1 failed" />
+        <ActivityTimeline items={work} label="Worked · 3 agents · 3 tools · 1 failed" />
         <ChatMessage
           role="assistant"
           sender="Release reviewer"
