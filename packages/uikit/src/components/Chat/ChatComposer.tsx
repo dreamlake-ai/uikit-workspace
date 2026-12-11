@@ -90,14 +90,27 @@ export function ChatComposer({
     element.style.textIndent = "";
     element.style.paddingInlineStart = "";
     if (!label) return;
-    const align = () => {
+    let previousFont: string | undefined;
+    const align = (onlyIfFontChanged = false) => {
       const style = getComputedStyle(element);
-      label.style.font = style.font;
-      label.style.fontFamily = style.fontFamily;
-      label.style.fontSize = style.fontSize;
-      label.style.lineHeight = style.lineHeight;
-      label.style.letterSpacing = style.letterSpacing;
-      const gap = (parseFloat(style.fontSize) || 12) / 2;
+      const { font, fontFamily, fontSize, lineHeight, letterSpacing } = style;
+      const signature = [
+        font,
+        fontFamily,
+        fontSize,
+        lineHeight,
+        letterSpacing,
+      ].join("\n");
+      if (onlyIfFontChanged && signature === previousFont) return;
+      if (signature !== previousFont) {
+        previousFont = signature;
+        label.style.font = font;
+        label.style.fontFamily = fontFamily;
+        label.style.fontSize = fontSize;
+        label.style.lineHeight = lineHeight;
+        label.style.letterSpacing = letterSpacing;
+      }
+      const gap = (parseFloat(fontSize) || 12) / 2;
       const inset = `${label.getBoundingClientRect().width + gap}px`;
       if (contextPlacement === "gutter")
         element.style.paddingInlineStart = inset;
@@ -105,15 +118,32 @@ export function ChatComposer({
     };
     align();
     alignContextWithScroll();
+    const measure = () => align();
+    const checkFont = () => align(true);
     const observer =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(align) : null;
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measure)
+        : null;
     observer?.observe(label);
     observer?.observe(element);
+    // An inherited or host-selected font can change while both boxes stay fixed.
+    // Watch the direct ancestors' attributes, never the transcript subtree.
+    const attributes =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(checkFont)
+        : null;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      attributes?.observe(node, { attributes: true });
+    }
     const fonts = element.ownerDocument.fonts;
-    fonts?.addEventListener("loadingdone", align);
+    fonts?.addEventListener("loadingdone", measure);
+    const view = element.ownerDocument.defaultView;
+    view?.addEventListener("resize", checkFont);
     return () => {
       observer?.disconnect();
-      fonts?.removeEventListener("loadingdone", align);
+      attributes?.disconnect();
+      fonts?.removeEventListener("loadingdone", measure);
+      view?.removeEventListener("resize", checkFont);
     };
   }, [hasEditor, measuredContext, contextPlacement]);
   useLayoutEffect(() => {

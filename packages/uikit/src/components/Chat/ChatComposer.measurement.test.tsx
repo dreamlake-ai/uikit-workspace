@@ -96,3 +96,45 @@ it("measures a changed slot on render when ResizeObserver is unavailable", async
   expect(editor.style.textIndent).toBe("106px");
   expect(label.style.fontSize).toBe("20px");
 });
+
+it("follows a host font change at fixed dimensions and ignores neighboring receipts", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const style = document.createElement("style");
+  style.textContent =
+    "[data-large-font] textarea {font: 18px monospace; letter-spacing: 1px}";
+  document.head.append(style);
+  try {
+    await render("PR", "gutter");
+    const editor = host.querySelector("textarea")!;
+    const label = host.querySelector<HTMLElement>(
+      "[data-chat-editor-context]",
+    )!;
+    const rect = vi
+      .spyOn(label, "getBoundingClientRect")
+      .mockReturnValue({ width: 56 } as DOMRect);
+    const computed = vi.spyOn(window, "getComputedStyle");
+    const receipt = host.appendChild(document.createElement("article"));
+    await act(async () => {
+      receipt.dataset.status = "complete";
+    });
+    expect(computed).not.toHaveBeenCalled();
+    expect(rect).not.toHaveBeenCalled();
+
+    await act(async () => {
+      host.dataset.largeFont = "";
+    });
+    expect(label.style.fontFamily).toBe("monospace");
+    expect(label.style.fontSize).toBe("18px");
+    expect(label.style.letterSpacing).toBe("1px");
+    expect(editor.style.paddingInlineStart).toBe("65px");
+    expect(rect).toHaveBeenCalledOnce();
+  } finally {
+    style.remove();
+  }
+});
