@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "../../lib/utils";
+import { ChatContent, type ChatContentProps } from "./ChatContent";
 
 export interface ChatMessageProps extends Omit<
   ComponentProps<"article">,
@@ -34,6 +35,7 @@ export interface ChatMessageProps extends Omit<
   status?: string;
   attachments?: ReactNode;
   actions?: ReactNode;
+  renderDirective?: ChatContentProps["renderDirective"];
   onCopyText?: (text: string) => void | Promise<void>;
   onReply?: () => void;
   onSpeak?: () => void;
@@ -197,6 +199,7 @@ export function ChatMessage({
   appearance,
   attachments,
   actions,
+  renderDirective,
   onCopyText,
   onReply,
   onSpeak,
@@ -217,7 +220,15 @@ export function ChatMessage({
     !!source ||
     actions != null ||
     (!readOnly && (onReply || onSpeak || onFork || onRewind));
-  const body = children ?? source;
+  const body =
+    children ??
+    (source ? (
+      <ChatContent
+        text={source}
+        mode={!readOnly && renderDirective ? "live" : "read-only"}
+        renderDirective={renderDirective}
+      />
+    ) : null);
   const files = attachments != null && (
     <div
       data-chat-message-attachments=""
