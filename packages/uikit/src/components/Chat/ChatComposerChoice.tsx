@@ -125,7 +125,7 @@ export function ChatComposerChoice({
         icon={compact}
         aria-label={name}
         title={triggerTitle ?? name}
-        className={triggerClassName}
+        className={cn("enabled:hover:bg-uikit-ink-5!", triggerClassName)}
         aria-haspopup="menu"
         aria-expanded={visible}
         aria-controls={visible ? id : undefined}
