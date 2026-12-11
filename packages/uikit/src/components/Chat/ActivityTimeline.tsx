@@ -38,6 +38,7 @@ export function ActivityTimeline({
   const item = items.find((entry) => entry.id === selectedId);
   const running = items.filter((entry) => entry.status === "running").length;
   const pinned = items.filter(staysVisible);
+  const compact = items.filter((entry) => !staysVisible(entry));
 
   const agentCount = items.filter((entry) => entry.kind === "agent").length;
   const toolCount = items.filter((entry) => entry.kind === "tool").length;
@@ -125,13 +126,13 @@ export function ActivityTimeline({
         </span>
         {!open && pinned.map((entry) => row(entry, false))}
         <CollapsibleContent>
-          {open && (
+          {(open || expandable) && (
             <div
-              role="group"
+              role={open ? "group" : undefined}
               aria-label="Work details"
               className="ml-2 border-l border-uikit-tree-guide py-1 pl-2"
             >
-              {items.map((entry) => row(entry, true))}
+              {(open ? items : compact).map((entry) => row(entry, true))}
               {children}
             </div>
           )}

@@ -13,4 +13,5 @@ export interface ChatActivityItem {
     | "interrupted";
   parentId?: string;
   detail?: string;
+  progress?: string;
 }

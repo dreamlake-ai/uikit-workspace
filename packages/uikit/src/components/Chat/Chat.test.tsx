@@ -163,3 +163,52 @@ it("renders an empty, disabled, read-only input in a saved conversation", async 
   await act(async () => root.render(<ChatComposer />));
   expect(input.value).toBe("");
 });
+
+it("shows independent running calls and progress while the details are folded", async () => {
+  const first: ChatActivityItem = {
+    id: "a",
+    kind: "tool",
+    label: "Read log",
+    status: "running",
+  };
+  const second: ChatActivityItem = {
+    id: "b",
+    kind: "tool",
+    label: "Check history",
+    status: "running",
+    progress: "2 of 3 views",
+  };
+  await act(async () =>
+    root.render(<ActivityTimeline items={[first, second]} />),
+  );
+  expect(host.querySelector('[aria-label="Read log, Running"]')).not.toBeNull();
+  expect(
+    host.querySelector('[aria-label="Check history, Running, 2 of 3 views"]'),
+  ).not.toBeNull();
+
+  await act(async () =>
+    root.render(
+      <ActivityTimeline items={[{ ...first, status: "complete" }, second]} />,
+    ),
+  );
+  expect(
+    host.querySelector('[aria-label="Read log, Complete"]')?.closest("[inert]"),
+  ).not.toBeNull();
+  const toggle = host.querySelector<HTMLButtonElement>(
+    '[aria-expanded="false"]',
+  )!;
+  await act(async () => toggle.click());
+  const details = host.querySelector('[role="group"]')!;
+  expect(details.textContent).toMatch(/Read log.*Check history/s);
+  await act(async () => toggle.click());
+  expect(
+    host
+      .querySelector('[data-slot="collapsible-content"]')
+      ?.hasAttribute("inert"),
+  ).toBe(true);
+  expect(
+    host
+      .querySelector('[aria-label="Check history, Running, 2 of 3 views"]')
+      ?.closest("[inert]"),
+  ).toBeNull();
+});

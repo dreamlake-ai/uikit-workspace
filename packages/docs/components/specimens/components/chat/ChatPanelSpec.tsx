@@ -31,7 +31,7 @@ const progress = start.map(
     item.id === "read"
       ? { ...item, status: "complete" }
       : item.id === "mobile"
-        ? { ...item, detail: "Two of three views checked" }
+        ? { ...item, progress: "Two of three views checked" }
         : item,
 );
 

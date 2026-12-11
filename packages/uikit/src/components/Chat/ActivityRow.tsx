@@ -19,7 +19,7 @@ export const statusText: Record<ChatActivityItem["status"], string> = {
   interrupted: "Interrupted",
 };
 export const staysVisible = (item: ChatActivityItem) =>
-  (item.kind === "agent" && item.status === "running") ||
+  item.status === "running" ||
   ["failed", "pending", "uncertain", "interrupted"].includes(item.status);
 export const buttonStyle =
   "rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uikit-accent hover:bg-uikit-row-hover";
@@ -57,7 +57,9 @@ export function ActivityRow({
       )}
       <span className="min-w-0 break-words font-medium">{item.label}</span>
       <span className="shrink-0 text-uikit-12 text-uikit-muted">
-        {statusText[item.status]}
+        {item.status === "running" && item.progress
+          ? item.progress
+          : statusText[item.status]}
       </span>
       {onSelect && (
         <ChevronRight
@@ -77,7 +79,7 @@ export function ActivityRow({
     <button
       type="button"
       className={cn(className, buttonStyle)}
-      aria-label={`${item.label}, ${statusText[item.status]}`}
+      aria-label={`${item.label}, ${statusText[item.status]}${item.status === "running" && item.progress ? `, ${item.progress}` : ""}`}
       aria-current={selected || undefined}
       onClick={(event) => onSelect(item, event.currentTarget)}
     >
