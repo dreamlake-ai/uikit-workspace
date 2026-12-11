@@ -1,0 +1,331 @@
+// @vitest-environment jsdom
+import { act, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  ActivityTimeline,
+  ChatComposer,
+  ChatComposerChoice,
+  ChatDecision,
+  ChatEmpty,
+  ChatHistory,
+  ChatMessage,
+  ChatPanel,
+  ChatPanelAction,
+  ChatPanelHeader,
+  ChatResource,
+  ChatTranscript,
+  type ChatActivityItem,
+} from "./index";
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+});
+const button = (selector: string) =>
+  host.querySelector<HTMLButtonElement>(selector)!;
+const key = async (
+  element: HTMLElement,
+  value: string,
+  init: KeyboardEventInit = {},
+) => {
+  const event = new KeyboardEvent("keydown", {
+    key: value,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  await act(async () => {
+    element.dispatchEvent(event);
+  });
+  return event;
+};
+const click = async (element: HTMLElement) => act(async () => element.click());
+
+it("keeps the history list in the panel, preserves the host draft and scroll, and restores the history trigger", async () => {
+  const onPick = vi.fn();
+  const onPrompt = vi.fn();
+  function Conversation() {
+    const [history, setHistory] = useState(false);
+    return (
+      <ChatPanel
+        header={
+          <ChatPanelHeader
+            title="PR review"
+            leading={
+              <ChatPanelAction
+                label="History"
+                icon="H"
+                onClick={() => setHistory(!history)}
+              />
+            }
+          />
+        }
+        view={history ? "history" : "conversation"}
+        composerInHistory
+        composer={
+          <ChatComposer disabled={history}>
+            <textarea aria-label="Host draft" defaultValue="检查结果" />
+          </ChatComposer>
+        }
+        history={
+          <ChatHistory
+            selectedId="current"
+            onBack={() => setHistory(false)}
+            onSelect={onPick}
+            groups={[
+              {
+                id: "open",
+                label: "Open sessions",
+                items: [
+                  { id: "current", title: "PR review" },
+                  { id: "busy", title: "Busy session", disabled: true },
+                  { id: "other", title: "Earlier notes" },
+                ],
+              },
+            ]}
+          >
+            <p>Only available sessions can be opened.</p>
+          </ChatHistory>
+        }
+      >
+        <ChatEmpty
+          aria-label="Suggestions"
+          className="starters"
+          title="What can I help with?"
+          prompts={[{ id: "results", label: "Check test results" }]}
+          onPrompt={onPrompt}
+        />
+      </ChatPanel>
+    );
+  }
+  await act(async () => root.render(<Conversation />));
+  const body = host.querySelector<HTMLElement>("[data-chat-panel-body]")!;
+  body.scrollTop = 54;
+  await click(button(".starters button"));
+  expect(onPrompt).toHaveBeenCalledWith("results");
+  const editor = host.querySelector("textarea")!;
+  editor.setSelectionRange(1, 3);
+  const trigger = button('[aria-label="History"]');
+  trigger.focus();
+  await click(trigger);
+  expect(
+    host
+      .querySelector("[data-chat-panel-conversation]")
+      ?.hasAttribute("hidden"),
+  ).toBe(true);
+  expect(
+    host.querySelector("[data-chat-panel-composer]")?.hasAttribute("hidden"),
+  ).toBe(false);
+  expect(editor.closest("[inert]")).not.toBeNull();
+  expect(document.activeElement?.textContent).toContain("PR review");
+  await key(document.activeElement as HTMLElement, "ArrowDown");
+  expect(document.activeElement?.textContent).toBe("Earlier notes");
+  await click(document.activeElement as HTMLElement);
+  expect(onPick).toHaveBeenCalledWith("other");
+  await key(document.activeElement as HTMLElement, "Escape");
+  expect(host.querySelector("[data-chat-history]")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(host.querySelector("textarea")).toBe(editor);
+  expect([
+    editor.value,
+    editor.selectionStart,
+    editor.selectionEnd,
+    body.scrollTop,
+  ]).toEqual(["检查结果", 1, 3, 54]);
+});
+
+it("routes composer input, send and stop through host callbacks and respects IME and multiline input", async () => {
+  const send = vi.fn(),
+    stop = vi.fn(),
+    change = vi.fn();
+  const view = (busy = false, disabled = false) => (
+    <ChatComposer
+      value="测试"
+      onValueChange={change}
+      onSend={send}
+      onStop={stop}
+      busy={busy}
+      disabled={disabled}
+    />
+  );
+  await act(async () => root.render(view()));
+  const input = host.querySelector("textarea")!;
+  const setValue = Object.getOwnPropertyDescriptor(
+    HTMLTextAreaElement.prototype,
+    "value",
+  )!.set!;
+  await act(async () => {
+    setValue.call(input, "测试完成");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(change).toHaveBeenCalledWith("测试完成");
+  expect(
+    (await key(input, "Enter", { isComposing: true })).defaultPrevented,
+  ).toBe(false);
+  expect((await key(input, "Enter", { keyCode: 229 })).defaultPrevented).toBe(
+    false,
+  );
+  expect((await key(input, "Enter", { shiftKey: true })).defaultPrevented).toBe(
+    false,
+  );
+  expect(send).not.toHaveBeenCalled();
+  expect((await key(input, "Enter")).defaultPrevented).toBe(true);
+  expect(send).toHaveBeenCalledTimes(1);
+  await act(async () => root.render(view(true)));
+  expect(host.querySelector('[aria-label="Send message"]')).toBeNull();
+  await click(button('[aria-label="Stop response"]'));
+  expect(stop).toHaveBeenCalledOnce();
+  await act(async () => root.render(view(false, true)));
+  await key(input, "Enter");
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("opens composer choices and rich results in place, and gates approval buttons by capability and saved status", async () => {
+  const choose = vi.fn(),
+    open = vi.fn(),
+    allow = vi.fn(),
+    deny = vi.fn();
+  const view = (busy = false, readOnly = false) => (
+    <ChatPanel
+      composer={
+        <ChatComposer
+          value=""
+          onValueChange={() => {}}
+          toolbar={
+            <ChatComposerChoice
+              label="Access"
+              value="read"
+              options={[
+                { value: "read", label: "Read only" },
+                { value: "ask", label: "Ask first" },
+              ]}
+              onValueChange={choose}
+            />
+          }
+        />
+      }
+    >
+      <ChatTranscript>
+        <ChatMessage
+          role="assistant"
+          appearance="conversation"
+          attachments={<ChatResource title="Unit report" onOpen={open} />}
+        >
+          The browser report needs approval.
+          <ChatDecision
+            title="Retry download?"
+            allowLabel="Approve"
+            allowDisabled
+            onAllow={allow}
+            onDeny={deny}
+            busy={busy}
+            readOnly={readOnly}
+          />
+        </ChatMessage>
+      </ChatTranscript>
+    </ChatPanel>
+  );
+  await act(async () => root.render(view()));
+  const current = button('[aria-label="Access, Read only"]');
+  await click(current);
+  const options = host.querySelector('[role="group"][aria-label="Access"]')!;
+  await click(options.querySelectorAll("button")[1]);
+  expect(choose).toHaveBeenCalledWith("ask");
+  expect(document.activeElement).toBe(current);
+  await click(current);
+  await key(current, "Escape");
+  expect(host.querySelector('[role="group"][aria-label="Access"]')).toBeNull();
+  expect(
+    document.querySelector('[role="dialog"],[aria-modal="true"]'),
+  ).toBeNull();
+  const buttons = Array.from(host.querySelectorAll("button"));
+  await click(buttons.find((el) => el.textContent === "Unit report")!);
+  expect(open).toHaveBeenCalledOnce();
+  const approve = buttons.find((el) => el.textContent === "Approve")!;
+  await click(approve);
+  expect(approve.disabled).toBe(true);
+  expect(allow).not.toHaveBeenCalled();
+  const denyButton = buttons.find((el) => el.textContent === "Deny")!;
+  await click(denyButton);
+  expect(deny).toHaveBeenCalledOnce();
+  await act(async () => root.render(view(true)));
+  expect(denyButton.disabled).toBe(true);
+  await act(async () => root.render(view(false, true)));
+  expect(
+    host.querySelector('[aria-label="Retry download?"] button'),
+  ).toBeNull();
+  expect(host.textContent).toContain("Awaiting approval");
+});
+
+it("keeps a running tool attached to its original row through completion and nested agent selection", async () => {
+  const items: ChatActivityItem[] = [
+    { id: "parent", kind: "agent", label: "Review", status: "running" },
+    {
+      id: "child",
+      kind: "agent",
+      parentId: "parent",
+      label: "Build",
+      status: "running",
+    },
+    {
+      id: "tool",
+      kind: "tool",
+      parentId: "child",
+      label: "Read results",
+      status: "running",
+      progress: "2 of 3",
+    },
+    {
+      id: "other",
+      kind: "tool",
+      parentId: "parent",
+      label: "Read changes",
+      status: "failed",
+    },
+  ];
+  const view = (records: ChatActivityItem[]) => (
+    <ChatPanel>
+      <ChatTranscript>
+        <ActivityTimeline items={records} />
+      </ChatTranscript>
+    </ChatPanel>
+  );
+  await act(async () => root.render(view(items)));
+  await click(button('[aria-label="Read results, Running, 2 of 3"]'));
+  const region = host.querySelector<HTMLElement>(
+    '[aria-label="Selected activity"]',
+  )!;
+  expect(region.contains(document.activeElement)).toBe(true);
+  expect(region.textContent).toContain("Agent: Build");
+  expect(region.textContent).toContain("Child of Review");
+  await act(async () =>
+    root.render(
+      view(
+        items.map((item) =>
+          item.id === "tool"
+            ? { ...item, status: "complete", detail: "31 checks passed." }
+            : item,
+        ),
+      ),
+    ),
+  );
+  expect(host.querySelector('[aria-label="Selected activity"]')).toBe(region);
+  expect(region.textContent).toContain("31 checks passed.");
+  await click(region.querySelector('[aria-label="Build, Running"]')!);
+  expect(region.querySelector("h3")?.textContent).toBe("Build");
+  await key(region.querySelector("[data-chat-back]")!, "Escape");
+  expect(host.querySelector("[data-chat-detail]")).toBeNull();
+  expect(
+    host.querySelector('[aria-label="Read changes, Failed"]'),
+  ).not.toBeNull();
+});

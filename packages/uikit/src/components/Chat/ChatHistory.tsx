@@ -45,6 +45,7 @@ export function ChatHistory({
   loading,
   error,
   actions,
+  children,
   id,
   label = "Sessions",
   className,
@@ -150,6 +151,7 @@ export function ChatHistory({
           )}
         </div>
       ))}
+      {children}
       {loading && (
         <p
           role="status"
@@ -189,7 +191,10 @@ export interface ChatPrompt {
   label: string;
   icon?: ReactNode;
 }
-export interface ChatEmptyProps {
+export interface ChatEmptyProps extends Omit<
+  ComponentProps<"section">,
+  "title"
+> {
   title?: string;
   description?: string;
   prompts?: readonly ChatPrompt[];
@@ -202,9 +207,15 @@ export function ChatEmpty({
   prompts = [],
   onPrompt,
   children,
+  className,
+  ...props
 }: ChatEmptyProps) {
   return (
-    <section aria-label={title ?? "Suggestions"} className="min-w-0 px-2 py-2">
+    <section
+      aria-label={title ?? "Suggestions"}
+      className={cn("min-w-0 px-2 py-2", className)}
+      {...props}
+    >
       {title && (
         <h3 className="m-0 px-3.5 py-2 text-uikit-14 font-medium">{title}</h3>
       )}
@@ -230,7 +241,7 @@ export function ChatEmpty({
               {prompt.icon}
             </span>
           )}
-          {prompt.label}
+          <span className="min-w-0">{prompt.label}</span>
         </button>
       ))}
     </section>

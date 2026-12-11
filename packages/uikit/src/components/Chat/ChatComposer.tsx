@@ -63,11 +63,9 @@ export function ChatComposer({
       {...props}
     >
       {custom ? (
-        inactive ? (
-          <div inert>{children}</div>
-        ) : (
-          children
-        )
+        <div className="contents" inert={inactive}>
+          {children}
+        </div>
       ) : saved ? (
         <textarea
           aria-label={inputPlaceholder}
