@@ -28,7 +28,7 @@ import ChatComposerSource from '../../../components/specimens/components/chat/Ch
 
 ## Assembled chat
 
-Read the answer, check the failed tool, or open the unit test result. This example uses local sample records. It opens with a completed review and a read-only composer.
+Read the answer below the activity group. Select **Read integration report** to inspect the failure and its recorded agent, or **Read unit test results** to open the passing result. The example starts with a local conversation and a disabled composer.
 
 <Preview source={combinedSource} filename="CombinedSpec.tsx">
   <CombinedSpec />
@@ -49,16 +49,44 @@ Read the answer, check the failed tool, or open the unit test result. This examp
 
 ## Activity records
 
-Import the `ChatActivityItem` type from `@dreamlake/uikit`. The host validates source data and passes a list in display order. UIKit renders it and sends user selections back to the host.
+The app converts source data into the small records that UIKit displays. In DreamLake, `ChatRecordV1` belongs to the app. It carries the session, turn and sequence number so the app can validate an event and apply it to the right turn. After applying an update, the app passes the current list of `ChatActivityItem` values to `ActivityTimeline`. A saved reader can pass a recorded item directly to `ToolCall`. A UIKit consumer imports only the view type from `@dreamlake/uikit`.
 
-| Field | Meaning |
-| --- | --- |
-| `id: string` | Stable key, unique in this conversation. |
-| `kind` | One of `agent`, `tool`, `summary`, `approval` or `error`. |
-| `label: string` | Name a user can recognize. |
-| `status` | One of `running`, `complete`, `failed`, `cancelled`, `uncertain`, `pending` or `interrupted`. |
-| `parentId?: string` | Explicit parent ID in this conversation. |
-| `detail?: string` | Plain text the viewer is allowed to read. |
+| Field | Type | What the component does with it |
+| --- | --- | --- |
+| `id` | `string` | Identifies this row within the conversation. Give updates to the same tool call the same ID. A separate attempt gets its own ID. |
+| `kind` | `'agent' \| 'tool' \| 'summary' \| 'approval' \| 'error'` | Describes the observation. AgentTree uses agent rows to show who worked. |
+| `label` | `string` | Names the agent, call, summary or decision for the reader. |
+| `status` | `'running' \| 'complete' \| 'failed' \| 'cancelled' \| 'uncertain' \| 'pending' \| 'interrupted'` | Controls the status text and icon. ActivityTimeline keeps failures and pending decisions visible when the group is folded. |
+| `parentId` | optional `string` | Links to an explicitly identified parent. A tool’s own call ID identifies its updates. A tool’s parent ID can identify the agent that ran it. Omit the link when the source does not identify the parent. |
+| `detail` | optional `string` | Supplies plain text the reader may inspect. Keep private arguments, execution output and hidden reasoning out of this field. |
+
+### One tool call, two updates
+
+In the assembled example the Test reviewer has ID `tests`. It owns one tool call with ID `report`. The host first shows the call as running. When its result arrives, it replaces that item in place. The failed row stays visible beside the answer. A saved reader can use the same finished item and open its local detail.
+
+```tsx
+import { ToolCall, type ChatActivityItem } from '@dreamlake/uikit'
+
+const running: ChatActivityItem = {
+  id: 'report',
+  kind: 'tool',
+  label: 'Read integration report',
+  status: 'running',
+  parentId: 'tests',
+}
+
+const failed: ChatActivityItem = {
+  ...running,
+  status: 'failed',
+  detail: 'The integration report expired.',
+}
+
+export function SavedReport() {
+  return <ToolCall item={failed} />
+}
+```
+
+The saved detail opens with Enter, Space or a tap. Selecting it reads the supplied text. Live actions such as retrying a tool or approving a request belong to the authorized host.
 
 ## ChatTranscript
 

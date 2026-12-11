@@ -112,3 +112,9 @@ for their colours. `WorkflowSpec`, `WfOrientation`, `AgentInstance`, and
 vocabulary — stage, compute, uda, sampler, control, the artifact type lattice,
 and the run states · [Pipeline Graph](reference/pipeline-view-pipeline-graph.md) is the
 sibling component this canvas shares its visual language with.
+
+## Cable clips
+
+A clip groups two or more data edges along a common route. Each wire keeps its ports, lane order and run-state color. Select a clip to inspect its constituent edges. In an editable canvas, use **Cable clips** to select wires and add a clip. Drag its numbered handle, or use the arrow keys while it has focus. **Expand** increases lane spacing. Adjust the checked wires and choose **Update wires** to change membership.
+
+The host supplies `spec.presentation.clips` alongside the graph. Each clip has an ID, ordered `edgeIds`, horizontal-layout coordinates `x` and `y`, and optional `expanded`. Vertical layout swaps the axes. A wire can pass through several clips in declaration order. Pass `onClipsChange` to edit this metadata and save it with the workflow definition. Node dependencies and execution inputs are unchanged by routing edits.
