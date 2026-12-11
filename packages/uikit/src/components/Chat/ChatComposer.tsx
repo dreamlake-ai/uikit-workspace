@@ -1,6 +1,13 @@
-import { ArrowUp, Check, ChevronDown, Square } from "lucide-react";
+import {
+  CornerDownLeft,
+  ListPlus,
+  Check,
+  ChevronDown,
+  Square,
+} from "lucide-react";
 import {
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -19,6 +26,14 @@ export interface ChatComposerProps extends Omit<
   onValueChange?: (value: string) => void;
   onSend?: () => void;
   onStop?: () => void;
+  onQueue?: () => void;
+  status?: "idle" | "submitting" | "streaming";
+  maxLength?: number;
+  beforeInput?: ReactNode;
+  overlays?: ReactNode;
+  menus?: ReactNode;
+  footer?: ReactNode;
+  sendLabel?: string;
   busy?: boolean;
   /** Use this override when an attachment alone can be sent. */
   canSend?: boolean;
@@ -37,6 +52,14 @@ export function ChatComposer({
   onSend,
   onStop,
   busy = false,
+  status = busy ? "streaming" : "idle",
+  onQueue,
+  maxLength = 8000,
+  beforeInput,
+  overlays,
+  menus,
+  footer,
+  sendLabel = "Send message",
   canSend = !!value?.trim(),
   placeholder,
   toolbar,
@@ -47,27 +70,39 @@ export function ChatComposer({
   ...props
 }: ChatComposerProps) {
   const composing = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const node = input.current;
+    if (!node) return;
+    node.style.height = "auto";
+    node.style.height = `${Math.min(240, Math.max(84, node.scrollHeight))}px`;
+  }, [value]);
   const custom = children != null;
-  const saved = readOnly || (!custom && value == null);
-  const inactive = disabled || saved;
+  const saved = !custom && value == null;
+  const inactive = disabled || readOnly || saved;
   const editable = !inactive && !!onValueChange;
-  const send = !inactive && !busy && canSend && onSend;
+  const pending = status !== "idle";
+  const submit = !inactive && canSend && (pending ? onQueue : onSend);
+  const click = submit || (!inactive && pending ? onStop : undefined);
+  const actionLabel = pending
+    ? submit
+      ? "Queue message"
+      : "Stop response"
+    : sendLabel;
   const inputPlaceholder =
     placeholder ??
     (saved ? "Saved conversation · read only" : "Write a message…");
   return (
     <fieldset
       disabled={inactive}
-      aria-label={saved ? "Read-only composer" : "Message composer"}
+      aria-label={saved || readOnly ? "Read-only composer" : "Message composer"}
       className={cn("m-0 min-w-0 border-0 p-0", className)}
       {...props}
     >
       {custom ? (
-        inactive ? (
-          <div inert>{children}</div>
-        ) : (
-          children
-        )
+        <div className="contents" inert={inactive}>
+          {children}
+        </div>
       ) : saved ? (
         <textarea
           aria-label={inputPlaceholder}
@@ -79,95 +114,104 @@ export function ChatComposer({
           className="block min-h-10 w-full resize-none rounded-md border border-uikit-faint bg-uikit-bg px-3 py-2 font-uikit-ui text-uikit-13 text-uikit-muted"
         />
       ) : (
-        <div className="mx-2.5 mb-2.5 min-w-0 rounded-xl bg-uikit-ink-5 px-[18px] pb-2 pt-3 text-uikit-ink">
-          {toolbar != null && (
-            <div
-              role="group"
-              aria-label="Composer tools"
-              className="mb-2 flex min-w-0 flex-wrap items-center gap-1"
-            >
-              {toolbar}
-            </div>
-          )}
-          {attachments != null && (
-            <div
-              aria-label="Attachments"
-              role="group"
-              className="mb-2 flex min-w-0 flex-wrap gap-1"
-            >
-              {attachments}
-            </div>
-          )}
-          <div className="flex min-w-0 items-start gap-2">
-            {context != null && (
-              <div className="max-w-1/2 truncate pt-1.5 text-uikit-13 text-uikit-muted">
-                {context}
-              </div>
-            )}
-            <textarea
-              aria-label="Message"
-              placeholder={inputPlaceholder}
-              value={value ?? ""}
-              readOnly={!editable}
-              rows={2}
-              onChange={(event) => {
-                if (editable) onValueChange(event.currentTarget.value);
-              }}
-              onCompositionStart={() => {
-                composing.current = true;
-              }}
-              onCompositionEnd={() => {
-                composing.current = false;
-              }}
-              onKeyDown={(event) => {
-                if (
-                  event.key !== "Enter" ||
-                  event.shiftKey ||
-                  event.defaultPrevented ||
-                  composing.current ||
-                  event.nativeEvent.isComposing ||
-                  event.nativeEvent.keyCode === 229 ||
-                  !editable
-                )
-                  return;
-                if (send) {
+        <div className="composer-root flex min-h-0 min-w-0 shrink justify-center px-[11px] pb-[11px] pt-1">
+          {overlays}
+          <div
+            data-composer-shell=""
+            className="flex min-h-0 w-full min-w-0 flex-col gap-1.5"
+          >
+            {beforeInput}
+            <div className="relative min-w-0 rounded-xl bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink">
+              {toolbar != null && (
+                <div
+                  role="group"
+                  aria-label="Composer tools"
+                  className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5"
+                >
+                  {toolbar}
+                </div>
+              )}
+              {attachments != null && (
+                <div
+                  role="group"
+                  aria-label="Attachments"
+                  className="mb-2 flex flex-wrap gap-1"
+                >
+                  {attachments}
+                </div>
+              )}
+              {context}
+              <textarea
+                ref={input}
+                aria-label="Message"
+                data-composer=""
+                rows={4}
+                value={value ?? ""}
+                placeholder={inputPlaceholder}
+                disabled={inactive}
+                readOnly={!editable}
+                maxLength={maxLength}
+                onChange={(event) => {
+                  if (editable) onValueChange(event.currentTarget.value);
+                }}
+                onCompositionStart={() => {
+                  composing.current = true;
+                }}
+                onCompositionEnd={() => {
+                  composing.current = false;
+                }}
+                onKeyDown={(event) => {
+                  if (
+                    event.key !== "Enter" ||
+                    event.shiftKey ||
+                    event.defaultPrevented ||
+                    composing.current ||
+                    event.nativeEvent.isComposing ||
+                    event.nativeEvent.keyCode === 229 ||
+                    !editable
+                  )
+                    return;
                   event.preventDefault();
-                  send();
-                }
-              }}
-              className="block max-h-48 min-h-12 min-w-0 flex-1 resize-y rounded bg-transparent py-1.5 font-uikit-ui text-base text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-2 focus-visible:outline-uikit-accent md:text-uikit-14"
-            />
-          </div>
-          <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
-            {actions}
-            {busy
-              ? onStop && (
-                  <Button
-                    variant="action"
-                    size="sm"
+                  if (submit) submit();
+                }}
+                className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-1 focus-visible:outline-uikit-accent"
+              />
+              {menus}
+              <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
+                <div className="flex min-w-0 items-center gap-2">{actions}</div>
+                <span
+                  role="status"
+                  className="min-w-0 flex-1 truncate pe-2 text-end font-mono text-[10px] text-uikit-muted"
+                >
+                  {status === "streaming"
+                    ? "Responding…"
+                    : status === "submitting"
+                      ? "Thinking…"
+                      : ""}
+                </span>
+                {(onSend || onStop || onQueue) && (
+                  <button
                     type="button"
-                    icon
-                    aria-label="Stop response"
-                    onClick={onStop}
+                    aria-label={actionLabel}
+                    title={actionLabel}
+                    disabled={!click}
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted hover:bg-uikit-faint focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35"
+                    onClick={click || undefined}
                   >
-                    <Square size={14} aria-hidden="true" />
-                  </Button>
-                )
-              : onSend && (
-                  <Button
-                    variant="action"
-                    size="sm"
-                    type="button"
-                    icon
-                    aria-label="Send message"
-                    disabled={!send}
-                    onClick={() => {
-                      if (send) send();
-                    }}
-                  >
-                    <ArrowUp size={15} aria-hidden="true" />
-                  </Button>
+                    {pending ? (
+                      submit ? (
+                        <ListPlus size={14} />
+                      ) : (
+                        <Square size={12} />
+                      )
+                    ) : (
+                      <CornerDownLeft size={14} />
+                    )}
+                  </button>
                 )}
+              </div>
+            </div>
+            {footer}
           </div>
         </div>
       )}
