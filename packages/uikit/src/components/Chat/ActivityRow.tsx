@@ -46,7 +46,14 @@ export function ActivityRow({
       {item.status === "running" ? (
         <Spinner aria-hidden="true" />
       ) : (
-        <StatusIcon size={14} aria-hidden="true" className="shrink-0" />
+        <StatusIcon
+          size={14}
+          aria-hidden="true"
+          className={cn(
+            "shrink-0",
+            item.status === "failed" && "text-uikit-danger",
+          )}
+        />
       )}
       <span className="min-w-0 break-words font-medium">{item.label}</span>
       <span className="shrink-0 text-uikit-12 text-uikit-muted">
@@ -63,7 +70,7 @@ export function ActivityRow({
   );
   const className = cn(
     "flex min-h-9 w-full min-w-0 items-center gap-2 px-2 py-1.5 text-uikit-13",
-    item.status === "failed" && "text-uikit-danger",
+    "text-uikit-ink",
     selected && "bg-uikit-row-selected",
   );
   return onSelect ? (

@@ -66,7 +66,7 @@ The required string `summary` labels the row. Optional children hold its detail.
 
 Use ToolCall to show what one tool did. Select the row to read its result.
 
-Pass the required `item: ChatActivityItem`. The label and status stay visible. If the item has a detail string, the row opens a local disclosure with Enter, Space or a tap. Text without detail remains a plain row. Optional `onSelect(item): void` takes over the action so you can show the result elsewhere. Keep the same React key for updates and use a new key for a retry.
+Pass the required `item: ChatActivityItem`. The label and status stay visible. A failed call has a red icon and a text label in both themes. If the item has a detail string, the row opens a local disclosure with Enter, Space or a tap. Text without detail remains a plain row. Optional `onSelect(item): void` takes over the action so you can show the result elsewhere. Keep the same React key for updates and use a new key for a retry.
 
 [See this part in the assembled chat.](#assembled-chat)
 
