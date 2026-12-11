@@ -13,3 +13,6 @@ export * from "./ChatUsage";
 export * from "./ChatMessage";
 export * from "./ChatContent";
 export * from "./ChatComposerChoice";
+export * from "./ChatAttachment";
+export * from "./ChatOutput";
+export * from "./ChatPlayback";
