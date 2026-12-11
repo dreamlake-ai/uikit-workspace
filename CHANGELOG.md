@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.3.39 — 2026-12-11
+
+- ActivityTimeline folds a completed tool into its turn summary. Other running tools and failed calls stay in view. Readers who prefer reduced motion see the final state immediately.
+
+- ChatMessage gives a custom user message room for resource previews and columns. Short plain-text questions still fit their text.
+
 ## 0.3.31 — 2026-11-27
 
 - Spread PreviewStack cards toward the bottom left, with the front cover springing outward in perspective. Keep the thumbnail well and stack wrapper fixed while only the individual cards move; preserve reduced motion, single-cover behavior and one navigation action.
