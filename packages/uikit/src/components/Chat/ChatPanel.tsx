@@ -110,7 +110,7 @@ export function ChatPanel({
         data-chat-panel-conversation=""
         hidden={showingHistory}
         inert={showingHistory}
-        className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden"
+        className="flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col [&[hidden]]:hidden"
       >
         {scrollOwner === "panel" ? (
           <ChatViewport
@@ -156,6 +156,14 @@ export function ChatPanel({
                 }
               : undefined
           }
+          onAuxClickCapture={
+            showingHistory
+              ? (event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }
+              : undefined
+          }
           onKeyDownCapture={
             showingHistory
               ? (event) => {
@@ -167,7 +175,7 @@ export function ChatPanel({
               : undefined
           }
           hidden={showingHistory && !composerInHistory}
-          className="m-0 min-w-0 shrink-0 border-0 p-0 [&[hidden]]:hidden"
+          className="m-0 min-h-0 min-w-0 shrink overflow-y-auto overscroll-contain border-0 p-0 [&[hidden]]:hidden"
         >
           {composer}
         </fieldset>

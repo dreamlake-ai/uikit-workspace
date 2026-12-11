@@ -47,6 +47,8 @@ export function useChatScroll({
     const top = node.scrollTop;
     const extent = Math.max(0, node.scrollHeight - node.clientHeight);
     const previous = position.current;
+    // The same movement can arrive from the DOM and a virtual-list callback.
+    if (top === previous.top && extent === previous.extent) return;
     if (top < previous.top && extent >= previous.extent) pause();
     else if (extent - top <= bottomThreshold) following.current = followOutput;
     else if (top !== previous.top && extent === previous.extent) pause();
@@ -70,7 +72,16 @@ export function useChatScroll({
     cleanup.current = undefined;
     bound.current = node;
     if (!node) return;
+    let focused: HTMLElement | null = null;
+    const release = () => {
+      focused = null;
+    };
+    const touch = () => {
+      release();
+      pause();
+    };
     const wheel = (event: WheelEvent) => {
+      release();
       if (event.deltaY < 0) pause();
     };
     const press = (event: Event) => {
@@ -81,17 +92,47 @@ export function useChatScroll({
         pause();
     };
     const focus = (event: FocusEvent) => {
-      if (event.target instanceof HTMLElement && event.target !== node) pause();
+      focused =
+        event.target instanceof HTMLElement && event.target !== node
+          ? event.target
+          : null;
+      if (focused) pause();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (
+        ["PageUp", "PageDown", "End", "Home", "ArrowDown", "ArrowUp"].includes(
+          event.key,
+        )
+      )
+        release();
+    };
+    const measure = () => {
+      listeners.current.follow();
+      if (
+        !focused ||
+        document.activeElement !== focused ||
+        !node.contains(focused) ||
+        !node.clientHeight
+      )
+        return;
+      const item = focused.getBoundingClientRect(),
+        bounds = node.getBoundingClientRect();
+      if (item.height === 0 || item.height > bounds.height) return;
+      if (item.top < bounds.top) node.scrollTop += item.top - bounds.top;
+      else if (item.bottom > bounds.bottom)
+        node.scrollTop += item.bottom - bounds.bottom;
     };
     const scroll = () => listeners.current.onScroll();
     node.addEventListener("focusin", focus);
+    node.addEventListener("pointerdown", release);
+    node.addEventListener("keydown", key);
     node.addEventListener("wheel", wheel, { passive: true });
-    node.addEventListener("touchstart", pause, { passive: true });
+    node.addEventListener("touchstart", touch, { passive: true });
     node.addEventListener("click", press, true);
     node.addEventListener("scroll", scroll, { passive: true });
     const resize =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => listeners.current.follow())
+        ? new ResizeObserver(measure)
         : null;
     resize?.observe(node);
     const observeChildren = () => {
@@ -107,7 +148,7 @@ export function useChatScroll({
               for (const child of record.addedNodes)
                 if (child instanceof Element) resize?.observe(child);
             }
-            listeners.current.follow();
+            measure();
           })
         : null;
     mutation?.observe(node, { childList: true });
@@ -118,16 +159,18 @@ export function useChatScroll({
     listeners.current.follow();
     const frame =
       typeof requestAnimationFrame === "function"
-        ? requestAnimationFrame(() => listeners.current.follow())
+        ? requestAnimationFrame(measure)
         : undefined;
     cleanup.current = () => {
       if (frame !== undefined && typeof cancelAnimationFrame === "function")
         cancelAnimationFrame(frame);
       node.removeEventListener("focusin", focus);
+      node.removeEventListener("pointerdown", release);
+      node.removeEventListener("keydown", key);
       resize?.disconnect();
       mutation?.disconnect();
       node.removeEventListener("wheel", wheel);
-      node.removeEventListener("touchstart", pause);
+      node.removeEventListener("touchstart", touch);
       node.removeEventListener("click", press, true);
       node.removeEventListener("scroll", scroll);
     };

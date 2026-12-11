@@ -90,17 +90,24 @@ export function ActivityTimeline({
   function select(entry: ChatActivityItem, trigger: HTMLButtonElement) {
     if (onSelect) return onSelect(entry);
     origin.current = trigger;
+    const boundary = trigger.closest<HTMLElement>(
+      '[data-chat-panel-body], [data-chat-viewport], [role="log"], [data-chat-panel]',
+    );
     let scroller = trigger.parentElement;
-    while (scroller && scroller !== document.body) {
+    while (boundary && scroller && scroller !== document.body) {
       if (
         /(auto|scroll)/.test(getComputedStyle(scroller).overflowY) &&
         scroller.scrollHeight > scroller.clientHeight
       )
         break;
+      if (scroller === boundary) {
+        scroller = null;
+        break;
+      }
       scroller = scroller.parentElement;
     }
     scroll.current =
-      scroller && scroller !== document.body
+      boundary && scroller && scroller !== document.body
         ? { node: scroller, top: scroller.scrollTop }
         : null;
     setSelection({ origin: entry.id, selected: entry.id });

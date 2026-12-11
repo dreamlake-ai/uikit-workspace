@@ -123,17 +123,26 @@ export function ChatComposer({
         />
       ) : (
         <div className="composer-root flex min-h-0 min-w-0 shrink justify-center px-[11px] pb-[11px] pt-1">
-          {overlays}
+          {overlays && (
+            <div className="contents" inert={inactive}>
+              {overlays}
+            </div>
+          )}
           <div
             data-composer-shell=""
             className="flex min-h-0 w-full min-w-0 flex-col gap-1.5"
           >
-            {beforeInput}
+            {beforeInput && (
+              <div className="contents" inert={inactive}>
+                {beforeInput}
+              </div>
+            )}
             <div className="relative min-w-0 rounded-xl bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink">
               {toolbar != null && (
                 <div
                   role="group"
                   aria-label="Composer tools"
+                  inert={inactive}
                   className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5"
                 >
                   {toolbar}
@@ -143,6 +152,7 @@ export function ChatComposer({
                 <div
                   role="group"
                   aria-label="Attachments"
+                  inert={inactive}
                   className="mb-2 flex flex-wrap gap-1"
                 >
                   {attachments}
@@ -151,6 +161,7 @@ export function ChatComposer({
               {context != null && (
                 <span
                   ref={prefix}
+                  inert={inactive}
                   className="pointer-events-auto absolute z-[2] max-w-[45%] truncate rounded bg-uikit-faint px-0.5 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted"
                 >
                   {context}
@@ -191,9 +202,22 @@ export function ChatComposer({
                 }}
                 className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-1 focus-visible:outline-uikit-accent"
               />
-              {menus}
+              {menus && (
+                <div className="contents" inert={inactive}>
+                  {menus}
+                </div>
+              )}
               <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
-                <div className="flex min-w-0 items-center gap-2">{actions}</div>
+                <div
+                  inert={inactive}
+                  className="flex min-w-0 items-center gap-2"
+                >
+                  {actions && (
+                    <span className="contents" inert={inactive}>
+                      {actions}
+                    </span>
+                  )}
+                </div>
                 <span
                   data-chat-composer-status=""
                   role="status"
@@ -225,7 +249,11 @@ export function ChatComposer({
                 </button>
               </div>
             </div>
-            {footer}
+            {footer && (
+              <div className="contents" inert={inactive}>
+                {footer}
+              </div>
+            )}
           </div>
         </div>
       )}

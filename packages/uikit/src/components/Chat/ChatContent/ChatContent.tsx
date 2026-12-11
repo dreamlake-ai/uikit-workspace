@@ -1,8 +1,47 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm";
 import { dreamlakeDirectives, type ChatContentDirective } from "./directives";
+
+function CodeFrame({
+  source,
+  children,
+}: {
+  source: string;
+  children: ReactNode;
+}) {
+  const [receipt, setReceipt] = useState<{ source: string; ok: boolean }>();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(source);
+      setReceipt({ source, ok: true });
+    } catch {
+      setReceipt({ source, ok: false });
+    }
+  }
+  return (
+    <div className="min-w-0 rounded-md bg-uikit-ink-5">
+      <div className="flex justify-end px-2 pt-1">
+        <button
+          type="button"
+          className="rounded px-1 text-uikit-11 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2"
+          onClick={() => void copy()}
+        >
+          Copy code
+        </button>
+      </div>
+      <pre className="m-0 max-w-full overflow-auto p-2">{children}</pre>
+      <span className="sr-only" role="status">
+        {receipt?.source === source
+          ? receipt.ok
+            ? "Code copied"
+            : "Could not copy code"
+          : ""}
+      </span>
+    </div>
+  );
+}
 
 export interface ChatContentProps {
   text: string;
@@ -131,6 +170,20 @@ export function ChatContent({
             ) : (
               <span>{children}</span>
             ),
+          pre: ({ node, children }) => {
+            const code = node?.children[0];
+            const value =
+              code?.type === "element" && code.tagName === "code"
+                ? code.children
+                    .map((child) => (child.type === "text" ? child.value : ""))
+                    .join("")
+                : undefined;
+            return value !== undefined ? (
+              <CodeFrame source={value}>{children}</CodeFrame>
+            ) : (
+              <pre>{children}</pre>
+            );
+          },
           table: ({ children }) => (
             <div className="overflow-x-auto">
               <table>{children}</table>
