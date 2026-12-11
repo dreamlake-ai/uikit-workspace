@@ -55,3 +55,5 @@ export function ReviewReply({ openHandoff }: { openHandoff: () => void }) {
 ```
 
 The app checks access again when opening the target. Keep authenticated URLs, upload credentials, resource loading and media playback in that host. For saved content, use the default mode, which ignores the callback. Hosts that support other authoring formats, custom resource widgets or syntax highlighting can supply their existing content renderer through ChatMessage's children.
+
+Fenced code stays literal. **Copy code** writes the code to the clipboard only when the reader activates the button. The status reports whether the copy succeeded.

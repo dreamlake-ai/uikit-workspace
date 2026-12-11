@@ -15,3 +15,5 @@ The required `role` is user, assistant, system or tool. `label` names the articl
 `onReply`, `onSpeak`, `onFork` and `onRewind` offer host-owned actions. `speaking` reflects the current speech state. The live host controls availability and checks access. Set `readOnly` for an archived conversation. Copying authorized text remains a local reading action.
 
 [See the rich reply and its recovery in the assembled chat.](/components/chat/#rich-reply-and-recovery)
+
+The default **format** is `text` for a user message and `markdown` for other roles. A person can type `**bold**` literally in a question. Set `format="markdown"` when the host knows a message contains formatted content. Copy keeps the original source in either format.

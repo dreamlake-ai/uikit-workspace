@@ -109,7 +109,10 @@ it.each([
   const host = vi.fn(() => <button>Open</button>);
   const root = render(source, { mode: "live", renderDirective: host });
   expect(host).not.toHaveBeenCalled();
-  expect(root.querySelector("[data-chat-directive],button")).toBeNull();
+  expect(root.querySelector("[data-chat-directive]")).toBeNull();
+  expect(
+    [...root.querySelectorAll("button")].map((button) => button.textContent),
+  ).toEqual(source.startsWith("```") ? ["Copy code"] : []);
 });
 it("calls only a trusted live renderer and lets it keep the safe fallback", () => {
   const host = vi.fn<NonNullable<ChatContentProps["renderDirective"]>>((d) =>
@@ -162,7 +165,9 @@ it("leaves saved HTML, images, resources and unsafe link schemes inert", () => {
 
 it("preserves soft newlines inside a chat reply and literal newlines inside code", () => {
   const root = render("First line\nSecond line\n\n```text\nfirst\nsecond\n```");
-  expect(root.querySelector("p")?.innerHTML).toMatch(/First line<br\s*\/?>\n?Second line/);
+  expect(root.querySelector("p")?.innerHTML).toMatch(
+    /First line<br\s*\/?>\n?Second line/,
+  );
   expect(root.querySelector("pre code")?.textContent).toBe("first\nsecond\n");
   expect(root.querySelector("pre br")).toBeNull();
 });

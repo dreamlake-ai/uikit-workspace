@@ -21,3 +21,5 @@ The default `followOutput` is true. Set it to false for a static reading view. C
 When a virtual list or transcript already scrolls, use `scrollOwner="content"` on ChatPanel. Import **useChatScroll** with the same options and give its **container** ref to that element. A virtual list can call **onScroll** when its offset changes and **follow** when its range is measured. The hook adjusts the current viewport while the reader follows the end. **pause()** suspends following for an inspection. **preserveAnchor(row)** captures a visible row before prepending history and returns a function to call after the new rows render. A stable **data-chat-anchor** value can identify the row if React replaces its element.
 
 [See the assembled panel](/components/chat/#assembled-chat).
+
+While earlier rows finish measuring, the viewport keeps a focused control visible. Touch, wheel and navigation keys return control of the reading position to the reader.
