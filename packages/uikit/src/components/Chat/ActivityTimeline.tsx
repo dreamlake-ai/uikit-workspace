@@ -1,11 +1,17 @@
-import { Children, Fragment, useRef, useState, type ReactNode } from "react";
+import {
+  Children,
+  Fragment,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Collapsible,
   CollapsibleChevron,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../Collapsible";
-import { Drawer, DrawerContent } from "../Drawer";
 import { Spinner } from "../Spinner";
 import { ActivityRow, buttonStyle, staysVisible } from "./ActivityRow";
 import { AgentTree } from "./AgentTree";
@@ -32,13 +38,34 @@ export function ActivityTimeline({
   renderSummary,
 }: ActivityTimelineProps) {
   const [open, setOpen] = useState(defaultOpen);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selection, setSelection] = useState<{
+    origin: string;
+    selected: string;
+  }>();
+  const panel = useRef<HTMLDivElement>(null);
+  const scroll = useRef<{ node: HTMLElement; top: number } | null>(null);
   const origin = useRef<HTMLElement | null>(null);
   const host = useRef<HTMLDivElement>(null);
-  const item = items.find((entry) => entry.id === selectedId);
+  const item = items.find((entry) => entry.id === selection?.selected);
+  const selectedOrigin = item && selection?.origin;
+  useLayoutEffect(() => {
+    const back =
+      panel.current?.querySelector<HTMLButtonElement>("[data-chat-back]");
+    if (!selectedOrigin || !back) return;
+    back.focus({ preventScroll: true });
+    const scroller = scroll.current?.node;
+    if (scroller) {
+      const distance =
+        back.getBoundingClientRect().bottom -
+        scroller.getBoundingClientRect().bottom;
+      if (distance > 0) scroller.scrollTop += distance;
+    }
+  }, [selectedOrigin]);
   const running = items.filter((entry) => entry.status === "running").length;
-  const pinned = items.filter(staysVisible);
-  const compact = items.filter((entry) => !staysVisible(entry));
+  // Keep the inspected call at its original row even if it completes while folded.
+  const visibleWhenFolded = (entry: ChatActivityItem) =>
+    staysVisible(entry) || entry.id === selectedOrigin;
+  const pinned = items.filter(visibleWhenFolded);
 
   const agentCount = items.filter((entry) => entry.kind === "agent").length;
   const toolCount = items.filter((entry) => entry.kind === "tool").length;
@@ -63,16 +90,86 @@ export function ActivityTimeline({
   function select(entry: ChatActivityItem, trigger: HTMLButtonElement) {
     if (onSelect) return onSelect(entry);
     origin.current = trigger;
-    setSelectedId(entry.id);
+    const boundary =
+      trigger.closest<HTMLElement>(
+        "[data-chat-viewport], [data-chat-panel-body]",
+      ) ?? trigger.closest<HTMLElement>('[role="log"], [data-chat-panel]');
+    let scroller = trigger.parentElement;
+    while (boundary && scroller && scroller !== document.body) {
+      if (
+        /(auto|scroll)/.test(getComputedStyle(scroller).overflowY) &&
+        scroller.scrollHeight > scroller.clientHeight
+      )
+        break;
+      if (scroller === boundary) {
+        scroller = null;
+        break;
+      }
+      scroller = scroller.parentElement;
+    }
+    scroll.current =
+      boundary && scroller && scroller !== document.body
+        ? { node: scroller, top: scroller.scrollTop }
+        : null;
+    setSelection({ origin: entry.id, selected: entry.id });
   }
   function close() {
-    setSelectedId(undefined);
+    setSelection(undefined);
     requestAnimationFrame(() => {
-      const target = origin.current?.isConnected
-        ? origin.current
-        : host.current?.querySelector("button");
+      const source = origin.current;
+      const rows = host.current?.querySelectorAll<HTMLButtonElement>("button");
+      const original = Array.from(rows ?? []).find(
+        (row) =>
+          row.getAttribute("aria-label") ===
+            source?.getAttribute("aria-label") && !row.closest("[inert]"),
+      );
+      const target =
+        source?.isConnected && !source.closest("[inert]")
+          ? source
+          : (original ?? host.current?.querySelector("button"));
       target?.focus({ preventScroll: true });
+      if (scroll.current?.node.isConnected)
+        scroll.current.node.scrollTop = scroll.current.top;
     });
+  }
+  function details() {
+    if (!item || !selection) return null;
+    return (
+      <div
+        ref={panel}
+        role="region"
+        aria-label="Selected activity"
+        data-chat-detail=""
+        className="my-1 ml-2 min-w-0 border-l-2 border-uikit-tree-guide py-2 pl-3 pr-1"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !event.defaultPrevented) {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }
+        }}
+      >
+        <AgentDetails item={item} onClose={close}>
+          {owner && item.kind !== "agent" && (
+            <p className="text-uikit-12 text-uikit-muted">
+              Agent: {owner.label}
+            </p>
+          )}
+          {renderDetail?.(item)}
+        </AgentDetails>
+        {agentCount > 0 && (
+          <div className="mt-2 border-t border-uikit-faint pt-1">
+            <AgentTree
+              items={items}
+              selectedId={item.id}
+              onSelect={(agent) =>
+                setSelection({ origin: selection.origin, selected: agent.id })
+              }
+            />
+          </div>
+        )}
+      </div>
+    );
   }
   function row(entry: ChatActivityItem, expanded: boolean) {
     const custom =
@@ -94,6 +191,7 @@ export function ActivityTimeline({
             </button>
           </div>
         )}
+        {selectedOrigin === entry.id && details()}
       </Fragment>
     );
   }
@@ -121,58 +219,27 @@ export function ActivityTimeline({
         )}
         <span role="status" className="sr-only">
           {running} running.{" "}
-          {pinned.filter((entry) => entry.status !== "running").length} need
-          attention.
+          {
+            items.filter(
+              (entry) => staysVisible(entry) && entry.status !== "running",
+            ).length
+          }{" "}
+          need attention.
         </span>
         {!open && pinned.map((entry) => row(entry, false))}
         <CollapsibleContent>
-          {(open || expandable) && (
+          {open && (
             <div
-              role={open ? "group" : undefined}
+              role="group"
               aria-label="Work details"
               className="ml-2 border-l border-uikit-tree-guide py-1 pl-2"
             >
-              {(open ? items : compact).map((entry) => row(entry, true))}
+              {items.map((entry) => row(entry, true))}
               {children}
             </div>
           )}
         </CollapsibleContent>
       </Collapsible>
-      {item && (
-        <Drawer
-          open
-          direction="right"
-          onOpenChange={(next) => {
-            if (!next) close();
-          }}
-        >
-          <DrawerContent
-            managedFocus
-            returnFocus={false}
-            aria-label="Work details"
-            className="w-[360px] max-w-[95vw] overflow-y-auto"
-          >
-            <AgentDetails item={item} onClose={close}>
-              {owner && item.kind !== "agent" && (
-                <p className="text-uikit-12 text-uikit-muted">
-                  Agent: {owner.label}
-                </p>
-              )}
-              {renderDetail?.(item)}
-            </AgentDetails>
-            {agentCount > 0 && (
-              <div className="mt-4 border-t border-uikit-faint pt-3">
-                <h4 className="m-0 px-2 text-uikit-12 font-medium">Agents</h4>
-                <AgentTree
-                  items={items}
-                  selectedId={item.id}
-                  onSelect={(entry) => setSelectedId(entry.id)}
-                />
-              </div>
-            )}
-          </DrawerContent>
-        </Drawer>
-      )}
     </div>
   );
 }

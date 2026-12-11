@@ -1,0 +1,360 @@
+import {
+  AlertCircle,
+  AudioLines,
+  Check,
+  Copy,
+  GitFork,
+  Reply,
+  RotateCcw,
+  Square,
+} from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { cn } from "../../lib/utils";
+import { ChatContent, type ChatContentProps } from "./ChatContent";
+
+export interface ChatMessageProps extends Omit<
+  ComponentProps<"article">,
+  "role"
+> {
+  role: "user" | "assistant" | "system" | "tool";
+  label?: string;
+  appearance?: "plain" | "conversation";
+  /** Visible, authorized message source. Copy uses this exact string, even when children override its rendering. */
+  source?: string;
+  format?: "text" | "markdown";
+  sender?: string;
+  timestamp?: string;
+  dateTime?: string;
+  status?: string;
+  attachments?: ReactNode;
+  actions?: ReactNode;
+  renderDirective?: ChatContentProps["renderDirective"];
+  onCopyText?: (text: string) => void | Promise<void>;
+  onReply?: () => void;
+  onSpeak?: () => void;
+  speaking?: boolean;
+  onFork?: () => void;
+  onRewind?: () => void;
+  readOnly?: boolean;
+}
+
+const actionStyle =
+  "inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:bg-uikit-ink-5 hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent pointer-coarse:size-9";
+function MessageAction({
+  label,
+  children,
+  ...props
+}: ComponentProps<"button"> & { label: string }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      className={actionStyle}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+function MessageCopy({
+  source,
+  onCopyText,
+}: Pick<ChatMessageProps, "onCopyText"> & { source: string }) {
+  const [receipt, setReceipt] = useState<{
+    source: string;
+    status: "copying" | "copied" | "failed";
+  }>();
+  const attempt = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      attempt.current++;
+      clearTimeout(timer.current);
+    },
+    [],
+  );
+  const result = receipt?.source === source ? receipt.status : undefined;
+  const copy = async () => {
+    const current = ++attempt.current;
+    clearTimeout(timer.current);
+    setReceipt({ source, status: "copying" });
+    try {
+      if (onCopyText) await onCopyText(source);
+      else await navigator.clipboard.writeText(source);
+      if (attempt.current !== current) return;
+      setReceipt({ source, status: "copied" });
+      timer.current = setTimeout(() => setReceipt(undefined), 1600);
+    } catch {
+      if (attempt.current === current) setReceipt({ source, status: "failed" });
+    }
+  };
+  const Icon =
+    result === "failed" ? AlertCircle : result === "copied" ? Check : Copy;
+  return (
+    <>
+      <MessageAction
+        data-chat-copy=""
+        data-copied={result === "copied" || undefined}
+        label={result === "copied" ? "Message copied" : "Copy message"}
+        disabled={result === "copying"}
+        onClick={copy}
+      >
+        <Icon
+          size={13}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className={cn(result === "copied" && "text-uikit-accent")}
+        />
+      </MessageAction>
+      <span
+        role="status"
+        className={
+          result === "failed" ? "text-uikit-12 text-uikit-danger" : "sr-only"
+        }
+      >
+        {result === "failed"
+          ? "Could not copy. Select the message text to copy it."
+          : result === "copied"
+            ? "Message copied."
+            : ""}
+      </span>
+    </>
+  );
+}
+
+// Fold long user requests at the product’s 240px cap. Rich links, buttons and host controls stay reachable by keyboard.
+function UserBubble({
+  children,
+  source,
+}: {
+  children: ReactNode;
+  source?: string;
+}) {
+  const content = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  useLayoutEffect(() => {
+    const node = content.current;
+    if (!source || !node) return;
+    const measure = () => {
+      const hasControls = node.querySelector(
+        "a[href],button,input,select,textarea,[tabindex]",
+      );
+      setOverflows(!hasControls && node.scrollHeight > 241);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [source]);
+  return (
+    <div
+      data-chat-user-bubble=""
+      className="msg-user-bubble ml-auto w-fit max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start"
+    >
+      <div
+        ref={content}
+        data-chat-user-text=""
+        id={id}
+        className={cn(
+          "min-w-0 break-words",
+          source &&
+            overflows &&
+            !expanded &&
+            "max-h-60 overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]",
+        )}
+      >
+        {children}
+      </div>
+      {source && overflows && (
+        <div className="mt-2 flex justify-center">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={id}
+            className="min-h-7 rounded px-1 font-uikit-mono text-uikit-11 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Show less" : "Show all"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ChatMessage({
+  role,
+  label,
+  source,
+  format = role === "user" ? "text" : "markdown",
+  sender,
+  timestamp,
+  dateTime,
+  status,
+  appearance,
+  attachments,
+  actions,
+  renderDirective,
+  onCopyText,
+  onReply,
+  onSpeak,
+  speaking = false,
+  onFork,
+  onRewind,
+  readOnly = false,
+  children,
+  className,
+  ...props
+}: ChatMessageProps) {
+  const styled = appearance
+    ? appearance === "conversation"
+    : source != null || sender != null;
+  const user = role === "user";
+  const signature = sender ?? (styled ? label : undefined);
+  const showControls =
+    !!source ||
+    actions != null ||
+    (!readOnly && (onReply || onSpeak || onFork || onRewind));
+  const body =
+    children ??
+    (source && format === "text" ? (
+      <span className="whitespace-pre-wrap">{source}</span>
+    ) : source ? (
+      <ChatContent
+        text={source}
+        mode={!readOnly && renderDirective ? "live" : "read-only"}
+        renderDirective={renderDirective}
+      />
+    ) : null);
+  const files = attachments != null && (
+    <div
+      data-chat-message-attachments=""
+      className={cn("flex min-w-0 flex-wrap gap-1.5", user && "justify-end")}
+    >
+      {attachments}
+    </div>
+  );
+  return (
+    <article
+      aria-label={label ?? sender ?? role}
+      data-chat-role={role}
+      className={cn(
+        "group/chat-message min-w-0 [overflow-wrap:anywhere]",
+        user && "msg-user-row",
+        styled &&
+          "mx-auto w-full max-w-[46rem] px-3 py-1.5 text-uikit-13 leading-normal",
+        className,
+      )}
+      {...props}
+    >
+      {!styled && label && (
+        <div className="mb-1 text-uikit-12 font-medium text-uikit-muted">
+          {label}
+        </div>
+      )}
+      {user && files}
+      {styled && user && body != null ? (
+        <UserBubble source={children == null ? source : undefined}>
+          {body}
+        </UserBubble>
+      ) : (
+        body
+      )}
+      {!user && files}
+      {(showControls || signature || timestamp || status) && (
+        <div
+          data-chat-message-footer=""
+          className={cn(
+            "mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5",
+            user && "justify-end",
+          )}
+        >
+          {showControls && (
+            <div
+              role="group"
+              aria-label="Message actions"
+              className="flex min-w-0 flex-wrap items-center gap-0.5"
+            >
+              {!!source && (
+                <MessageCopy source={source} onCopyText={onCopyText} />
+              )}
+              {!readOnly && onReply && (
+                <MessageAction label="Reply to this message" onClick={onReply}>
+                  <Reply size={13} aria-hidden="true" />
+                </MessageAction>
+              )}
+              {!readOnly && onSpeak && (
+                <MessageAction
+                  label={speaking ? "Stop reading" : "Read aloud"}
+                  aria-pressed={speaking}
+                  onClick={onSpeak}
+                >
+                  {speaking ? (
+                    <Square size={13} aria-hidden="true" />
+                  ) : (
+                    <AudioLines size={13} aria-hidden="true" />
+                  )}
+                </MessageAction>
+              )}
+              {!readOnly && onRewind && (
+                <MessageAction label="Rewind to here" onClick={onRewind}>
+                  <RotateCcw size={13} aria-hidden="true" />
+                </MessageAction>
+              )}
+              {!readOnly && onFork && (
+                <MessageAction label="Fork from here" onClick={onFork}>
+                  <GitFork size={13} aria-hidden="true" />
+                </MessageAction>
+              )}
+              {actions}
+            </div>
+          )}
+          {(timestamp || status || signature) && (
+            <div
+              data-chat-message-signature=""
+              className={cn(
+                "flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 text-end font-uikit-mono text-uikit-11 text-uikit-muted",
+                !user && "ml-auto",
+              )}
+            >
+              {timestamp && (
+                <time
+                  dateTime={dateTime}
+                  className="motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-100 pointer-fine:group-focus-within/chat-message:opacity-100"
+                >
+                  {timestamp}
+                </time>
+              )}
+              {status && <span>{status}</span>}
+              {signature && (
+                <span
+                  className={cn(
+                    "break-words font-medium",
+                    readOnly
+                      ? "font-uikit-mono text-uikit-11"
+                      : "text-[10px] uppercase tracking-[0.06em]",
+                  )}
+                >
+                  {signature}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}

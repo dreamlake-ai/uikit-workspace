@@ -6,6 +6,9 @@ import {
   ActivityTimeline,
   AgentTree,
   ChatComposer,
+  ChatPanel,
+  ChatTranscript,
+  ReasoningBlock,
   ToolCall,
   type ChatActivityItem,
 } from "./index";
@@ -50,14 +53,19 @@ it("keeps attention visible and returns focus to the call after reading an updat
   expect(trigger.getAttribute("aria-label")).toBe("Read tests, Failed");
   trigger.focus();
   await act(async () => trigger.click());
-  const dialog = document.querySelector('[role="dialog"]')!;
-  expect(dialog.textContent).toContain("Report expired.");
+  const detail = host.querySelector(
+    '[role="region"][aria-label="Selected activity"]',
+  )!;
+  expect(
+    document.querySelector('[role="dialog"], [aria-modal="true"]'),
+  ).toBeNull();
+  expect(detail.textContent).toContain("Report expired.");
   await act(async () =>
     root.render(view({ ...failed, detail: "Replacement report available." })),
   );
-  expect(dialog.textContent).toContain("Replacement report available.");
-  const closeButton = dialog.querySelector<HTMLButtonElement>(
-    '[aria-label="Close details"]',
+  expect(detail.textContent).toContain("Replacement report available.");
+  const closeButton = detail.querySelector<HTMLButtonElement>(
+    '[aria-label="Back to activity"]',
   )!;
   await act(async () =>
     closeButton.dispatchEvent(
@@ -65,11 +73,42 @@ it("keeps attention visible and returns focus to the call after reading an updat
     ),
   );
   await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(host.querySelector("[data-chat-detail]")).toBeNull();
   await act(async () =>
     root.render(view({ ...failed, detail: "Second update." })),
   );
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(host.querySelector("[data-chat-detail]")).toBeNull();
+});
+
+it("restores the panel viewport through a nested transcript without scrolling the page", async () => {
+  await act(async () =>
+    root.render(
+      <ChatPanel followOutput={false}>
+        <ChatTranscript>
+          <ActivityTimeline items={[failed]} />
+        </ChatTranscript>
+      </ChatPanel>,
+    ),
+  );
+  const viewport = host.querySelector<HTMLElement>("[data-chat-viewport]")!;
+  viewport.style.overflowY = "auto";
+  Object.defineProperties(viewport, {
+    scrollHeight: { value: 800 },
+    clientHeight: { value: 200 },
+  });
+  viewport.scrollTop = 75;
+  host.scrollTop = 19;
+  const trigger = host.querySelector<HTMLButtonElement>(
+    '[aria-label="Read tests, Failed"]',
+  )!;
+  await act(async () => trigger.click());
+  viewport.scrollTop = 380;
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>("[data-chat-back]")!.click(),
+  );
+  await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+  expect(viewport.scrollTop).toBe(75);
+  expect(host.scrollTop).toBe(19);
 });
 
 it("uses explicit links and retains every agent in a broken hierarchy", async () => {
@@ -211,4 +250,40 @@ it("shows independent running calls and progress while the details are folded", 
       .querySelector('[aria-label="Check history, Running, 2 of 3 views"]')
       ?.closest("[inert]"),
   ).toBeNull();
+});
+
+it("keeps public summary status and notes visible and lets a parent control its disclosure", async () => {
+  const change = vi.fn();
+  const draw = (open: boolean, alwaysOpen = false) => (
+    <ReasoningBlock
+      summary="Checked tests"
+      open={open}
+      onOpenChange={change}
+      alwaysOpen={alwaysOpen}
+      toggleLabels={{ show: "Show summary", hide: "Hide summary" }}
+      status="Summary interrupted"
+      note="The provider withheld part of this summary."
+    >
+      Two tests passed.
+    </ReasoningBlock>
+  );
+  await act(async () => root.render(draw(false)));
+  const trigger = host.querySelector("button")!;
+  expect(host.querySelector('[role="status"]')?.textContent).toBe(
+    "Summary interrupted",
+  );
+  expect(host.textContent).toContain("The provider withheld part");
+  expect(host.textContent).not.toContain("Two tests passed.");
+  await act(async () => trigger.click());
+  expect(change).toHaveBeenCalledWith(true);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => root.render(draw(true)));
+  expect(trigger.textContent).toBe("Hide summary");
+  expect(
+    host.querySelector('[role="region"][aria-label="Shared summary"]')
+      ?.textContent,
+  ).toBe("Two tests passed.");
+  await act(async () => root.render(draw(false, true)));
+  expect(host.querySelector("button")).toBeNull();
+  expect(host.textContent).toContain("Two tests passed.");
 });

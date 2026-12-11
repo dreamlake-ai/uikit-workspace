@@ -1,86 +1,192 @@
+import { useState } from "react";
+import { History, Mic, PanelLeft, Plus } from "lucide-react";
 import {
   ActivityTimeline,
-  AgentTree,
+  ChatAttachment,
   ChatComposer,
+  ChatComposerChoice,
+  ChatHistory,
   ChatMessage,
+  ChatPanel,
+  ChatPanelAction,
+  ChatPanelHeader,
+  ChatResource,
   ChatTranscript,
-  ToolCall,
+  ChatUsage,
   type ChatActivityItem,
 } from "@dreamlake/uikit";
 
-const agents: ChatActivityItem[] = [
-  { id: "lead", kind: "agent", label: "Review lead", status: "complete" },
+const work: ChatActivityItem[] = [
+  {
+    id: "review",
+    kind: "agent",
+    label: "Release reviewer",
+    status: "complete",
+  },
   {
     id: "prs",
+    parentId: "review",
     kind: "agent",
     label: "PR reviewer",
     status: "complete",
-    parentId: "lead",
   },
   {
     id: "tests",
+    parentId: "review",
     kind: "agent",
     label: "Test reviewer",
     status: "complete",
-    parentId: "lead",
   },
-];
-const calls: ChatActivityItem[] = [
   {
     id: "list",
+    parentId: "prs",
     kind: "tool",
     label: "List open PRs",
     status: "complete",
-    parentId: "prs",
-    detail: "PR #42 · Preserve panel focus",
   },
   {
     id: "unit",
+    parentId: "tests",
     kind: "tool",
     label: "Read unit test results",
     status: "complete",
-    parentId: "tests",
-    detail: "18 passed · 0 failed",
+    detail: "18 passed. No tests failed or skipped.",
   },
   {
     id: "report",
+    parentId: "tests",
     kind: "tool",
     label: "Read integration report",
     status: "failed",
-    parentId: "tests",
-    detail:
-      "The integration report expired. The last recorded unit tests passed.",
+    detail: "The report expired before the test reviewer could read it.",
   },
 ];
 
 export function CombinedSpec() {
+  const [history, setHistory] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
   return (
-    <div
+    <ChatPanel
       data-chat-specimen=""
-      className="mx-auto w-full max-w-2xl min-w-0 rounded-lg border border-uikit-faint bg-uikit-bg p-3 text-uikit-ink sm:p-5"
+      followOutput={false}
+      aria-label="PR review panel"
+      className="mx-auto h-[min(41rem,90svh)] w-full max-w-xl sm:h-[min(38rem,85svh)]"
+      view={history ? "history" : "conversation"}
+      header={
+        <ChatPanelHeader
+          actions={
+            <ChatPanelAction
+              label="Dock conversation"
+              icon={<PanelLeft size={15} />}
+              disabled
+            />
+          }
+          tabs={{
+            tabs: [
+              {
+                value: "review",
+                label: "PR and test review",
+                fitContent: true,
+              },
+            ],
+            value: "review",
+            onValueChange: () => setHistory(false),
+            leading: (
+              <>
+                <ChatPanelAction
+                  label="Recent conversations"
+                  icon={<History size={15} />}
+                  onClick={() => setHistory(!history)}
+                />
+                <ChatPanelAction
+                  label="New conversation unavailable in this example"
+                  icon={<Plus size={15} />}
+                  disabled
+                />
+              </>
+            ),
+          }}
+        />
+      }
+      composerInHistory
+      history={
+        <ChatHistory
+          groups={[
+            {
+              id: "today",
+              label: "Today",
+              items: [
+                {
+                  id: "review",
+                  title: "PR and test review",
+                  description: "Which PRs are open, and did the tests pass?",
+                },
+              ],
+            },
+          ]}
+          selectedId="review"
+          onSelect={() => setHistory(false)}
+          onBack={() => setHistory(false)}
+        />
+      }
+      composer={
+        <ChatComposer
+          value={draft}
+          onValueChange={setDraft}
+          disabled={history}
+          placeholder="Write a message…"
+          context="@release"
+          toolbar={
+            <>
+              <ChatAttachment kind="Context" label="Release review">
+                Pull request #42 and its unit test report.
+              </ChatAttachment>
+              <ChatPanelAction
+                label="Voice input"
+                icon={<Mic size={13} />}
+                disabled
+              />
+              <ChatComposerChoice
+                label="Model"
+                value="default"
+                options={[{ value: "default", label: "Default" }]}
+                disabled
+              />
+            </>
+          }
+        />
+      }
     >
-      <ChatTranscript label="PR and test review" className="space-y-4">
+      <ChatTranscript label="PR and test review" className="space-y-3">
         <ChatMessage
           role="user"
-          label="You"
-          className="ml-auto w-fit max-w-[90%] rounded-lg bg-uikit-ink-5 px-3 py-2"
-        >
-          Which PRs are open, and did the tests pass?
-        </ChatMessage>
-        <ActivityTimeline
-          items={[...agents, ...calls]}
-          label="Review activity · 3 agents · 3 tool calls"
+          sender="You"
+          timestamp="10:41 AM"
+          dateTime="2026-12-11T10:41:00Z"
+          status="Sent"
+          source="Which PRs are open, and did the tests pass?"
         />
-        <ChatMessage role="assistant" label="Review lead">
-          PR #42 is open. All 18 unit tests passed. The integration report is
-          unavailable.
-          <ToolCall item={calls[1]} />
-        </ChatMessage>
-        <AgentTree items={agents} />
+        <ActivityTimeline items={work} label="Worked · 3 agents · 3 tools · 1 failed" />
+        <ChatMessage
+          role="assistant"
+          sender="Release reviewer"
+          timestamp="10:42 AM"
+          dateTime="2026-12-11T10:42:00Z"
+          source="PR #42 is open. All 18 unit tests passed. The integration report expired, so I could not verify that run."
+        />
+        <ChatResource
+          title="Unit test report"
+          description="PR #42 · 18 passed"
+          onOpen={() => setReportOpen(!reportOpen)}
+        />
+        {reportOpen && (
+          <p className="text-uikit-13">
+            18 unit tests passed. The integration job has a separate report.
+          </p>
+        )}
+        <ChatUsage summary="1,248 tokens">1,010 input · 238 output</ChatUsage>
       </ChatTranscript>
-      <div className="mt-4 border-t border-uikit-faint pt-3">
-        <ChatComposer readOnly />
-      </div>
-    </div>
+    </ChatPanel>
   );
 }

@@ -1,0 +1,311 @@
+import { CornerDownLeft, ListPlus, Square } from "lucide-react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { cn } from "../../lib/utils";
+
+export interface ChatComposerProps extends Omit<
+  ComponentProps<"fieldset">,
+  "onChange" | "onSubmit"
+> {
+  readOnly?: boolean;
+  value?: string;
+  onValueChange?: (value: string) => void;
+  onSend?: () => void;
+  onStop?: () => void;
+  onQueue?: () => void;
+  status?: "idle" | "submitting" | "streaming";
+  maxLength?: number;
+  beforeInput?: ReactNode;
+  overlays?: ReactNode;
+  menus?: ReactNode;
+  footer?: ReactNode;
+  sendLabel?: string;
+  busy?: boolean;
+  /** Use this override when an attachment alone can be sent. */
+  canSend?: boolean;
+  placeholder?: string;
+  context?: ReactNode;
+  /** Reserve room on every line for a fixed context control. */
+  contextPlacement?: "first-line" | "gutter";
+  attachments?: ReactNode;
+  toolbar?: ReactNode;
+  actions?: ReactNode;
+}
+export function ChatComposer({
+  children,
+  readOnly = false,
+  disabled = false,
+  value,
+  onValueChange,
+  onSend,
+  onStop,
+  busy = false,
+  status = busy ? "streaming" : "idle",
+  onQueue,
+  maxLength = 8000,
+  beforeInput,
+  overlays,
+  menus,
+  footer,
+  sendLabel = "Send message",
+  canSend = !!value?.trim(),
+  placeholder,
+  toolbar,
+  actions,
+  attachments,
+  context,
+  contextPlacement = "first-line",
+  className,
+  ...props
+}: ChatComposerProps) {
+  const contextId = useId();
+  const composing = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const prefix = useRef<HTMLSpanElement>(null);
+  function alignContextWithScroll() {
+    const label = prefix.current;
+    if (label && input.current) {
+      label.style.transform =
+        contextPlacement === "gutter"
+          ? ""
+          : `translateY(${-input.current.scrollTop}px)`;
+    }
+  }
+  useLayoutEffect(() => {
+    const element = input.current,
+      label = prefix.current;
+    if (!element) return;
+    element.style.textIndent = "";
+    element.style.paddingInlineStart = "";
+    if (!label) return;
+    const align = () => {
+      const style = getComputedStyle(element);
+      label.style.font = style.font;
+      label.style.fontFamily = style.fontFamily;
+      label.style.fontSize = style.fontSize;
+      label.style.lineHeight = style.lineHeight;
+      label.style.letterSpacing = style.letterSpacing;
+      const gap = (parseFloat(style.fontSize) || 12) / 2;
+      const inset = `${label.getBoundingClientRect().width + gap}px`;
+      if (contextPlacement === "gutter")
+        element.style.paddingInlineStart = inset;
+      else element.style.textIndent = inset;
+    };
+    align();
+    alignContextWithScroll();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(align);
+    observer.observe(label);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [context, contextPlacement]);
+  useLayoutEffect(() => {
+    const node = input.current;
+    if (!node) return;
+    node.style.height = "auto";
+    node.style.height = `${Math.min(240, Math.max(84, node.scrollHeight))}px`;
+    alignContextWithScroll();
+  }, [value]);
+  const custom = children != null;
+  const saved = !custom && value == null;
+  const inactive = disabled || readOnly || saved;
+  const editable = !inactive && !!onValueChange;
+  const pending = status !== "idle";
+  const submit = !inactive && canSend && (pending ? onQueue : onSend);
+  const click = submit || (!inactive && pending ? onStop : undefined);
+  const actionLabel = pending
+    ? submit
+      ? "Queue message"
+      : "Stop response"
+    : sendLabel;
+  const inputPlaceholder =
+    placeholder ??
+    (saved ? "Saved conversation · read only" : "Write a message…");
+  return (
+    <fieldset
+      disabled={inactive}
+      aria-label={saved || readOnly ? "Read-only composer" : "Message composer"}
+      className={cn("m-0 min-w-0 border-0 p-0", className)}
+      {...props}
+    >
+      {custom ? (
+        <div className="contents" inert={inactive}>
+          {children}
+        </div>
+      ) : saved ? (
+        <textarea
+          aria-label={inputPlaceholder}
+          placeholder={inputPlaceholder}
+          value=""
+          readOnly
+          disabled
+          rows={1}
+          className="block min-h-10 w-full resize-none rounded-md border border-uikit-faint bg-uikit-bg px-3 py-2 font-uikit-ui text-uikit-13 text-uikit-muted"
+        />
+      ) : (
+        <div className="composer-root flex min-h-0 min-w-0 shrink justify-center px-[11px] pb-[11px] pt-1">
+          {overlays && (
+            <div className="contents" inert={inactive}>
+              {overlays}
+            </div>
+          )}
+          <div
+            data-composer-shell=""
+            className="flex min-h-0 w-full min-w-0 flex-col gap-1.5"
+          >
+            {beforeInput && (
+              <div className="contents" inert={inactive}>
+                {beforeInput}
+              </div>
+            )}
+            <div
+              data-chat-editor-surface=""
+              className="relative min-w-0 rounded-xl bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
+            >
+              {toolbar != null && (
+                <div
+                  role="group"
+                  aria-label="Composer tools"
+                  inert={inactive}
+                  className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5"
+                >
+                  {toolbar}
+                </div>
+              )}
+              {attachments != null && (
+                <div
+                  role="group"
+                  aria-label="Attachments"
+                  inert={inactive}
+                  className="mb-2 flex flex-wrap gap-1"
+                >
+                  {attachments}
+                </div>
+              )}
+              <div
+                data-chat-editor-input=""
+                className="relative min-h-0 min-w-0"
+              >
+                {context != null && (
+                  <div className="pointer-events-none absolute inset-0 z-[2] overflow-clip">
+                    <span
+                      id={contextId}
+                      data-chat-editor-context=""
+                      ref={prefix}
+                      inert={inactive}
+                      onFocusCapture={() => {
+                        if (input.current && contextPlacement === "first-line")
+                          input.current.scrollTop = 0;
+                        alignContextWithScroll();
+                      }}
+                      className={cn(
+                        "pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted",
+                        contextPlacement === "first-line" &&
+                          "rounded bg-uikit-faint px-0.5",
+                      )}
+                    >
+                      {context}
+                    </span>
+                  </div>
+                )}
+                <textarea
+                  ref={input}
+                  aria-label="Message"
+                  data-composer=""
+                  aria-describedby={context != null ? contextId : undefined}
+                  onScroll={alignContextWithScroll}
+                  rows={4}
+                  value={value ?? ""}
+                  placeholder={inputPlaceholder}
+                  disabled={inactive}
+                  readOnly={!editable}
+                  maxLength={maxLength}
+                  onChange={(event) => {
+                    if (editable) onValueChange(event.currentTarget.value);
+                  }}
+                  onCompositionStart={() => {
+                    composing.current = true;
+                  }}
+                  onCompositionEnd={() => {
+                    composing.current = false;
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key !== "Enter" ||
+                      event.shiftKey ||
+                      event.defaultPrevented ||
+                      composing.current ||
+                      event.nativeEvent.isComposing ||
+                      event.nativeEvent.keyCode === 229 ||
+                      !editable
+                    )
+                      return;
+                    event.preventDefault();
+                    if (submit) submit();
+                  }}
+                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-none"
+                />
+              </div>
+              {menus && (
+                <div className="contents" inert={inactive}>
+                  {menus}
+                </div>
+              )}
+              <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
+                <div
+                  inert={inactive}
+                  className="flex min-w-0 items-center gap-2"
+                >
+                  {actions && (
+                    <span className="contents" inert={inactive}>
+                      {actions}
+                    </span>
+                  )}
+                </div>
+                <span
+                  data-chat-composer-status=""
+                  role="status"
+                  className="min-w-0 flex-1 truncate pe-2 text-end font-mono text-[10px] text-uikit-muted"
+                >
+                  {status === "streaming"
+                    ? "Responding…"
+                    : status === "submitting"
+                      ? "Thinking…"
+                      : ""}
+                </span>
+                <button
+                  type="button"
+                  aria-label={actionLabel}
+                  title={actionLabel}
+                  disabled={!click}
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted hover:bg-uikit-faint focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35"
+                  onClick={click || undefined}
+                >
+                  {pending ? (
+                    submit ? (
+                      <ListPlus size={14} />
+                    ) : (
+                      <Square size={12} />
+                    )
+                  ) : (
+                    <CornerDownLeft size={14} />
+                  )}
+                </button>
+              </div>
+            </div>
+            {footer && (
+              <div className="contents" inert={inactive}>
+                {footer}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </fieldset>
+  );
+}
