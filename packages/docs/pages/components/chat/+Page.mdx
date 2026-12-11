@@ -5,6 +5,8 @@ order: 225
 description: Show messages, agents, tools and results in a live or saved conversation.
 ---
 
+import { ChatPanelSpec } from '../../../components/specimens/components/chat/ChatPanelSpec'
+import chatPanelSource from '../../../components/specimens/components/chat/ChatPanelSpec.tsx?raw'
 import { CombinedSpec } from '../../../components/specimens/components/chat/CombinedSpec'
 import combinedSource from '../../../components/specimens/components/chat/CombinedSpec.tsx?raw'
 import { ChatTranscriptSpec } from '../../../components/specimens/components/chat/ChatTranscriptSpec'
@@ -25,6 +27,15 @@ import { ChatComposerSpec } from '../../../components/specimens/components/chat/
 import ChatComposerSource from '../../../components/specimens/components/chat/ChatComposerSpec.tsx?raw'
 
 # Chat
+
+## Chat panel states
+
+Choose a state or send a sample message. Each call updates independently.
+The history example holds the visible turn in place as earlier messages appear.
+
+<Preview source={chatPanelSource} filename="ChatPanelSpec.tsx">
+  <ChatPanelSpec />
+</Preview>
 
 ## Assembled chat
 
