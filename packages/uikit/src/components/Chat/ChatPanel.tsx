@@ -14,6 +14,8 @@ export interface ChatPanelProps extends ComponentProps<"section"> {
   header?: ReactNode;
   notice?: ReactNode;
   composer?: ReactNode;
+  /** Keep the current draft visible and disabled when viewing history. */
+  composerInHistory?: boolean;
   history?: ReactNode;
   view?: "conversation" | "history";
   /** Give a virtual list or an existing transcript exclusive scroll ownership. */
@@ -29,6 +31,7 @@ export function ChatPanel({
   notice,
   children,
   composer,
+  composerInHistory = false,
   history,
   view = "conversation",
   scrollOwner = "panel",
@@ -126,12 +129,18 @@ export function ChatPanel({
             {notice}
           </div>
         )}
-        {composer != null && (
-          <div data-chat-panel-composer="" className="min-w-0 shrink-0">
-            {composer}
-          </div>
-        )}
       </div>
+      {composer != null && (
+        <fieldset
+          data-chat-panel-composer=""
+          disabled={showingHistory}
+          inert={showingHistory}
+          hidden={showingHistory && !composerInHistory}
+          className="m-0 min-w-0 shrink-0 border-0 p-0 [&[hidden]]:hidden"
+        >
+          {composer}
+        </fieldset>
+      )}
     </section>
   );
 }

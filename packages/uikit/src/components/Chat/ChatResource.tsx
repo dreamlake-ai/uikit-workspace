@@ -71,6 +71,12 @@ export interface ChatDecisionProps extends Omit<
   description?: string;
   status?: "pending" | "allowed" | "denied" | "expired" | "cancelled";
   readOnly?: boolean;
+  allowLabel?: string;
+  denyLabel?: string;
+  allowDisabled?: boolean;
+  denyDisabled?: boolean;
+  disabled?: boolean;
+  busy?: boolean;
   onAllow?: () => void;
   onDeny?: () => void;
 }
@@ -85,6 +91,12 @@ export function ChatDecision({
   title,
   description,
   status = "pending",
+  allowLabel = "Allow",
+  denyLabel = "Deny",
+  busy = false,
+  disabled = false,
+  allowDisabled = false,
+  denyDisabled = false,
   readOnly,
   onAllow,
   onDeny,
@@ -97,6 +109,7 @@ export function ChatDecision({
     <section
       {...props}
       aria-label={title}
+      aria-busy={busy || undefined}
       className={cn(
         "min-w-0 rounded-lg border border-uikit-faint px-3 py-2 [overflow-wrap:anywhere]",
         className,
@@ -112,13 +125,25 @@ export function ChatDecision({
           {decisionLabels[status]}
         </span>
         {canDecide && onDeny && (
-          <Button type="button" size="sm" variant="ghost" onClick={onDeny}>
-            Deny
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={onDeny}
+            disabled={disabled || busy || denyDisabled}
+          >
+            {denyLabel}
           </Button>
         )}
         {canDecide && onAllow && (
-          <Button type="button" size="sm" variant="secondary" onClick={onAllow}>
-            Allow
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={onAllow}
+            disabled={disabled || busy || allowDisabled}
+          >
+            {allowLabel}
           </Button>
         )}
       </div>
