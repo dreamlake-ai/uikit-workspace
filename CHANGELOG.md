@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.3.40 — 2026-12-11
+
+- ChatComposer keeps watching the same workspace label as a turn streams. A new label size still updates the editor inset.
+
 ## 0.3.39 — 2026-12-11
 
 - ActivityTimeline folds a completed tool into its turn summary. Other running tools and failed calls stay in view. Readers who prefer reduced motion see the final state immediately.

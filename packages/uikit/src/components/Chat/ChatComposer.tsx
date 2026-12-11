@@ -67,6 +67,13 @@ export function ChatComposer({
   const composing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const prefix = useRef<HTMLSpanElement>(null);
+  const custom = children != null;
+  const saved = !custom && value == null;
+  const hasEditor = !custom && !saved;
+  // A host can pass fresh JSX for the same prefix on every stream update.
+  // When size observation is unavailable, remeasure the changed slot on render.
+  const measuredContext =
+    typeof ResizeObserver === "undefined" ? context : context != null;
   function alignContextWithScroll() {
     const label = prefix.current;
     if (label && input.current) {
@@ -83,14 +90,27 @@ export function ChatComposer({
     element.style.textIndent = "";
     element.style.paddingInlineStart = "";
     if (!label) return;
-    const align = () => {
+    let previousFont: string | undefined;
+    const align = (onlyIfFontChanged = false) => {
       const style = getComputedStyle(element);
-      label.style.font = style.font;
-      label.style.fontFamily = style.fontFamily;
-      label.style.fontSize = style.fontSize;
-      label.style.lineHeight = style.lineHeight;
-      label.style.letterSpacing = style.letterSpacing;
-      const gap = (parseFloat(style.fontSize) || 12) / 2;
+      const { font, fontFamily, fontSize, lineHeight, letterSpacing } = style;
+      const signature = [
+        font,
+        fontFamily,
+        fontSize,
+        lineHeight,
+        letterSpacing,
+      ].join("\n");
+      if (onlyIfFontChanged && signature === previousFont) return;
+      if (signature !== previousFont) {
+        previousFont = signature;
+        label.style.font = font;
+        label.style.fontFamily = fontFamily;
+        label.style.fontSize = fontSize;
+        label.style.lineHeight = lineHeight;
+        label.style.letterSpacing = letterSpacing;
+      }
+      const gap = (parseFloat(fontSize) || 12) / 2;
       const inset = `${label.getBoundingClientRect().width + gap}px`;
       if (contextPlacement === "gutter")
         element.style.paddingInlineStart = inset;
@@ -98,21 +118,41 @@ export function ChatComposer({
     };
     align();
     alignContextWithScroll();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(align);
-    observer.observe(label);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [context, contextPlacement]);
+    const measure = () => align();
+    const checkFont = () => align(true);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measure)
+        : null;
+    observer?.observe(label);
+    observer?.observe(element);
+    // An inherited or host-selected font can change while both boxes stay fixed.
+    // Watch the direct ancestors' attributes, never the transcript subtree.
+    const attributes =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(checkFont)
+        : null;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      attributes?.observe(node, { attributes: true });
+    }
+    const fonts = element.ownerDocument.fonts;
+    fonts?.addEventListener("loadingdone", measure);
+    const view = element.ownerDocument.defaultView;
+    view?.addEventListener("resize", checkFont);
+    return () => {
+      observer?.disconnect();
+      attributes?.disconnect();
+      fonts?.removeEventListener("loadingdone", measure);
+      view?.removeEventListener("resize", checkFont);
+    };
+  }, [hasEditor, measuredContext, contextPlacement]);
   useLayoutEffect(() => {
     const node = input.current;
     if (!node) return;
     node.style.height = "auto";
     node.style.height = `${Math.min(240, Math.max(84, node.scrollHeight))}px`;
     alignContextWithScroll();
-  }, [value]);
-  const custom = children != null;
-  const saved = !custom && value == null;
+  }, [hasEditor, value]);
   const inactive = disabled || readOnly || saved;
   const editable = !inactive && !!onValueChange;
   const pending = status !== "idle";

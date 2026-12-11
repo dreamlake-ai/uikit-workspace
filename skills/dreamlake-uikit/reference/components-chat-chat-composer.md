@@ -6,6 +6,8 @@ Place a multiline composer at the foot of a conversation. The host owns the draf
 
 The live host decides when sending or stopping is available. Use a disabled composer in a saved view. Custom controls and attachments must already be cleared for the current reader.
 
+Pass the workspace label or control as `context`. You can pass JSX directly as the rest of the conversation updates. The editor keeps the first line aligned with the label and adjusts the inset when the label changes size. In gutter placement, the inset applies to every line.
+
 ## Props
 
 The component also accepts an existing composer as children. readOnly disables the fieldset and makes supplied children inert. The placeholder for a saved composer defaults to Saved conversation · read only. className styles its fieldset.

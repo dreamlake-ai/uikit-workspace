@@ -4,7 +4,7 @@
 
 Open **Read integration report** to inspect the failure in place. Choose **Back** to return to the same row. The history button switches views inside the panel and preserves the draft.
 
-The header, transcript and inset composer follow the Built-in Agent window. Select the Release review attachment to see which records the draft includes. The sender, time and delivery state appear below the user bubble. Copy takes the message source. The conversation and receipts in these examples are local sample data. No model connection or setup is required.
+The header, transcript and inset composer follow the Built-in Agent window. The workspace prefix in the composer stays aligned while the transcript receives updates. Select the Release review attachment to see which records the draft includes. The sender, time and delivery state appear below the user bubble. Copy takes the message source. The conversation and receipts in these examples are local sample data. No model connection or setup is required.
 
 ## Chat panel states
 
