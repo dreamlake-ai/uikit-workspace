@@ -30,7 +30,7 @@ export {
   nodeInputs, nodeOutputs, samplerSummary, providerSummary,
 } from './spec'
 export type {
-  WorkflowSpec, WorkflowStage, WorkflowNodeSpec, WorkflowNodeKind,
+  WorkflowSpec, WorkflowCableClip, WorkflowStage, WorkflowNodeSpec, WorkflowNodeKind,
   ComputeNode, UdaNode, SamplerNode, ControlNode, ControlConfig,
   WorkflowSpecEdge, WorkflowDataType, PortSpec, ProviderRef, OutputBinding,
   ExecutionPolicy,
