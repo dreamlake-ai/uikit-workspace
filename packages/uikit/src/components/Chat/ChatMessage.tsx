@@ -166,16 +166,20 @@ function UserBubble({
     >
       <div
         ref={content}
+        data-chat-user-text=""
         id={id}
         className={cn(
           "min-w-0 break-words",
-          source && overflows && !expanded && "max-h-60 overflow-hidden",
+          source &&
+            overflows &&
+            !expanded &&
+            "max-h-60 overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]",
         )}
       >
         {children}
       </div>
       {source && overflows && (
-        <div className="flex justify-end">
+        <div className="mt-2 flex justify-center">
           <button
             type="button"
             aria-expanded={expanded}
