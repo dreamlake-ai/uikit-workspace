@@ -12,3 +12,4 @@ export * from "./ChatCommandList";
 export * from "./ChatUsage";
 export * from "./ChatMessage";
 export * from "./ChatContent";
+export * from "./ChatComposerChoice";
