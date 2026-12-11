@@ -167,7 +167,15 @@ export function dreamlakeDirectives(
   return () => (tree: Node) => {
     function visit(parent: Node, insideLink: boolean, container?: string) {
       if (!parent.children) return;
-      parent.children = parent.children.map((node) => {
+      parent.children = parent.children.flatMap((node): Node | Node[] => {
+        if (node.type === "text" && node.value?.includes("\n")) {
+          // The chat composer preserves a soft newline inside a reply. Code
+          // and block boundaries have their own Markdown nodes.
+          return node.value.split("\n").flatMap((line, index) => {
+            const text = { type: "text", value: line };
+            return index ? [{ type: "break" }, text] : [text];
+          });
+        }
         if (!Object.hasOwn(names, node.type)) {
           visit(
             node,
