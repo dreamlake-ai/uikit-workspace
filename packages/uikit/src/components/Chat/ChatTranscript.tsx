@@ -29,10 +29,16 @@ export interface ChatMessageProps extends Omit<
 > {
   role: "user" | "assistant" | "system" | "tool";
   label?: string;
+  appearance?: "plain" | "conversation";
+  attachments?: ReactNode;
+  actions?: ReactNode;
 }
 export function ChatMessage({
   role,
   label,
+  appearance = "plain",
+  attachments,
+  actions,
   children,
   className,
   ...props
@@ -41,7 +47,12 @@ export function ChatMessage({
     <article
       aria-label={label ?? role}
       data-chat-role={role}
-      className={cn("min-w-0 [overflow-wrap:anywhere]", className)}
+      className={cn(
+        "min-w-0 [overflow-wrap:anywhere]",
+        appearance === "conversation" &&
+          "mx-auto w-full max-w-[46rem] px-3 py-1.5 text-uikit-13 leading-relaxed",
+        className,
+      )}
       {...props}
     >
       {label && (
@@ -49,47 +60,25 @@ export function ChatMessage({
           {label}
         </div>
       )}
-      {children}
-    </article>
-  );
-}
-
-export function ChatComposer({
-  children,
-  readOnly = false,
-  placeholder = "Saved conversation · read only",
-  className,
-}: {
-  children?: ReactNode;
-  readOnly?: boolean;
-  placeholder?: string;
-  className?: string;
-}) {
-  return (
-    <fieldset
-      disabled={readOnly || !children}
-      aria-label={
-        readOnly || !children ? "Read-only composer" : "Message composer"
-      }
-      className={cn("m-0 min-w-0 border-0 p-0", className)}
-    >
-      {children ? (
-        readOnly ? (
-          <div inert>{children}</div>
-        ) : (
-          children
-        )
+      {appearance === "conversation" && role === "user" ? (
+        <div className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-uikit-ink-5 px-3 py-1.5">
+          {children}
+        </div>
       ) : (
-        <textarea
-          aria-label={placeholder}
-          placeholder={placeholder}
-          value=""
-          readOnly
-          disabled
-          rows={1}
-          className="block min-h-10 w-full resize-none rounded-md border border-uikit-faint bg-uikit-bg px-3 py-2 font-uikit-ui text-uikit-13 text-uikit-muted"
-        />
+        children
       )}
-    </fieldset>
+      {attachments != null && (
+        <div className="mt-1 flex min-w-0 flex-wrap gap-2">{attachments}</div>
+      )}
+      {actions != null && (
+        <div
+          role="group"
+          aria-label="Message actions"
+          className="mt-1 flex flex-wrap items-center gap-1 text-uikit-muted"
+        >
+          {actions}
+        </div>
+      )}
+    </article>
   );
 }

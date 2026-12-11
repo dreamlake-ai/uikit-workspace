@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { buttonStyle, statusText } from "./ActivityRow";
 import type { ChatActivityItem } from "./types";
 
@@ -29,11 +29,13 @@ export function AgentDetails({
         {onClose && (
           <button
             type="button"
-            aria-label="Close details"
-            className={`flex size-10 items-center justify-center ${buttonStyle}`}
+            data-chat-back=""
+            aria-label="Back to activity"
+            className={`inline-flex min-h-9 shrink-0 items-center gap-1 px-1 text-uikit-12 ${buttonStyle}`}
             onClick={onClose}
           >
-            <X size={16} aria-hidden="true" />
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back
           </button>
         )}
       </div>

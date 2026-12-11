@@ -50,14 +50,19 @@ it("keeps attention visible and returns focus to the call after reading an updat
   expect(trigger.getAttribute("aria-label")).toBe("Read tests, Failed");
   trigger.focus();
   await act(async () => trigger.click());
-  const dialog = document.querySelector('[role="dialog"]')!;
-  expect(dialog.textContent).toContain("Report expired.");
+  const detail = host.querySelector(
+    '[role="region"][aria-label="Selected activity"]',
+  )!;
+  expect(
+    document.querySelector('[role="dialog"], [aria-modal="true"]'),
+  ).toBeNull();
+  expect(detail.textContent).toContain("Report expired.");
   await act(async () =>
     root.render(view({ ...failed, detail: "Replacement report available." })),
   );
-  expect(dialog.textContent).toContain("Replacement report available.");
-  const closeButton = dialog.querySelector<HTMLButtonElement>(
-    '[aria-label="Close details"]',
+  expect(detail.textContent).toContain("Replacement report available.");
+  const closeButton = detail.querySelector<HTMLButtonElement>(
+    '[aria-label="Back to activity"]',
   )!;
   await act(async () =>
     closeButton.dispatchEvent(
@@ -65,11 +70,11 @@ it("keeps attention visible and returns focus to the call after reading an updat
     ),
   );
   await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(host.querySelector("[data-chat-detail]")).toBeNull();
   await act(async () =>
     root.render(view({ ...failed, detail: "Second update." })),
   );
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(host.querySelector("[data-chat-detail]")).toBeNull();
 });
 
 it("uses explicit links and retains every agent in a broken hierarchy", async () => {
