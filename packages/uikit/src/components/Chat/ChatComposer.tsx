@@ -1,5 +1,10 @@
-import {CornerDownLeft,ListPlus,Square} from "lucide-react";
-import {useLayoutEffect,useRef,type ComponentProps,type ReactNode} from "react";
+import { CornerDownLeft, ListPlus, Square } from "lucide-react";
+import {
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { cn } from "../../lib/utils";
 
 export interface ChatComposerProps extends Omit<

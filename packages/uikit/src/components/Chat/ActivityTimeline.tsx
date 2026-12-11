@@ -66,7 +66,6 @@ export function ActivityTimeline({
   const visibleWhenFolded = (entry: ChatActivityItem) =>
     staysVisible(entry) || entry.id === selectedOrigin;
   const pinned = items.filter(visibleWhenFolded);
-  const compact = items.filter((entry) => !visibleWhenFolded(entry));
 
   const agentCount = items.filter((entry) => entry.kind === "agent").length;
   const toolCount = items.filter((entry) => entry.kind === "tool").length;
@@ -221,13 +220,13 @@ export function ActivityTimeline({
         </span>
         {!open && pinned.map((entry) => row(entry, false))}
         <CollapsibleContent>
-          {(open || expandable) && (
+          {open && (
             <div
-              role={open ? "group" : undefined}
+              role="group"
               aria-label="Work details"
               className="ml-2 border-l border-uikit-tree-guide py-1 pl-2"
             >
-              {(open ? items : compact).map((entry) => row(entry, true))}
+              {items.map((entry) => row(entry, true))}
               {children}
             </div>
           )}

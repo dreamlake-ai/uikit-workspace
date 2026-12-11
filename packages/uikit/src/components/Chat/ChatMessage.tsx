@@ -159,7 +159,7 @@ function UserBubble({
   return (
     <div
       data-chat-user-bubble=""
-      className="ml-auto w-fit max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start"
+      className="msg-user-bubble ml-auto w-fit max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start"
     >
       <div
         ref={content}
