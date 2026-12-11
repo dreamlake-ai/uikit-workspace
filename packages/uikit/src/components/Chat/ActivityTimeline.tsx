@@ -90,9 +90,10 @@ export function ActivityTimeline({
   function select(entry: ChatActivityItem, trigger: HTMLButtonElement) {
     if (onSelect) return onSelect(entry);
     origin.current = trigger;
-    const boundary = trigger.closest<HTMLElement>(
-      '[data-chat-panel-body], [data-chat-viewport], [role="log"], [data-chat-panel]',
-    );
+    const boundary =
+      trigger.closest<HTMLElement>(
+        "[data-chat-viewport], [data-chat-panel-body]",
+      ) ?? trigger.closest<HTMLElement>('[role="log"], [data-chat-panel]');
     let scroller = trigger.parentElement;
     while (boundary && scroller && scroller !== document.body) {
       if (

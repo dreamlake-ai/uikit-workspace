@@ -73,7 +73,10 @@ it("keeps the history list in the panel, preserves the host draft and scroll, an
         view={history ? "history" : "conversation"}
         composerInHistory
         composer={
-          <ChatComposer disabled={history}>
+          <ChatComposer>
+            <span tabIndex={0} onPointerDown={onPrompt}>
+              Custom control
+            </span>
             <textarea aria-label="Host draft" defaultValue="检查结果" />
           </ChatComposer>
         }
@@ -129,8 +132,12 @@ it("keeps the history list in the panel, preserves the host draft and scroll, an
   expect(editor.closest("fieldset:disabled")).not.toBeNull();
   expect(
     host.querySelector("[data-chat-panel-composer]")?.hasAttribute("inert"),
-  ).toBe(false);
-  expect(editor.closest(".contents[inert]")).not.toBeNull();
+  ).toBe(true);
+  expect(
+    host
+      .querySelector("[data-chat-panel-composer] [tabindex='0']")
+      ?.closest("[data-chat-panel-composer][inert]"),
+  ).not.toBeNull();
   expect(document.activeElement?.textContent).toContain("PR review");
   await key(document.activeElement as HTMLElement, "ArrowDown");
   expect(document.activeElement?.textContent).toBe("Earlier notes");

@@ -6,6 +6,8 @@ import {
   ActivityTimeline,
   AgentTree,
   ChatComposer,
+  ChatPanel,
+  ChatTranscript,
   ToolCall,
   type ChatActivityItem,
 } from "./index";
@@ -75,6 +77,37 @@ it("keeps attention visible and returns focus to the call after reading an updat
     root.render(view({ ...failed, detail: "Second update." })),
   );
   expect(host.querySelector("[data-chat-detail]")).toBeNull();
+});
+
+it("restores the panel viewport through a nested transcript without scrolling the page", async () => {
+  await act(async () =>
+    root.render(
+      <ChatPanel followOutput={false}>
+        <ChatTranscript>
+          <ActivityTimeline items={[failed]} />
+        </ChatTranscript>
+      </ChatPanel>,
+    ),
+  );
+  const viewport = host.querySelector<HTMLElement>("[data-chat-viewport]")!;
+  viewport.style.overflowY = "auto";
+  Object.defineProperties(viewport, {
+    scrollHeight: { value: 800 },
+    clientHeight: { value: 200 },
+  });
+  viewport.scrollTop = 75;
+  host.scrollTop = 19;
+  const trigger = host.querySelector<HTMLButtonElement>(
+    '[aria-label="Read tests, Failed"]',
+  )!;
+  await act(async () => trigger.click());
+  viewport.scrollTop = 380;
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>("[data-chat-back]")!.click(),
+  );
+  await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+  expect(viewport.scrollTop).toBe(75);
+  expect(host.scrollTop).toBe(19);
 });
 
 it("uses explicit links and retains every agent in a broken hierarchy", async () => {

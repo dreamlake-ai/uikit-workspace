@@ -147,7 +147,7 @@ export function ChatPanel({
         <fieldset
           data-chat-panel-composer=""
           disabled={showingHistory}
-          inert={showingHistory && !composerInHistory}
+          inert={showingHistory}
           onClickCapture={
             showingHistory
               ? (event) => {
