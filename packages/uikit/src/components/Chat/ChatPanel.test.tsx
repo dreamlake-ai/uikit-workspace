@@ -194,6 +194,31 @@ it("routes composer input, send and stop through host callbacks and respects IME
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+it("keeps the context on the first draft line through scrolling, keyboard focus and a shorter draft", async () => {
+  const context = <button type="button">Release</button>;
+  const view = (value: string) => (
+    <ChatComposer context={context} value={value} onValueChange={() => {}} />
+  );
+  await act(async () => root.render(view("More than one line\n".repeat(42))));
+  const input = host.querySelector("textarea")!;
+  const label = document.getElementById(
+    input.getAttribute("aria-describedby")!,
+  )!;
+  expect(label.textContent).toBe("Release");
+  input.scrollTop = 35;
+  await act(async () => input.dispatchEvent(new Event("scroll")));
+  expect(label.style.transform).toBe("translateY(-35px)");
+  await act(async () => label.querySelector("button")!.focus());
+  expect(input.scrollTop).toBe(0);
+  expect(label.style.transform).toBe("translateY(0px)");
+  input.scrollTop = 30;
+  await act(async () => input.dispatchEvent(new Event("scroll")));
+  input.scrollTop = 0;
+  await act(async () => root.render(view("Short draft")));
+  expect(label.style.transform).toBe("translateY(0px)");
+  expect(host.querySelector("textarea")).toBe(input);
+});
+
 it("opens composer choices and rich results in place, and gates approval buttons by capability and saved status", async () => {
   const choose = vi.fn(),
     open = vi.fn(),
