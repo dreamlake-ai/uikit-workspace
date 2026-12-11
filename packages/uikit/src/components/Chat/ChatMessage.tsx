@@ -243,6 +243,7 @@ export function ChatMessage({
       data-chat-role={role}
       className={cn(
         "group/chat-message min-w-0 [overflow-wrap:anywhere]",
+        user && "msg-user-row",
         styled &&
           "mx-auto w-full max-w-[46rem] px-3 py-1.5 text-uikit-13 leading-normal",
         className,

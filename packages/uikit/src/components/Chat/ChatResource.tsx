@@ -39,7 +39,7 @@ export function ChatResource({
     <>
       <span
         className="inline-flex shrink-0 text-uikit-muted"
-        aria-hidden="true"
+        aria-hidden={thumbnail == null || undefined}
       >
         {thumbnail ?? icon ?? <FileText size={15} />}
       </span>

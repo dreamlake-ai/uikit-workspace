@@ -80,7 +80,11 @@ export function useChatScroll({
       )
         pause();
     };
+    const focus = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement && event.target !== node) pause();
+    };
     const scroll = () => listeners.current.onScroll();
+    node.addEventListener("focusin", focus);
     node.addEventListener("wheel", wheel, { passive: true });
     node.addEventListener("touchstart", pause, { passive: true });
     node.addEventListener("click", press, true);
@@ -112,7 +116,14 @@ export function useChatScroll({
       extent: Math.max(0, node.scrollHeight - node.clientHeight),
     };
     listeners.current.follow();
+    const frame =
+      typeof requestAnimationFrame === "function"
+        ? requestAnimationFrame(() => listeners.current.follow())
+        : undefined;
     cleanup.current = () => {
+      if (frame !== undefined && typeof cancelAnimationFrame === "function")
+        cancelAnimationFrame(frame);
+      node.removeEventListener("focusin", focus);
       resize?.disconnect();
       mutation?.disconnect();
       node.removeEventListener("wheel", wheel);
