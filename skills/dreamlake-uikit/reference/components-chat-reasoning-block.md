@@ -4,10 +4,21 @@ Use ReasoningBlock for a short progress summary the provider released for displa
 
 ## Using the component
 
-The summary is readable on first paint. Add optional children for public context. Enter, Space or a tap toggles a disclosure that starts closed. Use a brief availability label if the source withheld the text or the stream ended early.
+The excerpt appears on first paint. Enter, Space or a tap opens the detail. A keyboard reader can focus and scroll a long detail inside the panel. Pass only text the provider shares for display. If a stream ends early or the provider withholds the summary, describe what happened in the status or note.
 
 ## Props
 
-summary is the required display string. Children supply optional detail. A summary without detail stays plain text. Keep private reasoning out of both fields.
+| Prop | Type | Use |
+| --- | --- | --- |
+| `summary` | `string` | Required excerpt or availability label. It stays visible when collapsed. |
+| `children` | `ReactNode` | Optional public detail. Without it, the excerpt has no toggle. |
+| `open`, `onOpenChange` | `boolean`, `(open: boolean) => void` | Let the host control disclosure. The callback also reports changes in uncontrolled use. |
+| `defaultOpen` | `boolean` | Start an uncontrolled disclosure open. Defaults to `false`. |
+| `alwaysOpen` | `boolean` | Show the detail without a second toggle in an already expanded timeline or detail view. Defaults to `false`. |
+| `toggleLabels` | `{ show: string; hide: string }` | Put a named action beside the excerpt. By default the excerpt itself is the toggle. |
+| `detailLabel` | `string` | Name the scrollable detail for assistive technology. Defaults to `Shared summary`. |
+| `status`, `note` | `ReactNode` | Keep a brief status or availability note visible when the reader closes the disclosure. Status changes are announced politely. |
+
+The root accepts standard `div` attributes. A live update keeps the reader’s open or closed choice. Keep private reasoning out of the excerpt and detail.
 
 [See it in the assembled chat.](/components/chat/#assembled-chat)
