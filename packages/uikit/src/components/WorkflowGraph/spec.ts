@@ -272,7 +272,7 @@ export interface WorkflowCableClip {
 }
 
 export interface WorkflowSpec {
-  presentation?: { clips: WorkflowCableClip[] }
+  presentation?: { clips?: WorkflowCableClip[] }
   version: 1
   name: string
   description?: string

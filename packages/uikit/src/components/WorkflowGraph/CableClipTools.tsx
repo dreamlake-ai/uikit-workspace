@@ -32,6 +32,7 @@ export function CableClipHandle({
       aria-label={`Cable clip ${clip.id}`}
       className="absolute rounded border border-uikit-ink bg-uikit-panel text-uikit-ink"
       style={{
+        zIndex: 3,
         left: pos.x,
         top: pos.y,
         transform: 'translate(-50%, -50%)',

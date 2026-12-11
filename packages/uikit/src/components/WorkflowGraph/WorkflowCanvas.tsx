@@ -614,7 +614,7 @@ export function WorkflowCanvas({
       const sa = stageOf(e.from)
       const sb = stageOf(e.to)
       if (!sa || !sb || !nodeRects[e.from] || !nodeRects[e.to]) continue
-      if (sa === sb || spec.presentation?.clips.some(c => c.edgeIds.includes(e.id))) intra.push(e)
+      if (sa === sb || spec.presentation?.clips?.some(c => c.edgeIds.includes(e.id))) intra.push(e)
       else cross.push(e)
     }
     // hub inbound: cross edges grouped by TARGET stage, ordered by source side pos
@@ -690,7 +690,7 @@ export function WorkflowCanvas({
     for (const e of intra) {
       const from = memberOut(e.from, e.fromPort)
       const to = memberIn(e.to, e.toPort)
-      const via = spec.presentation?.clips.filter(c => c.edgeIds.includes(e.id)) ?? []
+      const via = spec.presentation?.clips?.filter(c => c.edgeIds.includes(e.id)) ?? []
       segs.push({
         key: e.id, to,
         d: via.length ? cablePath(from, to, via, e.id, orientation) : route(from, to, [nodeRects[e.from], nodeRects[e.to]], e.id),
