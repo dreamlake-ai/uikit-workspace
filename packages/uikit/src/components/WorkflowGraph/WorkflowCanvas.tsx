@@ -31,6 +31,9 @@ import {
 import { cn } from '../../lib/utils'
 import { buildEdgePath, type Obstacle, type Pt } from '../PipelineGraph/edge-path'
 import { FLOW, type EdgeFlow } from '../PipelineGraph/flow'
+import { cablePath, clipPosition } from './cableClips'
+import { CableClipHandle, CableClipTools } from './CableClipTools'
+import type { WorkflowCableClip } from './spec'
 import { clearOffset, type Rect } from '../PipelineGraph/tag-place'
 import {
   labelAnchor, layoutWorkflow, portAnchor, roundedPath,
@@ -51,6 +54,7 @@ import {
 
 export interface WorkflowCanvasProps {
   spec: WorkflowSpec
+  onClipsChange?: (clips: WorkflowCableClip[]) => void
   /** Initial (or host-persisted) orientation; the built-in switcher updates it. */
   orientation?: WfOrientation
   /** Notified when the built-in orientation switcher is used. */
@@ -167,7 +171,7 @@ interface Seg {
 }
 
 export function WorkflowCanvas({
-  spec, orientation: orientationProp = 'vertical', onOrientationChange,
+  spec, onClipsChange, orientation: orientationProp = 'vertical', onOrientationChange,
   statusByNodeId, agentsByNodeId,
   selectedId, onSelect, showControls = true, showLegend = true,
   dispatchMeta,
@@ -186,6 +190,11 @@ export function WorkflowCanvas({
     onOrientationChange?.(o)
   }, [onOrientationChange])
 
+  const clips = spec.presentation?.clips ?? []
+  const wireIds = useMemo(() => new Set(spec.edges.map(e => e.id)), [spec.edges])
+  const [activeClip, setActiveClip] = useState<string | null>(null)
+  const [selectedWire, setSelectedWire] = useState<string | null>(null)
+  useEffect(() => { setSelectedWire(null); setActiveClip(null) }, [layoutKey])
   const [internalSel, setInternalSel] = useState<string | null>(null)
   const selected = selectedId !== undefined ? selectedId : internalSel
   const select = useCallback((id: string | null) => {
@@ -330,8 +339,13 @@ export function WorkflowCanvas({
       w = Math.max(w, r.x + r.w + 160)
       h = Math.max(h, r.y + r.h + 160)
     }
+    for (const clip of spec.presentation?.clips ?? []) {
+      const position = clipPosition(clip, orientation)
+      w = Math.max(w, position.x + 80)
+      h = Math.max(h, position.y + 80)
+    }
     return { w, h }
-  }, [layout.size, stageRects, nodeRects])
+  }, [layout.size, stageRects, nodeRects, spec.presentation, orientation])
 
   // A dashed group box around the member nodes of each stage. Computed from the
   // (drag-overridden) nodeRects, so it re-fits live as nodes are dragged.
@@ -600,7 +614,7 @@ export function WorkflowCanvas({
       const sa = stageOf(e.from)
       const sb = stageOf(e.to)
       if (!sa || !sb || !nodeRects[e.from] || !nodeRects[e.to]) continue
-      if (sa === sb) intra.push(e)
+      if (sa === sb || spec.presentation?.clips.some(c => c.edgeIds.includes(e.id))) intra.push(e)
       else cross.push(e)
     }
     // hub inbound: cross edges grouped by TARGET stage, ordered by source side pos
@@ -676,14 +690,15 @@ export function WorkflowCanvas({
     for (const e of intra) {
       const from = memberOut(e.from, e.fromPort)
       const to = memberIn(e.to, e.toPort)
+      const via = spec.presentation?.clips.filter(c => c.edgeIds.includes(e.id)) ?? []
       segs.push({
         key: e.id, to,
-        d: route(from, to, [nodeRects[e.from], nodeRects[e.to]], e.id),
+        d: via.length ? cablePath(from, to, via, e.id, orientation) : route(from, to, [nodeRects[e.from], nodeRects[e.to]], e.id),
         flow: edgeFlowFromStates(statusByNodeId?.[e.from], statusByNodeId?.[e.to]),
         hotIds: [e.from, e.to],
         label: outLabel(e), labelPos: null,
-        swapped: verticalPrimary, arrow: 'flow',
-        bend: bendMeta(from, to, e.id, [nodeRects[e.from], nodeRects[e.to]]),
+        swapped: !via.length && verticalPrimary, arrow: 'flow',
+        bend: via.length ? undefined : bendMeta(from, to, e.id, [nodeRects[e.from], nodeRects[e.to]]),
         toDot: arriveDot(e.to, e.toPort),
       })
     }
@@ -939,10 +954,11 @@ export function WorkflowCanvas({
   // reorders while something is selected/held. Mirrors the same fix in the edge
   // layer of PipelineGraph.
   const isSegHot = (s: (typeof labeledSegments)[number]) =>
+    (!!selectedWire && s.key.replace(/#(up|dn)$/, '') === selectedWire) ||
     (!!selected && s.hotIds.includes(selected)) ||
     (!!activeTag && s.key.replace(/#(up|dn)$/, '') === activeTag.replace(/#(up|dn)$/, ''))
   const orderedSegments =
-    selected || activeTag
+    selected || activeTag || selectedWire
       ? [...labeledSegments].sort((a, b) => (isSegHot(a) ? 1 : 0) - (isSegHot(b) ? 1 : 0))
       : labeledSegments
 
@@ -1000,7 +1016,9 @@ export function WorkflowCanvas({
             // cross-stage edge is a `#up` (convergence) + `#dn` (fan-out) pair.
             const tagHot = !!activeTag
               && s.key.replace(/#(up|dn)$/, '') === activeTag.replace(/#(up|dn)$/, '')
-            const hot = selHot || tagHot
+            const wireId = s.key.replace(/#(up|dn)$/, '')
+            const wireHot = !!selectedWire && selectedWire === wireId
+            const hot = selHot || tagHot || wireHot
             const dim = (!!selected || !!activeTag) && !hot
             // SOLID colours only — never opacity — so overlapping lines can't
             // stack up and darken. idle/spine edges use the design's warm grey
@@ -1015,7 +1033,7 @@ export function WorkflowCanvas({
             const hotColor = s.spine || s.flow === 'idle' ? 'var(--color-uikit-muted)' : flowSpec.color
             const stroke = selHot
               ? selColor
-              : tagHot
+              : tagHot || wireHot
                 ? hotColor
                 : dim
                   ? `color-mix(in srgb, ${baseColor} 45%, var(--color-uikit-panel))`
@@ -1044,8 +1062,11 @@ export function WorkflowCanvas({
               : dir === 'right' ? `M ${tx - 6} ${ty - 4} L ${tx} ${ty} L ${tx - 6} ${ty + 4}`
               : `M ${tx + 6} ${ty - 4} L ${tx} ${ty} L ${tx + 6} ${ty + 4}`
             return (
-              <g key={s.key}>
+              <g key={s.key} data-wire-id={wireIds.has(wireId) ? wireId : undefined} data-wire-state={s.flow}>
                 <g transform={s.swapped ? 'matrix(0,1,1,0,0,0)' : undefined}>
+                  {(onClipsChange || clips.length > 0) && wireIds.has(wireId) && <path
+                    data-node="" d={s.d} fill="none" stroke="transparent" strokeWidth={9} pointerEvents="stroke"
+                    onClick={e=>{ e.stopPropagation();setSelectedWire(wireId);setActiveClip(clips.find(c=>c.edgeIds.includes(wireId))?.id ?? '') }} />}
                   <path
                     d={s.d} fill="none" stroke={stroke} strokeWidth={width}
                     strokeLinecap="round" strokeDasharray={s.spine ? undefined : flowSpec.dash}
@@ -1135,6 +1156,9 @@ export function WorkflowCanvas({
           })}
         </svg>
 
+        {clips.map(c => <CableClipHandle key={c.id} clip={c} orientation={orientation} zoom={view.k}
+          onOpen={() => setActiveClip(c.id)} onMove={onClipsChange ? (x,y) => onClipsChange(
+            clips.map(item => item.id === c.id ? {...item,x:Math.max(0,x),y:Math.max(0,y)} : item)) : undefined} />)}
         {/* agent instances (run overlay) — rendered BEFORE the node cards so a
             uda card always stacks above its own agents. */}
         {layout.agentRects.map((a) => {
@@ -1310,6 +1334,14 @@ export function WorkflowCanvas({
         })}
       </div>
 
+      {showControls && (onClipsChange || clips.length>0) && spec.edges.length>=2 && <CableClipTools
+        key={String(activeClip) + '/' + (clips.find(c=>c.id===activeClip)?.edgeIds.join(',')??'')}
+        active={activeClip} setActive={id=>{setActiveClip(id);if(id===null)setSelectedWire(null)}} edges={spec.edges} clips={clips}
+        selected={selectedWire} wireState={selectedWire ? segments.find(s => s.key.replace(/#(up|dn)$/, '') === selectedWire)?.flow : undefined} setSelected={setSelectedWire} onChange={onClipsChange} newPosition={()=>{
+          const area=containerRef.current
+          return clipPosition({x:Math.max(0,Math.round(((area?.clientWidth??400)/2-view.x)/view.k)),
+            y:Math.max(0,Math.round(((area?.clientHeight??400)/2-view.y)/view.k))},orientation)
+        }} />}
       {showControls && showLegend && <Legend />}
       {showControls && (
         <CanvasControls
