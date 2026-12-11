@@ -33,8 +33,9 @@ The app also has a proposed replay reducer. It validates `ChatRecordV1` records,
 | `id` | `string` | Identifies this row within the conversation. Give updates to the same tool call the same ID. A separate attempt gets its own ID. |
 | `kind` | `'agent' \| 'tool' \| 'summary' \| 'approval' \| 'error'` | Describes the observation. AgentTree uses agent rows to show who worked. |
 | `label` | `string` | Names the agent, call, summary or decision for the reader. |
-| `status` | `'running' \| 'complete' \| 'failed' \| 'cancelled' \| 'uncertain' \| 'pending' \| 'interrupted'` | Controls the status text and icon. ActivityTimeline keeps failures and pending decisions visible when the group is folded. |
+| `status` | `'running' \| 'complete' \| 'failed' \| 'cancelled' \| 'uncertain' \| 'pending' \| 'interrupted'` | Controls the status text and icon. ActivityTimeline keeps running calls, failures and pending decisions visible when the group is folded. |
 | `parentId` | optional `string` | Links to an explicitly identified parent. A tool’s own call ID identifies its updates. A tool’s parent ID can identify the agent that ran it. Omit the link when the source does not identify the parent. |
+| `progress` | optional `string` | Shows the latest progress on a running row. Update the existing item by its ID. |
 | `detail` | optional `string` | Supplies plain text the reader may inspect. Keep private arguments, execution output and hidden reasoning out of this field. |
 
 ### One tool call, two updates
