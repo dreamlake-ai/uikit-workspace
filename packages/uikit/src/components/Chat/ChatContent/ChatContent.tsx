@@ -1,0 +1,145 @@
+import type { ReactNode } from "react";
+import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
+import remarkDirective from "remark-directive";
+import remarkGfm from "remark-gfm";
+import { dreamlakeDirectives, type ChatContentDirective } from "./directives";
+
+export interface ChatContentProps {
+  text: string;
+  mode?: "read-only" | "live";
+  /** Called only in live mode. Return undefined to keep the built-in display. */
+  renderDirective?: (
+    directive: ChatContentDirective,
+    children: ReactNode,
+  ) => ReactNode;
+}
+
+function safeLink(value: string): string {
+  if (!value || /[\\\s\u0000-\u001f]/.test(value) || value.startsWith("//"))
+    return "";
+  if (/^[a-z][a-z\d+.\-]*:/i.test(value) && !/^(https?:|mailto:)/i.test(value))
+    return "";
+  if (/^https?:/i.test(value)) {
+    try {
+      const url = new URL(value);
+      if (url.username || url.password) return "";
+    } catch {
+      return "";
+    }
+  }
+  return defaultUrlTransform(value);
+}
+
+function showDirective(directive: ChatContentDirective, children: ReactNode) {
+  const { name, form, label, attributes } = directive;
+  if (form === "container") {
+    if (name === "row" || name === "grid")
+      return (
+        <div
+          data-chat-directive={name}
+          className="grid min-w-0 gap-3 sm:[grid-template-columns:repeat(var(--chat-columns),minmax(0,1fr))]"
+          style={
+            { "--chat-columns": attributes.columns ?? 2 } as React.CSSProperties
+          }
+        >
+          {children}
+        </div>
+      );
+    return (
+      <div data-chat-directive={name} className="min-w-0">
+        {children}
+      </div>
+    );
+  }
+  let content: ReactNode;
+  switch (name) {
+    case "insert":
+      content = <ins>{label}</ins>;
+      break;
+    case "delete":
+      content = <del>{label}</del>;
+      break;
+    case "replace":
+      content = (
+        <>
+          <del>{label}</del> <ins>{attributes.with}</ins>
+        </>
+      );
+      break;
+    case "highlight":
+      content = <mark>{label}</mark>;
+      break;
+    case "color":
+      content = <span style={{ color: attributes.color }}>{label}</span>;
+      break;
+    case "comment":
+    case "placeholder":
+      content = label;
+      break;
+    default:
+      content = (
+        <>
+          <span className="text-uikit-muted">
+            {name === "note" ? "Memo" : name} ·{" "}
+          </span>
+          {label}
+        </>
+      );
+  }
+  return form === "inline" ? (
+    <span data-chat-directive={name}>{content}</span>
+  ) : (
+    <div data-chat-directive={name}>{content}</div>
+  );
+}
+
+/** Render Markdown and DreamLake references. The default view makes no resource requests. */
+export function ChatContent({
+  text,
+  mode = "read-only",
+  renderDirective,
+}: ChatContentProps) {
+  const found = new Map<string, ChatContentDirective>();
+  const render: Components["span"] = ({ children, node }) => {
+    const key = node?.properties["data-chat-directive-key"];
+    const directive = typeof key === "string" ? found.get(key) : undefined;
+    if (!directive) return <span>{children}</span>;
+    const replacement =
+      mode === "live" ? renderDirective?.(directive, children) : undefined;
+    return replacement === undefined
+      ? showDirective(directive, children)
+      : replacement;
+  };
+  return (
+    <div className="min-w-0 space-y-2 break-words text-uikit-text [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:text-xl [&_h2]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:p-2 [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2">
+      <Markdown
+        remarkPlugins={[
+          remarkGfm,
+          remarkDirective,
+          dreamlakeDirectives(text, found),
+        ]}
+        urlTransform={safeLink}
+        components={{
+          span: render,
+          div: render,
+          img: ({ alt }) => <span>{alt || "Image"}</span>,
+          a: ({ href, children }) =>
+            href ? (
+              <a href={href} rel="noreferrer">
+                {children}
+              </a>
+            ) : (
+              <span>{children}</span>
+            ),
+          table: ({ children }) => (
+            <div className="overflow-x-auto">
+              <table>{children}</table>
+            </div>
+          ),
+        }}
+      >
+        {text}
+      </Markdown>
+    </div>
+  );
+}
