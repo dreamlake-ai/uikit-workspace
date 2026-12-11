@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   Collapsible,
   CollapsibleChevron,
@@ -28,30 +28,6 @@ export function ToolCall({
       </CollapsibleTrigger>
       <CollapsibleContent className="ml-4 whitespace-pre-wrap border-l border-uikit-tree-guide py-1 pl-3 text-uikit-13 [overflow-wrap:anywhere]">
         {item.detail}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-export function ReasoningBlock({
-  summary,
-  children,
-}: {
-  summary: string;
-  children?: ReactNode;
-}) {
-  if (!children)
-    return <p className="m-0 text-uikit-13 text-uikit-muted">{summary}</p>;
-  return (
-    <Collapsible>
-      <CollapsibleTrigger
-        className={`flex min-h-9 items-center gap-2 px-2 text-uikit-13 ${buttonStyle}`}
-      >
-        {summary}
-        <CollapsibleChevron size={14} />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="border-l border-uikit-tree-guide pl-3 text-uikit-13 [overflow-wrap:anywhere]">
-        {children}
       </CollapsibleContent>
     </Collapsible>
   );

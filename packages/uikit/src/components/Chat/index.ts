@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./ChatTranscript";
 export * from "./ToolCall";
+export * from "./ReasoningBlock";
 export * from "./ActivityTimeline";
 export * from "./AgentTree";
 export * from "./AgentDetails";

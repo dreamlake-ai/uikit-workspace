@@ -8,6 +8,7 @@ import {
   ChatComposer,
   ChatPanel,
   ChatTranscript,
+  ReasoningBlock,
   ToolCall,
   type ChatActivityItem,
 } from "./index";
@@ -249,4 +250,40 @@ it("shows independent running calls and progress while the details are folded", 
       .querySelector('[aria-label="Check history, Running, 2 of 3 views"]')
       ?.closest("[inert]"),
   ).toBeNull();
+});
+
+it("keeps public summary status and notes visible and lets a parent control its disclosure", async () => {
+  const change = vi.fn();
+  const draw = (open: boolean, alwaysOpen = false) => (
+    <ReasoningBlock
+      summary="Checked tests"
+      open={open}
+      onOpenChange={change}
+      alwaysOpen={alwaysOpen}
+      toggleLabels={{ show: "Show summary", hide: "Hide summary" }}
+      status="Summary interrupted"
+      note="The provider withheld part of this summary."
+    >
+      Two tests passed.
+    </ReasoningBlock>
+  );
+  await act(async () => root.render(draw(false)));
+  const trigger = host.querySelector("button")!;
+  expect(host.querySelector('[role="status"]')?.textContent).toBe(
+    "Summary interrupted",
+  );
+  expect(host.textContent).toContain("The provider withheld part");
+  expect(host.textContent).not.toContain("Two tests passed.");
+  await act(async () => trigger.click());
+  expect(change).toHaveBeenCalledWith(true);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => root.render(draw(true)));
+  expect(trigger.textContent).toBe("Hide summary");
+  expect(
+    host.querySelector('[role="region"][aria-label="Shared summary"]')
+      ?.textContent,
+  ).toBe("Two tests passed.");
+  await act(async () => root.render(draw(false, true)));
+  expect(host.querySelector("button")).toBeNull();
+  expect(host.textContent).toContain("Two tests passed.");
 });
