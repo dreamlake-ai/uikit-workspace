@@ -77,6 +77,7 @@ export function ActivityRow({
     <button
       type="button"
       className={cn(className, buttonStyle)}
+      aria-label={`${item.label}, ${statusText[item.status]}`}
       aria-current={selected || undefined}
       onClick={(event) => onSelect(item, event.currentTarget)}
     >

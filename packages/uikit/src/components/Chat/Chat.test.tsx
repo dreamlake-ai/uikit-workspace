@@ -47,7 +47,7 @@ it("keeps attention visible and returns focus to the call after reading an updat
   const trigger = Array.from(host.querySelectorAll("button")).find((button) =>
     button.textContent?.includes("Read tests"),
   )!;
-  expect(trigger).toBeTruthy();
+  expect(trigger.getAttribute("aria-label")).toBe("Read tests, Failed");
   trigger.focus();
   await act(async () => trigger.click());
   const dialog = document.querySelector('[role="dialog"]')!;
@@ -149,4 +149,17 @@ it("keeps a custom interrupted summary in source order and exposes one detail ac
       .click(),
   );
   expect(onSelect).toHaveBeenCalledWith(items[2]);
+});
+
+it("renders an empty, disabled, read-only input in a saved conversation", async () => {
+  await act(async () => root.render(<ChatComposer />));
+  const input = host.querySelector("textarea")!;
+  expect([input.disabled, input.readOnly, input.value]).toEqual([
+    true,
+    true,
+    "",
+  ]);
+  input.value = "draft";
+  await act(async () => root.render(<ChatComposer />));
+  expect(input.value).toBe("");
 });

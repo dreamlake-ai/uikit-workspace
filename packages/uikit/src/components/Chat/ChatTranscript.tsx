@@ -83,6 +83,8 @@ export function ChatComposer({
         <textarea
           aria-label={placeholder}
           placeholder={placeholder}
+          value=""
+          readOnly
           disabled
           rows={1}
           className="block min-h-10 w-full resize-none rounded-md border border-uikit-faint bg-uikit-bg px-3 py-2 font-uikit-ui text-uikit-13 text-uikit-muted"

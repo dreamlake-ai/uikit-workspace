@@ -90,7 +90,7 @@ Supply the required `item: ChatActivityItem`. Optional children follow its plain
 
 Use ChatComposer to place a message input below the transcript. Pass an existing live composer or show the saved view.
 
-Optional children supply the interactive controls. Optional `readOnly` defaults to false and disables the fieldset and makes its children inert when true. Without children the component shows a disabled textarea with the optional `placeholder`, which defaults to `Saved conversation · read only`. Optional `className` styles the fieldset. The live host owns drafts, multiline input, composition events, attachments, send and stop. Pass only read-only content to a saved view. A component that starts work when it mounts belongs in the live view.
+Optional children supply the interactive controls. Optional `readOnly` defaults to false and disables the fieldset and makes its children inert when true. Without children the component shows an empty, disabled, read-only textarea with the optional `placeholder`, which defaults to `Saved conversation · read only`. Optional `className` styles the fieldset. The live host owns drafts, multiline input, composition events, attachments, send and stop. Pass only read-only content to a saved view. A component that starts work when it mounts belongs in the live view.
 
 [See this part in the assembled chat.](#assembled-chat)
 
