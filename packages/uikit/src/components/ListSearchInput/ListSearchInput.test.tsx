@@ -2,6 +2,7 @@
 import { act, createRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
+import { FilterBar } from '../FilterBar'
 import { ListSearchInput } from './ListSearchInput'
 let root: Root
 let container: HTMLDivElement
@@ -43,6 +44,43 @@ function backspace(input: HTMLInputElement, options: KeyboardEventInit = {}) {
   act(() => input.dispatchEvent(event))
   return event
 }
+it('shows one separator only while ListSearchInput has chips', () => {
+  const chips = ['public', 'yours'].map((label) => ({ label, onRemove: vi.fn() }))
+  for (const filters of [undefined, chips, chips.slice(0, 1), []]) {
+    act(() => root.render(<ListSearchInput query="pitch" onQuery={vi.fn()} filters={filters} />))
+    expect(container.querySelectorAll('[data-search-separator]')).toHaveLength(filters?.length ? 1 : 0)
+  }
+})
+it('omits the separator in a search-only FilterBar', () => {
+  for (const filters of [undefined, []]) {
+    act(() => root.render(<FilterBar query="" onQueryChange={vi.fn()} filters={filters} />))
+    expect(container.querySelector('[data-search-separator]')).toBeNull()
+  }
+})
+it('follows the visible FilterBar chip row or token as search takes focus', () => {
+  const filters = ['all', 'yours'].map((value) => ({ value, label: value }))
+  const render = (filterValue: string, keepFiltersWhileSearching = false) =>
+    act(() =>
+      root.render(
+        <FilterBar
+          filters={filters}
+          filterValue={filterValue}
+          keepFiltersWhileSearching={keepFiltersWhileSearching}
+          query=""
+          onQueryChange={vi.fn()}
+        />
+      )
+    )
+  const separators = () => container.querySelectorAll('[data-search-separator]')
+  render('all')
+  expect(separators()).toHaveLength(1)
+  act(() => container.querySelector('input')!.focus())
+  expect(separators()).toHaveLength(0)
+  render('yours')
+  expect(separators()).toHaveLength(1)
+  render('all', true)
+  expect(separators()).toHaveLength(1)
+})
 it('removes the badge at the start of a nonempty query without editing the query', () => {
   const { input, onRemove, onQuery } = setup()
   input.setSelectionRange(0, 0)
