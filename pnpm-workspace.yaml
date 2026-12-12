@@ -1,2 +1,4 @@
 packages:
   - 'packages/*'
+patchedDependencies:
+  '@dreamlake/dockit@0.2.36': patches/@dreamlake__dockit@0.2.36.patch

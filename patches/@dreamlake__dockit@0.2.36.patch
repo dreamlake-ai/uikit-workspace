@@ -1,0 +1,50 @@
+diff --git a/dist/components/Sidebar.js b/dist/components/Sidebar.js
+index 8e36ad03af06ca81141d2fc826b80654be1ff437..56cf2e94edd1c00757bfca8679d88c23018f6372 100644
+--- a/dist/components/Sidebar.js
++++ b/dist/components/Sidebar.js
+@@ -26,7 +26,8 @@ function Sidebar() {
+     })).filter((g) => g.items.length > 0),
+     [allGroups, activeTab]
+   );
+-  const [collapsed, setCollapsed] = useState(loadCollapsed);
++  // Match the server's expanded markup before restoring saved sections.
++  const [collapsed, setCollapsed] = useState(() => new Set());
+   function toggle(label) {
+     setCollapsed((prev) => {
+       const next = new Set(prev);
+@@ -38,14 +39,11 @@ function Sidebar() {
+   }
+   useEffect(() => {
+     const g = groups.find((g2) => g2.items.some((i) => i.path === currentPath));
+-    if (g?.label && collapsed.has(g.label)) {
+-      setCollapsed((prev) => {
+-        const next = new Set(prev);
+-        next.delete(g.label);
+-        localStorage.setItem(SIDEBAR_KEY, JSON.stringify([...next]));
+-        return next;
+-      });
++    const next = loadCollapsed();
++    if (g?.label && next.delete(g.label)) {
++      localStorage.setItem(SIDEBAR_KEY, JSON.stringify([...next]));
+     }
++    setCollapsed(next);
+   }, [urlPathname]);
+   return /* @__PURE__ */ jsx(
+     "aside",
+@@ -63,6 +61,7 @@ function Sidebar() {
+               type: "button",
+               onClick: () => toggle(group.label),
+               className: "group sidebar-section",
++              "aria-expanded": !isFolded,
+               "data-folded": isFolded || void 0,
+               children: [
+                 /* @__PURE__ */ jsx("span", { title: group.label, children: group.label }),
+@@ -78,7 +77,7 @@ function Sidebar() {
+               ]
+             }
+           ),
+-          /* @__PURE__ */ jsx("div", { style: {
++          /* @__PURE__ */ jsx("div", { inert: isFolded, style: {
+             display: "grid",
+             gridTemplateRows: isFolded ? "0fr" : "1fr",
+             transition: "grid-template-rows 0.2s ease"
