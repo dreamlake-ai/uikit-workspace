@@ -2,7 +2,9 @@
 
 A controlled search field for list panels, extracted from the app's Profile,
 Vault, and Compute toolbars. Search always remains an input. A selected category
-can become a badge to make more room for the field while searching.
+can become a badge to make more room for the field while searching. A `/`
+separates the last chip from the input and disappears when you remove the
+last chip.
 
 ## Category badge and expanded search
 
@@ -30,6 +32,7 @@ Import `@dreamlake/uikit/styles.css` once with the app's shared tokens.
 | `strongUnderline` | `boolean` | `false` | Keeps the ink baseline while a query is present, not only on focus. |
 | `filter` | `{ label: string; onRemove: () => void }` | — | Removable filter badge; omit for the unfiltered state. |
 | `filters` | `{ label: string; onRemove: () => void }[]` | — | Ordered removable chips; takes precedence over `filter`. |
+| `hasLeadingContent` | `boolean` | `false` | Show the `/` separator when the host renders content directly before the field. Built-in chips show it automatically. |
 | `searchRef` | `RefObject<HTMLInputElement or null>` | — | Focus the underlying input from the host. |
 | `onKeyDown` | `KeyboardEventHandler` | — | Additional keyboard handling; preventDefault overrides built-in keyboard handling. |
 | `className` | `string` | — | Root layout classes. |

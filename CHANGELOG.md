@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.3.41 — 2026-12-12
+
+- FilterBar and ListSearchInput show `/` only when a chip, token or other content precedes the input. A standalone search uses the full width.
+
 ## 0.3.40 — 2026-12-11
 
 - ChatComposer keeps watching the same workspace label as a turn streams. A new label size still updates the editor inset.

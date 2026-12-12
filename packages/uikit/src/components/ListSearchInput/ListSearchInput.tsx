@@ -17,6 +17,8 @@ export interface ListSearchInputProps {
   filter?: SearchFilter
   /** Ordered chips; Backspace removes the last (nearest the input). */
   filters?: SearchFilter[]
+  /** The host renders content immediately before the search field, such as a filter row. */
+  hasLeadingContent?: boolean
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>
   className?: string
 }
@@ -29,6 +31,7 @@ export function ListSearchInput({
   strongUnderline = false,
   filter,
   filters,
+  hasLeadingContent = false,
   onKeyDown,
   className,
 }: ListSearchInputProps) {
@@ -58,9 +61,11 @@ export function ListSearchInput({
           </button>
         </span>
       ))}
-      <span aria-hidden="true" data-search-separator className="uikit-search-separator">
-        /
-      </span>
+      {(hasLeadingContent || chips.length > 0) && (
+        <span aria-hidden="true" data-search-separator className="uikit-search-separator">
+          /
+        </span>
+      )}
       <input
         ref={inputRef}
         type="search"
