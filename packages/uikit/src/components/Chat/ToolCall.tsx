@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import { ActivityDisclosure, ActivityRow } from "./ActivityRow";
+import {
+  ActivityDisclosure,
+  ActivityRow,
+  hasActivityContent,
+} from "./ActivityRow";
 import type { ChatActivityItem } from "./types";
 
 export function ToolCall({
@@ -12,11 +16,16 @@ export function ToolCall({
   children?: ReactNode;
   onSelect?: (item: ChatActivityItem) => void;
 }) {
-  if (onSelect || (item.detail == null && children == null))
+  const result = hasActivityContent(children)
+    ? children
+    : item.detail?.trim()
+      ? item.detail
+      : null;
+  if (onSelect || result == null)
     return <ActivityRow item={item} onSelect={onSelect} />;
   return (
     <ActivityDisclosure item={item}>
-      <div className="whitespace-pre-wrap">{children ?? item.detail}</div>
+      <div className="whitespace-pre-wrap">{result}</div>
     </ActivityDisclosure>
   );
 }

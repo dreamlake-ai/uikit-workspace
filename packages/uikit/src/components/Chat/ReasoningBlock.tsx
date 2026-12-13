@@ -85,7 +85,7 @@ export function ReasoningBlock({
             toggleLabels && (expanded ? toggleLabels.hide : toggleLabels.show)
           }
           className={cn(
-            "flex min-h-6 max-w-full items-center gap-2 px-1.5 py-0.5 pointer-coarse:min-h-11",
+            "flex min-h-6 max-w-full items-center gap-2 px-1.5 py-0.5 leading-[18px]",
             chatItemStyle,
           )}
         >

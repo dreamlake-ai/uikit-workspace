@@ -6,7 +6,12 @@ import {
   CollapsibleTrigger,
 } from "../Collapsible";
 import { Spinner } from "../Spinner";
-import { ActivityDisclosure, ActivityRow, staysVisible } from "./ActivityRow";
+import {
+  ActivityDisclosure,
+  ActivityRow,
+  hasActivityContent,
+  staysVisible,
+} from "./ActivityRow";
 import { chatItemStyle } from "./chatItemStyles";
 import { FoldedActivityRows } from "./FoldedActivityRows";
 import { ActivityBranch, orderActivity } from "./AgentTree";
@@ -62,7 +67,8 @@ export function ActivityTimeline({
         : undefined;
     const actionLabel = custom != null ? `Inspect ${entry.label}` : undefined;
     const result = () => {
-      const rich = renderDetail?.(entry);
+      const rich = renderDetail?.(entry) ?? custom;
+      if (!entry.detail?.trim() && !hasActivityContent(rich)) return null;
       const owner =
         !expandedGroup &&
         entry.parentId &&
@@ -80,14 +86,14 @@ export function ActivityTimeline({
             </p>
           )}
           <AgentDetails inline item={entry}>
-            {rich ?? custom}
+            {rich}
           </AgentDetails>
         </>
       );
     };
     return (
       <>
-        {onSelect ? (
+        {onSelect || (!entry.detail?.trim() && !renderDetail) ? (
           <ActivityRow
             item={entry}
             actionLabel={actionLabel}
@@ -119,14 +125,12 @@ export function ActivityTimeline({
     </>
   );
   const headingStyle =
-    "flex min-h-6 w-fit max-w-full min-w-0 items-center gap-1 px-1 py-1 text-uikit-12 font-medium text-uikit-muted";
+    "flex min-h-6 w-fit max-w-full min-w-0 items-center gap-1 px-1 py-1 text-uikit-12 leading-4 font-medium text-uikit-muted";
   return (
     <div data-chat-activity="" className="min-w-0 text-uikit-ink">
       <Collapsible open={open} onOpenChange={setOpen}>
         {expandable ? (
-          <CollapsibleTrigger
-            className={`${headingStyle} ${chatItemStyle} pointer-coarse:min-h-11`}
-          >
+          <CollapsibleTrigger className={`${headingStyle} ${chatItemStyle}`}>
             {header}
             <CollapsibleChevron size={12} />
           </CollapsibleTrigger>
@@ -148,14 +152,13 @@ export function ActivityTimeline({
             <div
               role="group"
               aria-label="Work details"
-              className="ms-1 border-s border-uikit-tree-guide ps-3"
+              className="ms-1.5 border-s border-current/15 ps-3"
             >
               <ul aria-label="Turn activity" className="m-0 list-none p-0">
-                {ordered.map(({ item, depth, last, parentLabel }) => (
+                {ordered.map(({ item, depth, parentLabel }) => (
                   <ActivityBranch
                     key={item.id}
                     depth={depth}
-                    last={last}
                     parentLabel={parentLabel}
                   >
                     {row(item, true)}

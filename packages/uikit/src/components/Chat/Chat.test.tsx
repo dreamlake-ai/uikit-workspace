@@ -126,7 +126,7 @@ it("uses explicit links and retains every agent in a broken hierarchy", async ()
   );
   await act(async () => root.render(<AgentTree items={agents} />));
   expect(host.querySelectorAll("li")).toHaveLength(4);
-  expect(host.querySelectorAll("[data-tree-guides]")).toHaveLength(1);
+  expect(host.querySelectorAll("[data-chat-parent-guide]")).toHaveLength(1);
   expect(host.textContent).toContain("Child of c");
 });
 
@@ -206,12 +206,14 @@ it("shows independent running calls and progress while the details are folded", 
     id: "a",
     kind: "tool",
     label: "Read log",
+    detail: "Fetching the build log.",
     status: "running",
   };
   const second: ChatActivityItem = {
     id: "b",
     kind: "tool",
     label: "Check history",
+    detail: "Reading saved test runs.",
     status: "running",
     progress: "2 of 3 views",
   };
@@ -371,4 +373,36 @@ it("closes the inner tool first when Escape comes from its content", async () =>
   );
   expect(outer.getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(outer);
+});
+
+it("keeps status-only work as text and resolves a potential host result only on selection", async () => {
+  const item: ChatActivityItem = {
+    id: "agent",
+    kind: "agent",
+    status: "running",
+    label: "Browser test reader",
+  };
+  await act(() => root.render(<ActivityTimeline items={[item]} />));
+  expect(host.textContent).toContain("Browser test readerRunning");
+  expect(host.querySelector("button")).toBeNull();
+  await act(() => root.render(<AgentTree items={[item]} />));
+  expect(host.textContent).toContain("Browser test readerRunning");
+  expect(host.querySelector("button")).toBeNull();
+
+  const renderDetail = vi.fn(() => undefined);
+  for (const Component of [ActivityTimeline, AgentTree]) {
+    renderDetail.mockClear();
+    await act(() =>
+      root.render(<Component items={[item]} renderDetail={renderDetail} />),
+    );
+    const trigger = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Browser test reader, Running"]',
+    )!;
+    expect(renderDetail).not.toHaveBeenCalled();
+    await act(() => trigger.click());
+    expect(renderDetail).toHaveBeenCalledWith(item);
+    expect(host.querySelector("[data-chat-detail]")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+  }
 });

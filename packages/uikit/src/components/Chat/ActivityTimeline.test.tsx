@@ -9,12 +9,14 @@ const first: ChatActivityItem = {
   id: "build",
   kind: "tool",
   label: "Read build",
+  detail: "Checking the build status.",
   status: "running",
 };
 const second: ChatActivityItem = {
   id: "tests",
   kind: "tool",
   label: "Read tests",
+  detail: "Waiting for the test report.",
   status: "running",
 };
 let root: Root;
@@ -96,9 +98,10 @@ it("folds only a previously running call and reveals the new answer and failure 
     expect(host.querySelector('[aria-label="Read tests, Failed"]')).toBe(
       failureOrigin,
     );
+    expect(host.textContent).toContain("Approve reviewPending");
     expect(
       host.querySelector('[aria-label="Approve review, Pending"]'),
-    ).not.toBeNull();
+    ).toBeNull();
     expect(host.querySelector('[role="status"]')?.textContent).toContain(
       "0 running. 2 need attention.",
     );
@@ -205,19 +208,25 @@ it("groups only explicit caller links and mounts the selected tool result in its
   await render(items, true);
   const list = host.querySelector('[aria-label="Turn activity"]')!;
   const rows = Array.from(list.querySelectorAll("li"));
-  expect(
-    rows.map((row) => [
-      row.getAttribute("aria-level"),
-      row.querySelector("button")!.getAttribute("aria-label"),
-    ]),
-  ).toEqual([
-    ["1", "Reviewer, Running"],
-    ["2", "Test reader, Running"],
-    ["3", "Read tests, Failed"],
-    ["1", "Unassigned, Running"],
-    ["1", "Cycle A, Running"],
-    ["1", "Cycle B, Running"],
+  expect(rows.map((row) => row.getAttribute("aria-level"))).toEqual([
+    "1",
+    "2",
+    "3",
+    "1",
+    "1",
+    "1",
   ]);
+  [
+    "Reviewer",
+    "Test reader",
+    "Read tests",
+    "Unassigned",
+    "Cycle A",
+    "Cycle B",
+  ].forEach((name, index) => {
+    expect(rows[index].textContent).toContain(name);
+    expect(rows[index].querySelector("button") !== null).toBe(index === 2);
+  });
   const trigger = rows[2].querySelector("button")!;
   await act(() => trigger.click());
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
@@ -226,9 +235,8 @@ it("groups only explicit caller links and mounts the selected tool result in its
       ?.textContent,
   ).toContain("Report missing.");
   expect(rows[2].querySelector("[data-chat-detail]")).not.toBeNull();
-  expect(
-    host.querySelectorAll('button[aria-label="Test reader, Running"]'),
-  ).toHaveLength(1);
+  expect(list.querySelectorAll("li")).toHaveLength(items.length);
+  expect(list.querySelectorAll("button")).toHaveLength(1);
   expect(host.querySelector('[aria-label="Back to activity"]')).toBeNull();
   await act(() => trigger.click());
   expect(trigger.getAttribute("aria-expanded")).toBe("false");

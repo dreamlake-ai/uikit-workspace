@@ -1,6 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { TreeBranchGuides } from "../TreeView/TreeBranchGuides";
-import { ActivityDisclosure, ActivityRow } from "./ActivityRow";
+import {
+  ActivityDisclosure,
+  ActivityRow,
+  hasActivityContent,
+} from "./ActivityRow";
 import { AgentDetails } from "./AgentDetails";
 import type { ChatActivityItem } from "./types";
 
@@ -42,7 +45,7 @@ export function orderActivity(items: readonly ChatActivityItem[]) {
   // Keep every agent visible even when the source contains missing parents or cycles.
   const stack = roots
     .reverse()
-    .map((item) => ({ item, depth: 0, last: true, parentLabel: "" }));
+    .map((item) => ({ item, depth: 0, parentLabel: "" }));
   const rows: typeof stack = [];
   while (stack.length) {
     const row = stack.pop()!;
@@ -52,7 +55,6 @@ export function orderActivity(items: readonly ChatActivityItem[]) {
       stack.push({
         item: nested[n],
         depth: row.depth + 1,
-        last: n === nested.length - 1,
         parentLabel: row.item.label,
       });
     }
@@ -64,16 +66,14 @@ export function orderActivity(items: readonly ChatActivityItem[]) {
 // explicit parent labels convey the same hierarchy as the branch guides.
 export function ActivityBranch({
   depth,
-  last,
   parentLabel,
   children,
 }: {
   depth: number;
-  last: boolean;
   parentLabel: string;
   children: ReactNode;
 }) {
-  const indent = Math.min(depth, 5) * 12;
+  const indent = Math.min(depth, 5) * 18;
   return (
     <li
       aria-level={depth + 1}
@@ -81,12 +81,11 @@ export function ActivityBranch({
       style={{ paddingInlineStart: indent }}
     >
       {depth > 0 && (
-        <TreeBranchGuides
-          branch
-          isLast={last}
-          step={12}
-          className="h-6 pointer-coarse:h-11"
-          style={{ left: indent - 12 }}
+        <span
+          aria-hidden="true"
+          data-chat-parent-guide=""
+          className="pointer-events-none absolute inset-y-0 border-s border-current/15"
+          style={{ insetInlineStart: indent - 12 }}
         />
       )}
       {parentLabel && <span className="sr-only">Child of {parentLabel}. </span>}
@@ -114,14 +113,9 @@ export function AgentTree({
   if (!rows.length) return null;
   return (
     <ul aria-label="Agents" className="m-0 list-none p-0">
-      {rows.map(({ item, depth, last, parentLabel }) => (
-        <ActivityBranch
-          key={item.id}
-          depth={depth}
-          last={last}
-          parentLabel={parentLabel}
-        >
-          {onSelect || (!item.detail && !renderDetail) ? (
+      {rows.map(({ item, depth, parentLabel }) => (
+        <ActivityBranch key={item.id} depth={depth} parentLabel={parentLabel}>
+          {onSelect || (!item.detail?.trim() && !renderDetail) ? (
             <ActivityRow
               item={item}
               selected={item.id === selectedId}
@@ -133,11 +127,16 @@ export function AgentTree({
               open={openId === item.id}
               onOpenChange={(next) => setOpenId(next ? item.id : undefined)}
             >
-              {() => (
-                <AgentDetails inline item={item}>
-                  {renderDetail?.(item)}
-                </AgentDetails>
-              )}
+              {() => {
+                const rich = renderDetail?.(item);
+                if (!item.detail?.trim() && !hasActivityContent(rich))
+                  return null;
+                return (
+                  <AgentDetails inline item={item}>
+                    {rich}
+                  </AgentDetails>
+                );
+              }}
             </ActivityDisclosure>
           )}
         </ActivityBranch>

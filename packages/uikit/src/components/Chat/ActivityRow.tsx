@@ -7,6 +7,7 @@ import {
   CircleSlash,
 } from "lucide-react";
 import {
+  Children,
   useId,
   useLayoutEffect,
   useRef,
@@ -29,6 +30,12 @@ export const statusText: Record<ChatActivityItem["status"], string> = {
   pending: "Pending",
   interrupted: "Interrupted",
 };
+
+export function hasActivityContent(node: ReactNode) {
+  return Children.toArray(node).some(
+    (child) => typeof child !== "string" || child.trim().length > 0,
+  );
+}
 
 export const staysVisible = (item: ChatActivityItem) =>
   item.status === "running" ||
@@ -86,13 +93,13 @@ export function ActivityRow({
       )}
       <span
         className={cn(
-          "min-w-0 break-words",
+          "min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
           (selected || expanded) && "font-medium text-uikit-ink",
         )}
       >
         {item.label}
       </span>
-      <span className={cn("min-w-0 break-words text-uikit-11", tone)}>
+      <span className={cn("min-w-0 break-words", tone)}>
         {progress ?? statusText[status]}
       </span>
       {onSelect && (
@@ -105,12 +112,12 @@ export function ActivityRow({
     </>
   );
   const row =
-    "flex min-h-6 w-fit max-w-full min-w-0 items-center gap-1 px-1 py-0.5 text-uikit-11 leading-relaxed text-uikit-muted pointer-coarse:min-h-11";
+    "flex min-h-[18px] w-fit max-w-full min-w-0 items-center gap-1 px-1 text-uikit-12 leading-[18px] text-uikit-muted";
   return onSelect ? (
     <button
       ref={buttonRef}
       type="button"
-      className={cn(row, chatItemStyle)}
+      className={cn(row, chatItemStyle, "pointer-coarse:min-h-6")}
       aria-label={
         actionLabel ??
         `${item.label}, ${statusText[status]}${progress ? `, ${progress}` : ""}`
@@ -210,7 +217,21 @@ export function ActivityDisclosure({
   const [local, setLocal] = useState(false);
   const expanded = open ?? local;
   const regionId = useId();
-  const { button, detail, prepareChange } = useDisclosureViewport(expanded);
+  // A host may return no authorized result. Resolve only on selection,
+  // keep focus on the trigger, and leave the closed row available for later updates.
+  const content = expanded
+    ? typeof children === "function"
+      ? children()
+      : children
+    : null;
+  const visible = expanded && hasActivityContent(content);
+  const { button, detail, prepareChange } = useDisclosureViewport(visible);
+  useLayoutEffect(() => {
+    if (expanded && !visible) {
+      if (open === undefined) setLocal(false);
+      onOpenChange?.(false);
+    }
+  }, [expanded, visible, open, onOpenChange]);
   function toggle(next: boolean) {
     prepareChange(next);
     if (open === undefined) setLocal(next);
@@ -231,19 +252,19 @@ export function ActivityDisclosure({
         item={item}
         buttonRef={button}
         onSelect={() => toggle(!expanded)}
-        expanded={expanded}
+        expanded={visible}
         controls={regionId}
         actionLabel={actionLabel}
       />
-      <div ref={detail} id={regionId} hidden={!expanded}>
-        {expanded && (
+      <div ref={detail} id={regionId} hidden={!visible}>
+        {visible && (
           <div
             role="region"
             aria-label="Selected activity"
             data-chat-detail=""
             className="ms-3 min-w-0 border-s border-uikit-tree-guide py-1 ps-3 pe-1 text-uikit-12 [overflow-wrap:anywhere]"
           >
-            {typeof children === "function" ? children() : children}
+            {content}
           </div>
         )}
       </div>

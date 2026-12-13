@@ -336,6 +336,7 @@ it("keeps a running tool attached to its original row through completion and nes
       kind: "agent",
       parentId: "parent",
       label: "Build",
+      detail: "Checking the build report.",
       status: "running",
     },
     {
@@ -343,6 +344,7 @@ it("keeps a running tool attached to its original row through completion and nes
       kind: "tool",
       parentId: "child",
       label: "Read results",
+      detail: "Fetching the published test results.",
       status: "running",
       progress: "2 of 3",
     },
@@ -398,9 +400,10 @@ it("keeps a running tool attached to its original row through completion and nes
   expect(document.activeElement).toBe(agent);
   await click(agent);
   expect(host.querySelector("[data-chat-detail]")).toBeNull();
+  expect(host.textContent).toContain("Read changesFailed");
   expect(
-    host.querySelector('[aria-label="Read changes, Failed"]'),
-  ).not.toBeNull();
+    host.querySelector('button[aria-label="Read changes, Failed"]'),
+  ).toBeNull();
 });
 
 it("uses a checked inline radio menu, optional loading/error state and keyboard focus across disabled options", async () => {
