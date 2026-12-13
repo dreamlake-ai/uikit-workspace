@@ -4,7 +4,7 @@
 
 Open **Read integration report** to see why the check failed. Select the same row to close it. Expand **Worked** to see both recorded calls.
 
-This example uses AgentChatTurn in the same order as the Built-in Agent. The request comes first, followed by recorded work, any files produced, and the answer. The two receipts identify tool calls. The host supplies the authorized unit test report separately. Copy sits beside the sender. Usage sits above the editor, and the workspace stays in its left gutter. The Resources label sits above the row of tools. Window and service actions are disabled in this local example. The examples use local data.
+This example uses AgentChatTurn in the same order as the Built-in Agent. The request comes first, followed by recorded work, any files produced, and the answer. The two receipts identify tool calls. The host supplies the authorized unit test report separately. Long plain-text requests fold at 240 px. Widening the panel shows the whole request when it fits. Copy sits beside the sender. Usage sits above the editor, and the workspace stays in its left gutter. The Resources label sits above the row of tools. Window and service actions are disabled in this local example. The examples use local data.
 
 ## Chat panel states
 
