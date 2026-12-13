@@ -6,6 +6,7 @@ import {
   CollapsibleTrigger,
 } from "../Collapsible";
 import { Spinner } from "../Spinner";
+import { cn } from "../../lib/utils";
 import {
   ActivityDisclosure,
   ActivityRow,
@@ -124,8 +125,10 @@ export function ActivityTimeline({
       </span>
     </>
   );
-  const headingStyle =
-    "flex min-h-6 w-fit max-w-full min-w-0 items-center gap-1 px-1 py-1 text-uikit-12 leading-4 font-medium text-uikit-muted";
+  const headingStyle = cn(
+    "flex min-h-6 w-fit max-w-full min-w-0 items-center gap-1 py-1 text-uikit-12 leading-4",
+    attention ? "text-[var(--tone-amber-text)]" : "text-uikit-muted",
+  );
   return (
     <div data-chat-activity="" className="min-w-0 text-uikit-ink">
       <Collapsible open={open} onOpenChange={setOpen}>

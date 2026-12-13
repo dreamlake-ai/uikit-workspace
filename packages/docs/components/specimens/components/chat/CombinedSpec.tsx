@@ -1,7 +1,19 @@
 import { useState } from "react";
-import { Command, History, Mic, PanelLeft, Plus } from "lucide-react";
+import {
+  BookOpenText,
+  Command,
+  Eye,
+  History,
+  Mic,
+  PanelLeft,
+  Plus,
+  SquareArrowOutUpRight,
+  X,
+} from "lucide-react";
 import {
   AgentChatTurn,
+  AgentChatToolbar,
+  agentChatToolbarButtonClass,
   ChatComposer,
   ChatComposerChoice,
   ChatHistory,
@@ -44,11 +56,23 @@ export function CombinedSpec() {
       header={
         <ChatPanelHeader
           actions={
-            <ChatPanelAction
-              label="Dock conversation"
-              icon={<PanelLeft size={15} />}
-              disabled
-            />
+            <>
+              <ChatPanelAction
+                label="Share conversation"
+                icon={<SquareArrowOutUpRight size={15} />}
+                disabled
+              />
+              <ChatPanelAction
+                label="Dock conversation"
+                icon={<PanelLeft size={15} />}
+                disabled
+              />
+              <ChatPanelAction
+                label="Close conversation"
+                icon={<X size={15} />}
+                disabled
+              />
+            </>
           }
           tabs={{
             tabs: [
@@ -112,30 +136,48 @@ export function CombinedSpec() {
             context="@release"
             contextPlacement="gutter"
             toolbar={
-              <>
-                <ChatPanelAction
-                  label="Open in-chat slash commands"
-                  icon={<Command size={13} />}
+              <AgentChatToolbar namespace="release">
+                <button
+                  type="button"
+                  aria-label="Open in-chat slash commands"
+                  className={agentChatToolbarButtonClass()}
                   disabled
-                />
+                >
+                  <Command size={13} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Agent instructions"
+                  className={agentChatToolbarButtonClass()}
+                  disabled
+                >
+                  <BookOpenText size={13} />
+                </button>
                 <ChatComposerChoice
-                  label="Resources"
-                  value="release"
-                  options={[{ value: "release", label: "Resources · release" }]}
+                  label="Permission level"
+                  triggerLabel="Permissions: Read only"
+                  value="false"
+                  options={[{ value: "false", label: "Read only" }]}
+                  compact
+                  icon={<Eye size={13} />}
+                  triggerClassName={agentChatToolbarButtonClass()}
                   disabled
                 />
-                <ChatPanelAction
-                  label="Voice input"
-                  icon={<Mic size={13} />}
+                <button
+                  type="button"
+                  aria-label="Voice input"
+                  className={agentChatToolbarButtonClass()}
                   disabled
-                />
+                >
+                  <Mic size={13} />
+                </button>
                 <ChatComposerChoice
-                  label="Model"
+                  label="Model for this conversation"
                   value="default"
                   options={[{ value: "default", label: "Default" }]}
                   disabled
                 />
-              </>
+              </AgentChatToolbar>
             }
           />
         </>
@@ -147,10 +189,12 @@ export function CombinedSpec() {
             sender: "You",
             timestamp: "10:41 AM",
             dateTime: "2026-12-11T10:41:00Z",
-            status: "Sent",
             source: "Which PRs are open, and did the tests pass?",
           }}
-          activity={{ items: work, label: "Worked · 2 tool calls · 1 failed" }}
+          activity={{
+            items: work,
+            label: "Worked · 2 tool calls · 1 failed or uncertain",
+          }}
           results={
             <ChatResource
               title="Unit test report"
@@ -161,7 +205,7 @@ export function CombinedSpec() {
             </ChatResource>
           }
           answer={{
-            sender: "Built-in Agent",
+            sender: "Assistant",
             timestamp: "10:42 AM",
             dateTime: "2026-12-11T10:42:00Z",
             source:

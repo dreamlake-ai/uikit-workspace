@@ -3,6 +3,7 @@ import {
   ActivityTimeline,
   type ActivityTimelineProps,
 } from "./ActivityTimeline";
+import { cn } from "../../lib/utils";
 import { ChatMessage, type ChatMessageProps } from "./ChatMessage";
 
 type TurnMessage = Omit<ChatMessageProps, "role"> | ReactElement;
@@ -19,7 +20,9 @@ function message(
   role: "user" | "assistant",
 ) {
   if (!part || isValidElement(part)) return part;
-  return <ChatMessage {...part} role={role} />;
+  return (
+    <ChatMessage {...part} className={cn("px-0", part.className)} role={role} />
+  );
 }
 
 /** The Built-in Agent puts produced files above the answer and outside the work disclosure. */

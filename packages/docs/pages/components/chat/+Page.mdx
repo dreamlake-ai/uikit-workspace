@@ -32,7 +32,7 @@ Open **Read integration report** to see why the check failed. Select the same ro
   <CombinedSpec />
 </Preview>
 
-This example uses AgentChatTurn in the same order as the Built-in Agent. The request comes first, followed by recorded work, any files produced, and the answer. The two tool receipts identify calls only. Copy sits beside the sender. Usage sits above the editor, and the workspace stays in its left gutter. The examples use local data.
+This example uses AgentChatTurn in the same order as the Built-in Agent. The request comes first, followed by recorded work, any files produced, and the answer. The two receipts identify tool calls. The host supplies the authorized unit test report separately. Copy sits beside the sender. Usage sits above the editor, and the workspace stays in its left gutter. The Resources label sits above the row of tools. Window and service actions are disabled in this local example. The examples use local data.
 
 ## Chat panel states
 
@@ -116,6 +116,7 @@ The app can give inline tool details its existing search-result formats, permitt
 
 | Need | Reference |
 | --- | --- |
+| Show the acting namespace and the controls available in this conversation | <a id="agentchattoolbar" href="/components/chat/agent-chat-toolbar/">AgentChatToolbar</a> |
 | Present a Built-in Agent request, its work, files and reply | <a id="agentchatturn" href="/components/chat/agent-chat-turn/">AgentChatTurn</a> |
 | Assemble a window or embedded panel | <a id="chatpanel" href="/components/chat/chat-panel/">ChatPanel</a> |
 | Name a conversation or switch tabs | <a id="chatpanelheader" href="/components/chat/chat-panel-header/">ChatPanelHeader</a> |
@@ -145,4 +146,4 @@ The app can give inline tool details its existing search-result formats, permitt
 
 ## Existing parts
 
-Chat uses [Collapsible](/components/collapsible/) for disclosures, [Spinner](/components/spinner/) for running work and [Tree View](/components/tree-view/) guides for explicit parent links. Use [VirtualListFlow](/components/virtual-list-flow/) for a scrollable saved history, [TabRow](/components/tab-row/) for open conversations and [Code Block](/components/code-block/) for permitted output.
+Chat uses [Collapsible](/components/collapsible/) to open a turn and [Spinner](/components/spinner/) for running work. A narrow guide connects activity rows to their recorded parent. Use [VirtualListFlow](/components/virtual-list-flow/) for a scrollable saved history, [TabRow](/components/tab-row/) for open conversations and [Code Block](/components/code-block/) for permitted output.

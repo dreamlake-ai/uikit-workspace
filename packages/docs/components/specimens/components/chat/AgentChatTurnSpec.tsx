@@ -1,12 +1,22 @@
-import { AgentChatTurn } from "@dreamlake/uikit";
+import { AgentChatTurn, ChatResource } from "@dreamlake/uikit";
 
 export function AgentChatTurnSpec() {
   return (
     <AgentChatTurn
-      request={{ sender: "You", source: "Did the integration check pass?" }}
+      request={{
+        sender: "You",
+        source: "Did the unit and integration checks pass?",
+      }}
       activity={{
-        label: "Worked · 1 tool call · 1 failed",
+        label: "Worked · 2 tool calls · 1 failed",
         items: [
+          {
+            id: "units",
+            kind: "tool",
+            label: "Read unit results",
+            status: "complete",
+            detail: "18 tests passed.",
+          },
           {
             id: "report",
             kind: "tool",
@@ -16,9 +26,19 @@ export function AgentChatTurnSpec() {
           },
         ],
       }}
+      results={
+        <ChatResource
+          title="Unit test report"
+          description="18 passed"
+          collapsible
+        >
+          The run completed with 18 passes and no failures.
+        </ChatResource>
+      }
       answer={{
-        sender: "Built-in Agent",
-        source: "The integration result is unavailable.",
+        sender: "Assistant",
+        source:
+          "All 18 unit tests passed. The integration result is unavailable.",
       }}
     />
   );
