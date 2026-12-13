@@ -239,6 +239,57 @@ it("opens the opted-in resource below its row and restores its closed state with
   expect(host.textContent).toContain("Attached result");
 });
 
+it("closes a resource with Escape from its row or preview unless the host handles the key", async () => {
+  let hostHandlesKey = false;
+  const outerKey = vi.fn();
+  await act(() =>
+    root.render(
+      <div onKeyDown={outerKey}>
+        <ChatResource
+          title="Report"
+          collapsible
+          onKeyDown={(event) => {
+            if (hostHandlesKey) event.preventDefault();
+          }}
+        >
+          <a href="#result">See result</a>
+        </ChatResource>
+      </div>,
+    ),
+  );
+  const row = host.querySelector("button")!;
+  const focus = vi.spyOn(row, "focus");
+  const escape = (element: HTMLElement) =>
+    act(() => {
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+  for (const origin of ["row", "preview"]) {
+    await act(() => row.click());
+    const element = origin === "row" ? row : host.querySelector("a")!;
+    element.focus();
+    await escape(element);
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector("a")).toBeNull();
+    expect(document.activeElement).toBe(row);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+  }
+  expect(outerKey).not.toHaveBeenCalled();
+  hostHandlesKey = true;
+  await act(() => row.click());
+  const link = host.querySelector("a")!;
+  link.focus();
+  await escape(link);
+  expect(row.getAttribute("aria-expanded")).toBe("true");
+  expect(document.activeElement).toBe(link);
+  expect(outerKey).toHaveBeenCalledOnce();
+});
+
 it("gives an attention item one named destination with its description", async () => {
   await act(() =>
     root.render(

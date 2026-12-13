@@ -1,5 +1,11 @@
 import { ChevronRight, FileText } from "lucide-react";
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../Button";
 import { chatItemStyle } from "./chatItemStyles";
@@ -32,6 +38,7 @@ export function ChatResource({
   target,
   rel,
   onOpen,
+  onKeyDown,
   collapsible = false,
   children,
   className,
@@ -42,6 +49,7 @@ export function ChatResource({
     collapsible && href === undefined && !onOpen && children != null;
   const [expanded, setExpanded] = useState(false);
   const previewId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
   const content = (
     <>
       <span
@@ -68,7 +76,24 @@ export function ChatResource({
   const row =
     "flex min-h-8 w-full min-w-0 items-center gap-2 px-1.5 py-1 text-uikit-13 pointer-coarse:min-h-9";
   return (
-    <div {...props} className={cn("min-w-0", className)}>
+    <div
+      {...props}
+      className={cn("min-w-0", className)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (
+          disclosure &&
+          expanded &&
+          event.key === "Escape" &&
+          !event.defaultPrevented
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          setExpanded(false);
+          trigger.current?.focus({ preventScroll: true });
+        }
+      }}
+    >
       {safeHref ? (
         <a
           className={cn(row, chatItemStyle, "text-uikit-ink no-underline")}
@@ -96,6 +121,7 @@ export function ChatResource({
       ) : disclosure || (href === undefined && onOpen) ? (
         <button
           type="button"
+          ref={disclosure ? trigger : undefined}
           className={cn(row, chatItemStyle)}
           aria-expanded={disclosure ? expanded : undefined}
           aria-controls={disclosure ? previewId : undefined}
