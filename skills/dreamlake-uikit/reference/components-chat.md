@@ -73,7 +73,7 @@ The app can give inline tool details its existing search-result formats, permitt
 | Render Markdown and DreamLake resource content | <a id="chatcontent" href="/components/chat/chat-content/">ChatContent</a> |
 | Show an author's response and attachments | <a id="chatmessage" href="/components/chat/chat-message/">ChatMessage</a> |
 | Follow work within a turn | <a id="activitytimeline" href="/components/chat/activity-timeline/">ActivityTimeline</a> |
-| Read a permitted summary | <a id="reasoningblock" href="/components/chat/reasoning-block/">ReasoningBlock</a> |
+| Read a shared summary and open its full text | <a id="reasoningblock" href="/components/chat/reasoning-block/">ReasoningBlock</a> |
 | Inspect a recorded tool result | <a id="toolcall" href="/components/chat/tool-call/">ToolCall</a> |
 | See agent ownership | <a id="agenttree" href="/components/chat/agent-tree/">AgentTree</a> |
 | Inspect a selected record | <a id="agentdetails" href="/components/chat/agent-details/">AgentDetails</a> |
