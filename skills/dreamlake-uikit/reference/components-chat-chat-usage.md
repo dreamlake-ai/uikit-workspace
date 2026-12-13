@@ -1,6 +1,6 @@
 # ChatUsage
 
-Use ChatUsage below a transcript when the reader can see how much a conversation used.
+Use ChatUsage between the transcript and composer to show this conversation’s recorded token totals. Select that same line to show or hide the breakdown.
 
 ## Use it in a panel
 

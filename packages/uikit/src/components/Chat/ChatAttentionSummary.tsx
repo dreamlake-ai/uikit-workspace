@@ -4,7 +4,10 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { Button } from "../Button";
+import { cn } from "../../lib/utils";
+import { chatItemStyle } from "./chatItemStyles";
 import { Spinner } from "../Spinner";
 import { chatResourceHref } from "./chatResourceHref";
 
@@ -28,54 +31,62 @@ export type ChatAttentionGroup = {
 function Row({ item }: { item: ChatAttentionItem }) {
   const href = chatResourceHref(item.href);
   const Icon = item.icon ?? CircleDot;
-  return (
-    <li
-      className="agent-attention-row flex min-w-0 items-start gap-2 py-1.5 text-uikit-13"
-      data-kind={item.kind}
-    >
+  const detailId = useId();
+  const hasDetail = !!(item.detail || item.at);
+  const reply = item.action === "reply";
+  const row =
+    "flex min-h-8 min-w-0 items-start gap-2 px-2 py-1.5 text-uikit-13 pointer-coarse:min-h-9";
+  const content = (
+    <>
       <Icon
         size={14}
         strokeWidth={2}
         aria-hidden="true"
-        className="mt-[2px] shrink-0"
+        className="mt-0.5 shrink-0 text-uikit-muted"
       />
-      <div className="min-w-0 flex-1">
-        {href ? (
-          <a
-            href={href}
-            className="agent-attention-title font-medium hover:underline"
+      <span className="min-w-0 flex-1">
+        <span
+          title={item.title}
+          className="agent-attention-title block truncate font-medium"
+        >
+          {item.title}
+        </span>
+        {hasDetail && (
+          <span
+            id={detailId}
+            className="agent-attention-detail block break-words text-uikit-12 text-uikit-muted"
           >
-            {item.title}
-          </a>
-        ) : (
-          <span className="font-medium">{item.title}</span>
+            {item.detail}
+            {item.detail && item.at && " · "}
+            {item.at}
+          </span>
         )}
-        <p className="agent-attention-detail m-0 text-uikit-12 text-uikit-muted">
-          {item.detail}
-          {item.at ? <span> · {item.at}</span> : null}
-        </p>
-      </div>
-      <div className="agent-attention-actions">
-        {href && item.action === "reply" && (
-          <a
-            href={href}
-            className="agent-attention-action inline-flex items-center gap-1 rounded px-1 text-uikit-12 hover:bg-uikit-faint"
-            aria-label={`Reply to ${item.title}`}
-          >
-            <MessageSquareReply size={13} strokeWidth={2} aria-hidden="true" />
-            Reply
-          </a>
-        )}
-        {href && item.action !== "reply" && (
-          <a
-            href={href}
-            className="agent-attention-action inline-flex items-center gap-1 rounded px-1 text-uikit-12 hover:bg-uikit-faint"
-            aria-label={`Open ${item.title}`}
-          >
-            Open
-          </a>
-        )}
-      </div>
+      </span>
+      {href && (
+        <span
+          aria-hidden="true"
+          className="inline-flex shrink-0 items-center gap-1 text-uikit-12 text-uikit-muted"
+        >
+          {reply && <MessageSquareReply size={13} />}
+          {reply ? "Reply" : "Open"}
+        </span>
+      )}
+    </>
+  );
+  return (
+    <li data-kind={item.kind}>
+      {href ? (
+        <a
+          href={href}
+          aria-label={reply ? `Reply to ${item.title}` : `Open ${item.title}`}
+          aria-describedby={hasDetail ? detailId : undefined}
+          className={cn(row, chatItemStyle, "text-uikit-ink no-underline")}
+        >
+          {content}
+        </a>
+      ) : (
+        <div className={row}>{content}</div>
+      )}
     </li>
   );
 }
@@ -110,14 +121,18 @@ export function ChatAttentionSummary({
       <header className="agent-attention-head flex items-center justify-between">
         <h2 className="m-0 text-uikit-14 font-semibold">{title}</h2>
         {onClose && (
-          <button
+          <Button
             type="button"
-            className="agent-attention-close"
+            variant="action"
+            size="sm"
+            icon
+            tone="muted"
+            className="pointer-coarse:size-9"
             aria-label="Close summary"
             onClick={onClose}
           >
             <X size={14} strokeWidth={2} aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </header>
       {status === "loading" &&
@@ -157,13 +172,15 @@ export function ChatAttentionSummary({
           )}
           {note && <p className="agent-attention-note">{note}</p>}
           {onAsk && (
-            <button
+            <Button
               type="button"
-              className="agent-attention-ask"
+              variant="action"
+              size="sm"
+              className="pointer-coarse:min-h-9"
               onClick={onAsk}
             >
               Ask the agent about these
-            </button>
+            </Button>
           )}
         </>
       )}

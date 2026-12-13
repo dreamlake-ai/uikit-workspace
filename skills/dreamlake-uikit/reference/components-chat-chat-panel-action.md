@@ -10,6 +10,6 @@ Use the history button to open recent conversations. For unavailable actions, pa
 
 label supplies the accessible name. icon supplies the visual. Standard button props pass through, including disabled, onClick and aria-expanded. Enter or Space activates an enabled button.
 
-The defaults are a small action-style button with an accessible label and title. The host supplies the icon and decides when the action is disabled.
+The default matches the small icon actions in the Built-in Agent header. The accessible label also supplies the button title. The host supplies the icon and decides when the action is disabled.
 
 [See it in the assembled chat.](/components/chat/#assembled-chat)

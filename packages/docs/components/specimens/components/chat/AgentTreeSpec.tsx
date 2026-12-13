@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { AgentTree, type ChatActivityItem } from "@dreamlake/uikit";
 
 export function AgentTreeSpec() {
-  const [selected, setSelected] = useState<string>();
   const items: ChatActivityItem[] = [
     { id: "lead", kind: "agent", label: "Review lead", status: "running" },
     {
@@ -11,13 +9,8 @@ export function AgentTreeSpec() {
       label: "Test reviewer",
       status: "complete",
       parentId: "lead",
+      detail: "Checked 18 unit tests.",
     },
   ];
-  return (
-    <AgentTree
-      items={items}
-      selectedId={selected}
-      onSelect={(agent) => setSelected(agent.id)}
-    />
-  );
+  return <AgentTree items={items} />;
 }

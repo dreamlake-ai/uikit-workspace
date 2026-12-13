@@ -6,7 +6,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../Collapsible";
-import { buttonStyle } from "./ActivityRow";
+import { chatItemStyle } from "./chatItemStyles";
+import { useDisclosureViewport } from "./ActivityRow";
 
 export interface ReasoningBlockProps extends ComponentProps<"div"> {
   /** A short excerpt or a factual availability label supplied by the host. */
@@ -36,10 +37,12 @@ export function ReasoningBlock({
   note,
   children,
   className,
+  onKeyDown,
   ...props
 }: ReasoningBlockProps) {
   const [localOpen, setLocalOpen] = useState(defaultOpen);
   const expanded = alwaysOpen || (open ?? localOpen);
+  const { button, detail, prepareChange } = useDisclosureViewport(expanded);
   const hasDetail = children != null;
   const canToggle = hasDetail && !alwaysOpen;
   const excerpt = (
@@ -52,42 +55,51 @@ export function ReasoningBlock({
     <Collapsible
       {...props}
       className={cn(
-        "min-w-0 shrink-0 text-uikit-13 text-uikit-muted",
+        "min-w-0 shrink-0 text-uikit-12 text-uikit-muted",
         className,
       )}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (
+          event.key === "Escape" &&
+          canToggle &&
+          expanded &&
+          !event.defaultPrevented
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          button.current?.click();
+        }
+      }}
       open={expanded}
       onOpenChange={(next) => {
+        prepareChange(next);
         if (open === undefined) setLocalOpen(next);
         onOpenChange?.(next);
       }}
     >
-      <div className="flex min-w-0 items-baseline gap-2">
-        {canToggle && !toggleLabels ? (
-          <CollapsibleTrigger
-            className={cn(
-              "flex min-h-9 min-w-0 items-center gap-2 px-2",
-              buttonStyle,
-            )}
-          >
-            {excerpt}
-            <CollapsibleChevron size={14} />
-          </CollapsibleTrigger>
-        ) : (
-          <>
-            {excerpt}
-            {canToggle && toggleLabels && (
-              <CollapsibleTrigger
-                className={cn(
-                  "shrink-0 whitespace-nowrap py-1 text-uikit-11 underline underline-offset-2",
-                  buttonStyle,
-                )}
-              >
-                {expanded ? toggleLabels.hide : toggleLabels.show}
-              </CollapsibleTrigger>
-            )}
-          </>
-        )}
-      </div>
+      {canToggle ? (
+        <CollapsibleTrigger
+          ref={button}
+          aria-label={
+            toggleLabels && (expanded ? toggleLabels.hide : toggleLabels.show)
+          }
+          className={cn(
+            "flex min-h-6 max-w-full items-center gap-2 px-1.5 py-0.5 leading-[18px]",
+            chatItemStyle,
+          )}
+        >
+          {excerpt}
+          {toggleLabels && (
+            <span className="shrink-0 text-[10px] underline underline-offset-[3px]">
+              {expanded ? toggleLabels.hide : toggleLabels.show}
+            </span>
+          )}
+          {!toggleLabels && <CollapsibleChevron size={12} />}
+        </CollapsibleTrigger>
+      ) : (
+        excerpt
+      )}
       {status != null && (
         <div role="status" className="mt-1 text-uikit-12">
           {status}
@@ -97,10 +109,11 @@ export function ReasoningBlock({
         <CollapsibleContent>
           {expanded && (
             <div
+              ref={detail}
               role="region"
               aria-label={detailLabel}
               tabIndex={0}
-              className="mt-1 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap border-l border-uikit-tree-guide pl-3 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-uikit-accent"
+              className="mt-1 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap border-l border-uikit-tree-guide pl-3 [overflow-wrap:anywhere] focus-visible:outline-1 focus-visible:outline-uikit-ink-50"
             >
               {children}
             </div>

@@ -22,6 +22,6 @@ The source document, its revision, selected text and offsets belong to the host.
 
 ## Props and keyboard
 
-**title** is required. **lines** is an optional readonly pair of numbers. **onOpen()** returns selection to the host, which checks access and can navigate back to the original revision. **onRemove()** removes the reference from the draft. Each supplied callback adds its own keyboard button. Pointer activation keeps the editor focused. Set **readOnly** to show a saved quote without either action. Its default is false. Optional span props, including className, pass through.
+**title** is required. **lines** is an optional readonly pair of numbers. **onOpen()** returns selection to the host, which checks access and can navigate back to the original revision. **onRemove()** removes the reference from the draft. Each supplied callback adds its own keyboard button. The quoted Memo and its line range sit in the draft as a single chip. Pointer activation keeps the editor focused. Set **readOnly** to show a saved quote without either action. Its default is false. Optional span props, including className, pass through.
 
 [See the composer in the assembled chat.](/components/chat/#assembled-chat)

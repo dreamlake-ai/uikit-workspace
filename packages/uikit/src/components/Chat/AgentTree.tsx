@@ -1,14 +1,18 @@
-import { useMemo } from "react";
-import { TreeBranchGuides } from "../TreeView/TreeBranchGuides";
-import { ActivityRow } from "./ActivityRow";
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  ActivityDisclosure,
+  ActivityRow,
+  hasActivityContent,
+} from "./ActivityRow";
+import { AgentDetails } from "./AgentDetails";
 import type { ChatActivityItem } from "./types";
 
-function orderAgents(items: readonly ChatActivityItem[]) {
-  const nodes = new Map(
-    items
-      .filter((item) => item.kind === "agent")
-      .map((item) => [item.id, item]),
-  );
+export function orderActivity(items: readonly ChatActivityItem[]) {
+  const nodes = new Map(items.map((item) => [item.id, item]));
+  const parentOf = (item: ChatActivityItem) =>
+    item.parentId && nodes.get(item.parentId)?.kind === "agent"
+      ? item.parentId
+      : undefined;
   const children = new Map<string, ChatActivityItem[]>();
   const roots: ChatActivityItem[] = [];
   const settled = new Set<string>();
@@ -21,26 +25,27 @@ function orderAgents(items: readonly ChatActivityItem[]) {
         const first = id;
         do {
           cyclic.add(id);
-          id = nodes.get(id)?.parentId;
+          id = parentOf(nodes.get(id)!);
         } while (id && id !== first);
         break;
       }
       path.add(id);
-      id = nodes.get(id)?.parentId;
+      id = parentOf(nodes.get(id)!);
     }
     for (const seen of path) settled.add(seen);
   }
   for (const item of nodes.values()) {
-    if (item.parentId && nodes.has(item.parentId) && !cyclic.has(item.id)) {
-      const siblings = children.get(item.parentId) ?? [];
+    const parent = parentOf(item);
+    if (parent && !cyclic.has(item.id)) {
+      const siblings = children.get(parent) ?? [];
       siblings.push(item);
-      children.set(item.parentId, siblings);
+      children.set(parent, siblings);
     } else roots.push(item);
   }
   // Keep every agent visible even when the source contains missing parents or cycles.
   const stack = roots
     .reverse()
-    .map((item) => ({ item, depth: 0, last: true, parentLabel: "" }));
+    .map((item) => ({ item, depth: 0, parentLabel: "" }));
   const rows: typeof stack = [];
   while (stack.length) {
     const row = stack.pop()!;
@@ -50,7 +55,6 @@ function orderAgents(items: readonly ChatActivityItem[]) {
       stack.push({
         item: nested[n],
         depth: row.depth + 1,
-        last: n === nested.length - 1,
         parentLabel: row.item.label,
       });
     }
@@ -58,42 +62,84 @@ function orderAgents(items: readonly ChatActivityItem[]) {
   return rows;
 }
 
+// The flat DOM keeps deep or cyclic source records safe. List levels and
+// explicit parent labels convey the same hierarchy as the branch guides.
+export function ActivityBranch({
+  depth,
+  parentLabel,
+  children,
+}: {
+  depth: number;
+  parentLabel: string;
+  children: ReactNode;
+}) {
+  const indent = Math.min(depth, 5) * 18;
+  return (
+    <li
+      aria-level={depth + 1}
+      className="relative min-w-0"
+      style={{ paddingInlineStart: indent }}
+    >
+      {depth > 0 && (
+        <span
+          aria-hidden="true"
+          data-chat-parent-guide=""
+          className="pointer-events-none absolute inset-y-0 border-s border-current/15"
+          style={{ insetInlineStart: indent - 12 }}
+        />
+      )}
+      {parentLabel && <span className="sr-only">Child of {parentLabel}. </span>}
+      {children}
+    </li>
+  );
+}
+
 export function AgentTree({
   items,
   selectedId,
   onSelect,
+  renderDetail,
 }: {
   items: readonly ChatActivityItem[];
   selectedId?: string;
   onSelect?: (item: ChatActivityItem) => void;
+  renderDetail?: (item: ChatActivityItem) => ReactNode;
 }) {
-  const rows = useMemo(() => orderAgents(items), [items]);
+  const rows = useMemo(
+    () => orderActivity(items.filter((item) => item.kind === "agent")),
+    [items],
+  );
+  const [openId, setOpenId] = useState<string>();
   if (!rows.length) return null;
   return (
     <ul aria-label="Agents" className="m-0 list-none p-0">
-      {rows.map(({ item, depth, last, parentLabel }) => (
-        <li
-          key={item.id}
-          className="relative"
-          style={{ paddingInlineStart: Math.min(depth, 6) * 14 }}
-        >
-          {depth > 0 && (
-            <TreeBranchGuides
-              branch
-              isLast={last}
-              step={14}
-              style={{ left: (Math.min(depth, 6) - 1) * 14 }}
+      {rows.map(({ item, depth, parentLabel }) => (
+        <ActivityBranch key={item.id} depth={depth} parentLabel={parentLabel}>
+          {onSelect || (!item.detail?.trim() && !renderDetail) ? (
+            <ActivityRow
+              item={item}
+              selected={item.id === selectedId}
+              onSelect={onSelect}
             />
+          ) : (
+            <ActivityDisclosure
+              item={item}
+              open={openId === item.id}
+              onOpenChange={(next) => setOpenId(next ? item.id : undefined)}
+            >
+              {() => {
+                const rich = renderDetail?.(item);
+                if (!item.detail?.trim() && !hasActivityContent(rich))
+                  return null;
+                return (
+                  <AgentDetails inline item={item}>
+                    {rich}
+                  </AgentDetails>
+                );
+              }}
+            </ActivityDisclosure>
           )}
-          {parentLabel && (
-            <span className="sr-only">Child of {parentLabel}. </span>
-          )}
-          <ActivityRow
-            item={item}
-            selected={item.id === selectedId}
-            onSelect={onSelect}
-          />
-        </li>
+        </ActivityBranch>
       ))}
     </ul>
   );

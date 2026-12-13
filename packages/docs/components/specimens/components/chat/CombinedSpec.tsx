@@ -1,12 +1,22 @@
 import { useState } from "react";
-import { History, Mic, PanelLeft, Plus } from "lucide-react";
 import {
-  ActivityTimeline,
-  ChatAttachment,
+  BookOpenText,
+  Command,
+  Eye,
+  History,
+  Mic,
+  PanelLeft,
+  Plus,
+  SquareArrowOutUpRight,
+  X,
+} from "lucide-react";
+import {
+  AgentChatTurn,
+  AgentChatToolbar,
+  agentChatToolbarButtonClass,
   ChatComposer,
   ChatComposerChoice,
   ChatHistory,
-  ChatMessage,
   ChatPanel,
   ChatPanelAction,
   ChatPanelHeader,
@@ -18,54 +28,24 @@ import {
 
 const work: ChatActivityItem[] = [
   {
-    id: "review",
-    kind: "agent",
-    label: "Release reviewer",
-    status: "complete",
-  },
-  {
-    id: "prs",
-    parentId: "review",
-    kind: "agent",
-    label: "PR reviewer",
-    status: "complete",
-  },
-  {
-    id: "tests",
-    parentId: "review",
-    kind: "agent",
-    label: "Test reviewer",
-    status: "complete",
-  },
-  {
     id: "list",
-    parentId: "prs",
     kind: "tool",
     label: "List open PRs",
     status: "complete",
-  },
-  {
-    id: "unit",
-    parentId: "tests",
-    kind: "tool",
-    label: "Read unit test results",
-    status: "complete",
-    detail: "18 passed. No tests failed or skipped.",
+    detail: "PR #42 is open. Its unit test report is available.",
   },
   {
     id: "report",
-    parentId: "tests",
     kind: "tool",
     label: "Read integration report",
     status: "failed",
-    detail: "The report expired before the test reviewer could read it.",
+    detail: "The integration report expired before it could be read.",
   },
 ];
 
 export function CombinedSpec() {
   const [history, setHistory] = useState(false);
   const [draft, setDraft] = useState("");
-  const [reportOpen, setReportOpen] = useState(false);
   return (
     <ChatPanel
       data-chat-specimen=""
@@ -76,11 +56,23 @@ export function CombinedSpec() {
       header={
         <ChatPanelHeader
           actions={
-            <ChatPanelAction
-              label="Dock conversation"
-              icon={<PanelLeft size={15} />}
-              disabled
-            />
+            <>
+              <ChatPanelAction
+                label="Share conversation"
+                icon={<SquareArrowOutUpRight size={15} />}
+                disabled
+              />
+              <ChatPanelAction
+                label="Dock conversation"
+                icon={<PanelLeft size={15} />}
+                disabled
+              />
+              <ChatPanelAction
+                label="Close conversation"
+                icon={<X size={15} />}
+                disabled
+              />
+            </>
           }
           tabs={{
             tabs: [
@@ -131,61 +123,95 @@ export function CombinedSpec() {
         />
       }
       composer={
-        <ChatComposer
-          value={draft}
-          onValueChange={setDraft}
-          disabled={history}
-          placeholder="Write a message…"
-          context="@release"
-          toolbar={
-            <>
-              <ChatAttachment kind="Context" label="Release review">
-                Pull request #42 and its unit test report.
-              </ChatAttachment>
-              <ChatPanelAction
-                label="Voice input"
-                icon={<Mic size={13} />}
-                disabled
-              />
-              <ChatComposerChoice
-                label="Model"
-                value="default"
-                options={[{ value: "default", label: "Default" }]}
-                disabled
-              />
-            </>
-          }
-        />
+        <>
+          <ChatUsage summary="This conversation · 1.0k in · 238 out · 2 calls">
+            1,010 input tokens and 238 output tokens were recorded for two
+            calls.
+          </ChatUsage>
+          <ChatComposer
+            value={draft}
+            onValueChange={setDraft}
+            disabled={history}
+            placeholder="Write a message…"
+            context="@release"
+            contextPlacement="gutter"
+            toolbar={
+              <AgentChatToolbar namespace="release">
+                <button
+                  type="button"
+                  aria-label="Open in-chat slash commands"
+                  className={agentChatToolbarButtonClass()}
+                  disabled
+                >
+                  <Command size={13} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Agent instructions"
+                  className={agentChatToolbarButtonClass()}
+                  disabled
+                >
+                  <BookOpenText size={13} />
+                </button>
+                <ChatComposerChoice
+                  label="Permission level"
+                  triggerLabel="Permissions: Read only"
+                  value="false"
+                  options={[{ value: "false", label: "Read only" }]}
+                  compact
+                  icon={<Eye size={13} />}
+                  triggerClassName={agentChatToolbarButtonClass()}
+                  disabled
+                />
+                <button
+                  type="button"
+                  aria-label="Voice input"
+                  className={agentChatToolbarButtonClass()}
+                  disabled
+                >
+                  <Mic size={13} />
+                </button>
+                <ChatComposerChoice
+                  label="Model for this conversation"
+                  value="default"
+                  options={[{ value: "default", label: "Default" }]}
+                  disabled
+                />
+              </AgentChatToolbar>
+            }
+          />
+        </>
       }
     >
-      <ChatTranscript label="PR and test review" className="space-y-3">
-        <ChatMessage
-          role="user"
-          sender="You"
-          timestamp="10:41 AM"
-          dateTime="2026-12-11T10:41:00Z"
-          status="Sent"
-          source="Which PRs are open, and did the tests pass?"
+      <ChatTranscript label="PR and test review" className="px-[25px] py-3">
+        <AgentChatTurn
+          request={{
+            sender: "You",
+            timestamp: "10:41 AM",
+            dateTime: "2026-12-11T10:41:00Z",
+            source: "Which PRs are open, and did the tests pass?",
+          }}
+          activity={{
+            items: work,
+            label: "Worked · 2 tool calls · 1 failed or uncertain",
+          }}
+          results={
+            <ChatResource
+              title="Unit test report"
+              description="PR #42 · 18 passed"
+              collapsible
+            >
+              18 unit tests passed. The integration job has a separate report.
+            </ChatResource>
+          }
+          answer={{
+            sender: "Assistant",
+            timestamp: "10:42 AM",
+            dateTime: "2026-12-11T10:42:00Z",
+            source:
+              "PR #42 is open. All 18 unit tests passed. The integration report expired, so I could not verify that run.",
+          }}
         />
-        <ActivityTimeline items={work} label="Worked · 3 agents · 3 tools · 1 failed" />
-        <ChatMessage
-          role="assistant"
-          sender="Release reviewer"
-          timestamp="10:42 AM"
-          dateTime="2026-12-11T10:42:00Z"
-          source="PR #42 is open. All 18 unit tests passed. The integration report expired, so I could not verify that run."
-        />
-        <ChatResource
-          title="Unit test report"
-          description="PR #42 · 18 passed"
-          onOpen={() => setReportOpen(!reportOpen)}
-        />
-        {reportOpen && (
-          <p className="text-uikit-13">
-            18 unit tests passed. The integration job has a separate report.
-          </p>
-        )}
-        <ChatUsage summary="1,248 tokens">1,010 input · 238 output</ChatUsage>
       </ChatTranscript>
     </ChatPanel>
   );

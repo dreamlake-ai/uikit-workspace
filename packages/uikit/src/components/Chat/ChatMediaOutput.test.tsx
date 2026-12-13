@@ -41,31 +41,46 @@ it("mounts an attachment preview only on request and keeps remove separate from 
     useEffect(() => {
       mounted();
     }, []);
-    return <p>Keyboard checks passed.</p>;
+    return <a href="#report">Keyboard checks passed.</a>;
   }
+  const outside = vi.fn();
   const show = (readOnly = false) => (
-    <ChatAttachment
-      label="Run 14"
-      kind="Memo"
-      onRemove={remove}
-      readOnly={readOnly}
-      onOpenChange={onOpenChange}
-    >
-      <Preview />
-    </ChatAttachment>
+    <div onKeyDown={outside}>
+      <ChatAttachment
+        label="Run 14"
+        kind="Memo"
+        onRemove={remove}
+        readOnly={readOnly}
+        onOpenChange={onOpenChange}
+      >
+        <Preview />
+      </ChatAttachment>
+    </div>
   );
   await act(async () => root.render(show()));
   const trigger = button("Preview Run 14");
   expect(mounted).not.toHaveBeenCalled();
+  trigger.focus();
   await click(trigger);
   expect(mounted).toHaveBeenCalledOnce();
   expect(onOpenChange).toHaveBeenCalledWith(true);
   expect(
     host.querySelector('section[aria-label="Run 14 preview"]')?.textContent,
   ).toContain("Keyboard checks passed.");
-  const back = button("Back from Run 14 preview");
-  expect(document.activeElement).toBe(back);
-  await key(back, "Escape");
+  expect(document.activeElement).toBe(trigger);
+  expect(button("Back from Run 14 preview")).toBeUndefined();
+  const preview = document.getElementById(
+    trigger.getAttribute("aria-controls")!,
+  )!;
+  expect(preview).toBe(host.querySelector("section"));
+  await click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(trigger);
+  await click(trigger);
+  const report = host.querySelector("section a") as HTMLAnchorElement;
+  report.focus();
+  await key(report, "Escape");
+  expect(outside).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(trigger);
   expect(host.querySelector("section")).toBeNull();
   await click(button("Remove Run 14"));

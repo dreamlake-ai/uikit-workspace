@@ -1,25 +1,27 @@
 import { useState } from "react";
 import { Mic, Paperclip } from "lucide-react";
 import {
+  AgentChatToolbar,
   ChatAttachment,
   ChatComposer,
-  ChatComposerChoice,
   ChatPanelAction,
   ChatQuote,
 } from "@dreamlake/uikit";
 
+import { ChatComposerChoiceSpec } from "./ChatComposerChoiceSpec";
+
 export function ChatComposerSpec() {
   const [draft, setDraft] = useState("Summarize the failing browser job.");
   const [quote, setQuote] = useState(true);
-  const [mode, setMode] = useState("default");
   return (
     <ChatComposer
       value={draft}
       onValueChange={setDraft}
       context="@release"
+      contextPlacement="gutter"
       placeholder="Write a message…"
       toolbar={
-        <>
+        <AgentChatToolbar namespace="release">
           <ChatPanelAction
             label="Attach a file"
             icon={<Paperclip size={14} />}
@@ -30,16 +32,8 @@ export function ChatComposerSpec() {
             icon={<Mic size={14} />}
             disabled
           />
-          <ChatComposerChoice
-            label="Model"
-            value={mode}
-            options={[
-              { value: "default", label: "Default" },
-              { value: "fast", label: "Fast" },
-            ]}
-            onValueChange={setMode}
-          />
-        </>
+          <ChatComposerChoiceSpec />
+        </AgentChatToolbar>
       }
       attachments={
         <>

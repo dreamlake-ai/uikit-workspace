@@ -9,12 +9,14 @@ const first: ChatActivityItem = {
   id: "build",
   kind: "tool",
   label: "Read build",
+  detail: "Checking the build status.",
   status: "running",
 };
 const second: ChatActivityItem = {
   id: "tests",
   kind: "tool",
   label: "Read tests",
+  detail: "Waiting for the test report.",
   status: "running",
 };
 let root: Root;
@@ -96,9 +98,10 @@ it("folds only a previously running call and reveals the new answer and failure 
     expect(host.querySelector('[aria-label="Read tests, Failed"]')).toBe(
       failureOrigin,
     );
+    expect(host.textContent).toContain("Approve reviewPending");
     expect(
       host.querySelector('[aria-label="Approve review, Pending"]'),
-    ).not.toBeNull();
+    ).toBeNull();
     expect(host.querySelector('[role="status"]')?.textContent).toContain(
       "0 running. 2 need attention.",
     );
@@ -115,7 +118,7 @@ it("folds only a previously running call and reveals the new answer and failure 
   }
 });
 
-it("retains the inspected receipt through completion and Back until the reader leaves the row", async () => {
+it("retains the inspected receipt through completion and same-row collapse until the reader leaves the row", async () => {
   await render([first, second]);
   const origin = host.querySelector<HTMLButtonElement>(
     '[aria-label="Read build, Running"]',
@@ -124,16 +127,17 @@ it("retains the inspected receipt through completion and Back until the reader l
     origin.focus();
     origin.click();
   });
-  const back = host.querySelector<HTMLButtonElement>("[data-chat-back]")!;
+  expect(origin.getAttribute("aria-expanded")).toBe("true");
+  expect(document.activeElement).toBe(origin);
   await render([
     { ...first, status: "complete", detail: "Build succeeded." },
     second,
   ]);
-  expect(document.activeElement).toBe(back);
+  expect(document.activeElement).toBe(origin);
   expect(host.querySelector("[data-chat-detail]")?.textContent).toContain(
     "Build succeeded.",
   );
-  await act(() => back.click());
+  await act(() => origin.click());
   await vi.waitFor(() => expect(document.activeElement).toBe(origin));
   expect(origin.getAttribute("aria-label")).toBe("Read build, Complete");
   await act(() => {
@@ -160,3 +164,138 @@ it("keeps manually expanded work open and skips completion motion for a saved tu
   );
   expect(host.textContent).not.toContain(first.label);
 });
+
+it("groups only explicit caller links and mounts the selected tool result in its own row", async () => {
+  const items: ChatActivityItem[] = [
+    { id: "lead", kind: "agent", label: "Reviewer", status: "running" },
+    {
+      id: "orphan",
+      parentId: "missing",
+      kind: "tool",
+      label: "Unassigned",
+      status: "running",
+    },
+    {
+      id: "test",
+      parentId: "worker",
+      kind: "tool",
+      label: "Read tests",
+      status: "failed",
+      detail: "Report missing.",
+    },
+    {
+      id: "worker",
+      parentId: "lead",
+      kind: "agent",
+      label: "Test reader",
+      status: "running",
+    },
+    {
+      id: "a",
+      parentId: "b",
+      kind: "agent",
+      label: "Cycle A",
+      status: "running",
+    },
+    {
+      id: "b",
+      parentId: "a",
+      kind: "agent",
+      label: "Cycle B",
+      status: "running",
+    },
+  ];
+  await render(items, true);
+  const list = host.querySelector('[aria-label="Turn activity"]')!;
+  const rows = Array.from(list.querySelectorAll("li"));
+  expect(rows.map((row) => row.getAttribute("aria-level"))).toEqual([
+    "1",
+    "2",
+    "3",
+    "1",
+    "1",
+    "1",
+  ]);
+  [
+    "Reviewer",
+    "Test reader",
+    "Read tests",
+    "Unassigned",
+    "Cycle A",
+    "Cycle B",
+  ].forEach((name, index) => {
+    expect(rows[index].textContent).toContain(name);
+    expect(rows[index].querySelector("button") !== null).toBe(index === 2);
+  });
+  const trigger = rows[2].querySelector("button")!;
+  await act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(
+    document.getElementById(trigger.getAttribute("aria-controls")!)
+      ?.textContent,
+  ).toContain("Report missing.");
+  expect(rows[2].querySelector("[data-chat-detail]")).not.toBeNull();
+  expect(list.querySelectorAll("li")).toHaveLength(items.length);
+  expect(list.querySelectorAll("button")).toHaveLength(1);
+  expect(host.querySelector('[aria-label="Back to activity"]')).toBeNull();
+  await act(() => trigger.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(host.textContent).not.toContain("Report missing.");
+});
+
+it.each([
+  { height: 58, expectedOffset: 162 },
+  { height: 1300, expectedOffset: 152 },
+])(
+  "reveals a $height-pixel result inside its transcript and restores the exact origin",
+  async ({ height, expectedOffset }) => {
+    const oldRect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.hasAttribute("data-chat-viewport"))
+          return new DOMRect(0, 100, 320, 200);
+        if (this.matches('button[aria-label="Read tests, Failed"]'))
+          return new DOMRect(0, 276, 310, 26);
+        if (this.id && this.querySelector("[data-chat-detail]"))
+          return new DOMRect(12, 302, 298, height);
+        return oldRect.call(this);
+      },
+    );
+    await act(() =>
+      root.render(
+        <div data-chat-viewport="" style={{ overflowY: "auto" }}>
+          <ActivityTimeline
+            items={[
+              {
+                id: "call",
+                kind: "tool",
+                label: "Read tests",
+                status: "failed",
+                detail: "Try again.",
+              },
+            ]}
+          />
+        </div>,
+      ),
+    );
+    const viewport = host.querySelector<HTMLElement>("[data-chat-viewport]")!;
+    Object.defineProperties(viewport, {
+      scrollHeight: { value: 1200 },
+      clientHeight: { value: 200 },
+    });
+    viewport.scrollTop = 100;
+    const row = host.querySelector<HTMLButtonElement>(
+      'button[aria-label="Read tests, Failed"]',
+    )!;
+    await act(() => row.click());
+    expect(viewport.scrollTop).toBe(expectedOffset);
+    expect(document.activeElement).toBe(row);
+    await act(() =>
+      row.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      ),
+    );
+    expect(viewport.scrollTop).toBe(100);
+    expect(document.activeElement).toBe(row);
+  },
+);

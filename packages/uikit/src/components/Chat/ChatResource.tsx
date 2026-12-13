@@ -1,8 +1,14 @@
-import { FileText } from "lucide-react";
-import { type ComponentProps, type ReactNode } from "react";
+import { ChevronRight, FileText } from "lucide-react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../Button";
-import { buttonStyle } from "./ActivityRow";
+import { chatItemStyle } from "./chatItemStyles";
 import { chatResourceHref } from "./chatResourceHref";
 
 export interface ChatResourceProps extends Omit<
@@ -18,6 +24,8 @@ export interface ChatResourceProps extends Omit<
   target?: ComponentProps<"a">["target"];
   rel?: string;
   onOpen?: () => void;
+  /** Open children below this row. Links and host actions keep their own behavior. */
+  collapsible?: boolean;
 }
 /** A file, Memo, Artifact or other referenced result. The host supplies authorized preview content. */
 export function ChatResource({
@@ -30,11 +38,18 @@ export function ChatResource({
   target,
   rel,
   onOpen,
+  onKeyDown,
+  collapsible = false,
   children,
   className,
   ...props
 }: ChatResourceProps) {
   const safeHref = chatResourceHref(href);
+  const disclosure =
+    collapsible && href === undefined && !onOpen && children != null;
+  const [expanded, setExpanded] = useState(false);
+  const previewId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
   const content = (
     <>
       <span
@@ -59,15 +74,29 @@ export function ChatResource({
     </>
   );
   const row =
-    "flex min-h-9 min-w-0 items-center gap-2 px-2 py-1.5 text-uikit-13";
+    "flex min-h-8 w-full min-w-0 items-center gap-2 px-1.5 py-1 text-uikit-13 pointer-coarse:min-h-9";
   return (
     <div
       {...props}
-      className={cn("min-w-0 rounded-lg border border-uikit-faint", className)}
+      className={cn("min-w-0", className)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (
+          disclosure &&
+          expanded &&
+          event.key === "Escape" &&
+          !event.defaultPrevented
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          setExpanded(false);
+          trigger.current?.focus({ preventScroll: true });
+        }
+      }}
     >
       {safeHref ? (
         <a
-          className={cn(row, buttonStyle, "text-uikit-ink no-underline")}
+          className={cn(row, chatItemStyle, "text-uikit-ink no-underline")}
           href={safeHref}
           target={target}
           rel={
@@ -89,16 +118,37 @@ export function ChatResource({
         >
           {content}
         </a>
-      ) : href === undefined && onOpen ? (
-        <button type="button" className={cn(row, buttonStyle)} onClick={onOpen}>
+      ) : disclosure || (href === undefined && onOpen) ? (
+        <button
+          type="button"
+          ref={disclosure ? trigger : undefined}
+          className={cn(row, chatItemStyle)}
+          aria-expanded={disclosure ? expanded : undefined}
+          aria-controls={disclosure ? previewId : undefined}
+          onClick={disclosure ? () => setExpanded(!expanded) : onOpen}
+        >
           {content}
+          {disclosure && (
+            <ChevronRight
+              size={13}
+              aria-hidden="true"
+              className={cn(
+                "ms-auto shrink-0 text-uikit-muted motion-safe:transition-transform",
+                expanded && "rotate-90",
+              )}
+            />
+          )}
         </button>
       ) : (
         <div className={row}>{content}</div>
       )}
       {children != null && (
-        <div className="min-w-0 px-2 pb-2 text-uikit-13 [overflow-wrap:anywhere]">
-          {children}
+        <div
+          id={disclosure ? previewId : undefined}
+          hidden={disclosure && !expanded}
+          className="min-w-0 px-1.5 pb-1.5 text-uikit-13 [overflow-wrap:anywhere]"
+        >
+          {(!disclosure || expanded) && children}
         </div>
       )}
     </div>
@@ -161,7 +211,7 @@ export function ChatDecision({
       aria-label={title}
       aria-busy={busy || undefined}
       className={cn(
-        "min-w-0 rounded-lg border border-uikit-faint px-3 py-2 [overflow-wrap:anywhere]",
+        "min-w-0 px-1.5 py-1.5 [overflow-wrap:anywhere]",
         className,
       )}
     >

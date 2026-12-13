@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -10,7 +10,8 @@ import {
 import { cn } from "../../lib/utils";
 import { Button } from "../Button";
 import { Spinner } from "../Spinner";
-import { buttonStyle } from "./ActivityRow";
+import { moveChatListFocus } from "./moveChatListFocus";
+import { chatItemStyle } from "./chatItemStyles";
 
 export interface ChatComposerOption {
   value: string;
@@ -64,7 +65,6 @@ export function ChatComposerChoice({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const back = useRef<HTMLButtonElement>(null);
   const focusWhenOpen = useRef<"first" | "last" | null>(null);
   const selected = options.find((option) => option.value === value);
   const interactive = !disabled && !!onValueChange;
@@ -98,7 +98,7 @@ export function ChatComposerChoice({
     const target =
       current ??
       rows?.[focusWhenOpen.current === "first" ? 0 : rows.length - 1] ??
-      back.current;
+      trigger.current;
     target?.focus({ preventScroll: true });
     focusWhenOpen.current = null;
   }, [visible]);
@@ -125,7 +125,10 @@ export function ChatComposerChoice({
         icon={compact}
         aria-label={name}
         title={triggerTitle ?? name}
-        className={cn("enabled:hover:bg-uikit-ink-5!", triggerClassName)}
+        className={cn(
+          "aria-expanded:opacity-100 pointer-coarse:min-h-9",
+          triggerClassName,
+        )}
         aria-haspopup="menu"
         aria-expanded={visible}
         aria-controls={visible ? id : undefined}
@@ -159,24 +162,8 @@ export function ChatComposerChoice({
         )}
       </Button>
       {visible && (
-        <section
-          aria-label={label}
-          className="my-1 min-w-0 border-l border-uikit-faint py-1 pl-2"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <h3 className="m-0 px-2 text-uikit-12 font-medium">{label}</h3>
-            <Button
-              type="button"
-              ref={back}
-              variant="action"
-              size="sm"
-              aria-label={"Back from " + label}
-              onClick={close}
-              leftIcon={<ArrowLeft size={12} aria-hidden="true" />}
-            >
-              Back
-            </Button>
-          </div>
+        <section aria-label={label} className="my-1 min-w-0 ps-1">
+          <h3 className="m-0 px-2 text-uikit-12 font-medium">{label}</h3>
           {description != null && (
             <div className="px-2 py-1 text-uikit-12 text-uikit-muted">
               {description}
@@ -188,31 +175,9 @@ export function ChatComposerChoice({
             role="menu"
             aria-label={label}
             className="flex max-h-48 min-w-0 flex-col overflow-y-auto overscroll-contain"
-            onKeyDown={(event) => {
-              const delta =
-                event.key === "ArrowDown"
-                  ? 1
-                  : event.key === "ArrowUp"
-                    ? -1
-                    : 0;
-              if (!delta && event.key !== "Home" && event.key !== "End") return;
-              const rows = Array.from(
-                event.currentTarget.querySelectorAll<HTMLButtonElement>(
-                  '[role="menuitemradio"]:not(:disabled)',
-                ),
-              );
-              const current = rows.indexOf(event.target as HTMLButtonElement);
-              if (current < 0) return;
-              event.preventDefault();
-              event.stopPropagation();
-              const next =
-                event.key === "Home"
-                  ? 0
-                  : event.key === "End"
-                    ? rows.length - 1
-                    : (current + delta + rows.length) % rows.length;
-              rows[next].focus();
-            }}
+            onKeyDown={(event) =>
+              moveChatListFocus(event, '[role="menuitemradio"]')
+            }
           >
             {options.map((option) => (
               <button
@@ -229,8 +194,8 @@ export function ChatComposerChoice({
                 aria-checked={value === option.value}
                 disabled={option.disabled}
                 className={cn(
-                  "flex min-h-9 min-w-0 items-center gap-2 px-2 py-1 text-uikit-12 disabled:opacity-50",
-                  buttonStyle,
+                  "flex min-h-8 min-w-0 items-center gap-2 px-2 py-1 text-uikit-12 aria-checked:font-medium disabled:opacity-50 pointer-coarse:min-h-9",
+                  chatItemStyle,
                 )}
                 onClick={() => {
                   close();

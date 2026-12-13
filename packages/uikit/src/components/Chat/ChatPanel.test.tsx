@@ -53,6 +53,7 @@ const click = async (element: HTMLElement) => act(async () => element.click());
 
 it("keeps the history list in the panel, preserves the host draft and scroll, and restores the history trigger", async () => {
   const onPick = vi.fn();
+  const onExpand = vi.fn();
   const onPrompt = vi.fn();
   function Conversation() {
     const [history, setHistory] = useState(false);
@@ -89,6 +90,11 @@ it("keeps the history list in the panel, preserves the host draft and scroll, an
               {
                 id: "open",
                 label: "Open sessions",
+                actions: (
+                  <button type="button" onClick={onExpand}>
+                    Expand sessions
+                  </button>
+                ),
                 items: [
                   { id: "current", title: "PR review" },
                   { id: "busy", title: "Busy session", disabled: true },
@@ -138,6 +144,15 @@ it("keeps the history list in the panel, preserves the host draft and scroll, an
       .querySelector("[data-chat-panel-composer] [tabindex='0']")
       ?.closest("[data-chat-panel-composer][inert]"),
   ).not.toBeNull();
+  const group = host.querySelector(
+    '[role="group"][aria-label="Open sessions"]',
+  )!;
+  const heading = group.querySelector("h3")!;
+  const expand = heading.parentElement!.querySelector("button")!;
+  expect(expand.textContent).toBe("Expand sessions");
+  await click(expand);
+  expect(onExpand).toHaveBeenCalledOnce();
+  expect(onPick).not.toHaveBeenCalled();
   expect(document.activeElement?.textContent).toContain("PR review");
   await key(document.activeElement as HTMLElement, "ArrowDown");
   expect(document.activeElement?.textContent).toBe("Earlier notes");
@@ -336,6 +351,7 @@ it("keeps a running tool attached to its original row through completion and nes
       kind: "agent",
       parentId: "parent",
       label: "Build",
+      detail: "Checking the build report.",
       status: "running",
     },
     {
@@ -343,6 +359,7 @@ it("keeps a running tool attached to its original row through completion and nes
       kind: "tool",
       parentId: "child",
       label: "Read results",
+      detail: "Fetching the published test results.",
       status: "running",
       progress: "2 of 3",
     },
@@ -362,13 +379,14 @@ it("keeps a running tool attached to its original row through completion and nes
     </ChatPanel>
   );
   await act(async () => root.render(view(items)));
-  await click(button('[aria-label="Read results, Running, 2 of 3"]'));
+  const tool = button('[aria-label="Read results, Running, 2 of 3"]');
+  await click(tool);
   const region = host.querySelector<HTMLElement>(
     '[aria-label="Selected activity"]',
   )!;
-  expect(region.contains(document.activeElement)).toBe(true);
-  expect(region.textContent).toContain("Agent: Build");
-  expect(region.textContent).toContain("Child of Review");
+  expect(document.activeElement).toBe(tool);
+  expect(region.textContent).toContain("Called by Build");
+  expect(region.querySelector('[aria-label="Agents"]')).toBeNull();
   await act(async () =>
     root.render(
       view(
@@ -382,13 +400,25 @@ it("keeps a running tool attached to its original row through completion and nes
   );
   expect(host.querySelector('[aria-label="Selected activity"]')).toBe(region);
   expect(region.textContent).toContain("31 checks passed.");
-  await click(region.querySelector('[aria-label="Build, Running"]')!);
-  expect(region.querySelector("h3")?.textContent).toBe("Build");
-  await key(region.querySelector("[data-chat-back]")!, "Escape");
+  await key(tool, "Escape");
   expect(host.querySelector("[data-chat-detail]")).toBeNull();
+  expect(document.activeElement).toBe(tool);
+
+  const turn = button('[data-slot="collapsible-trigger"]');
+  await click(turn);
+  const agent = button('[aria-label="Build, Running"]');
+  expect(agent.closest("li")?.getAttribute("aria-level")).toBe("2");
+  await click(agent);
+  const agentDetail = host.querySelector("[data-chat-detail]")!;
+  expect(agentDetail.querySelector("h3")?.textContent).toBe("Build");
+  expect(agent.closest("li")?.contains(agentDetail)).toBe(true);
+  expect(document.activeElement).toBe(agent);
+  await click(agent);
+  expect(host.querySelector("[data-chat-detail]")).toBeNull();
+  expect(host.textContent).toContain("Read changesFailed");
   expect(
-    host.querySelector('[aria-label="Read changes, Failed"]'),
-  ).not.toBeNull();
+    host.querySelector('button[aria-label="Read changes, Failed"]'),
+  ).toBeNull();
 });
 
 it("uses a checked inline radio menu, optional loading/error state and keyboard focus across disabled options", async () => {
@@ -435,6 +465,7 @@ it("uses a checked inline radio menu, optional loading/error state and keyboard 
   expect(trigger.getAttribute("aria-label")).toBe("Permissions, Read only");
   await key(trigger, "ArrowDown");
   expect(notify).toHaveBeenLastCalledWith(true);
+  expect(host.querySelector('[aria-label="Back from Permissions"]')).toBeNull();
   expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
   expect(host.textContent).toContain("Loading choices…");
   expect(host.textContent).toContain("Updates this chat");
@@ -457,5 +488,31 @@ it("uses a checked inline radio menu, optional loading/error state and keyboard 
   );
   await key(document.activeElement as HTMLElement, "Escape");
   expect(host.querySelector('[role="menu"]')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+it("keeps an empty choice on its trigger and closes it with the same button or Escape", async () => {
+  await act(() =>
+    root.render(
+      <ChatComposerChoice
+        label="Voice"
+        value=""
+        options={[]}
+        onValueChange={() => {}}
+        loading
+      />,
+    ),
+  );
+  const trigger = button('[aria-haspopup="menu"]');
+  trigger.focus();
+  await key(trigger, "ArrowDown");
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(host.querySelectorAll("button")).toHaveLength(1);
+  expect(document.activeElement).toBe(trigger);
+  await click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  await click(trigger);
+  await key(trigger, "Escape");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(trigger);
 });

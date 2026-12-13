@@ -1,48 +1,59 @@
-import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
-import { buttonStyle, statusText } from "./ActivityRow";
+import { useId, type ReactNode } from "react";
+import { ActivityRow, statusText } from "./ActivityRow";
 import type { ChatActivityItem } from "./types";
 
 export function AgentDetails({
   item,
   onClose,
   children,
+  inline = false,
 }: {
   item: ChatActivityItem;
   onClose?: () => void;
   children?: ReactNode;
+  /** The containing disclosure already identifies this item. */
+  inline?: boolean;
 }) {
+  const bodyId = useId();
   return (
     <section
       aria-label="Activity details"
-      className="min-w-0 [overflow-wrap:anywhere]"
+      className="min-w-0 text-uikit-12 [overflow-wrap:anywhere]"
+      onKeyDown={(event) => {
+        if (onClose && event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }
+      }}
     >
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="m-0 text-uikit-12 capitalize text-uikit-muted">
+      {onClose ? (
+        <ActivityRow
+          item={item}
+          expanded
+          controls={bodyId}
+          onSelect={() => onClose()}
+        />
+      ) : (
+        <h3
+          className={
+            inline ? "sr-only" : "m-0 text-uikit-13 font-medium text-uikit-ink"
+          }
+        >
+          {item.label}
+        </h3>
+      )}
+      <div id={bodyId} className="space-y-1">
+        {(!inline || (!item.detail && children == null)) && !onClose && (
+          <p className="m-0 text-uikit-11 capitalize text-uikit-muted">
             {item.kind} · {statusText[item.status]}
           </p>
-          <h3 className="mt-1 text-uikit-17 font-semibold leading-tight">
-            {item.label}
-          </h3>
-        </div>
-        {onClose && (
-          <button
-            type="button"
-            data-chat-back=""
-            aria-label="Back to activity"
-            className={`inline-flex min-h-9 shrink-0 items-center gap-1 px-1 text-uikit-12 ${buttonStyle}`}
-            onClick={onClose}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            Back
-          </button>
         )}
+        {item.detail && (
+          <p className="m-0 whitespace-pre-wrap">{item.detail}</p>
+        )}
+        {children}
       </div>
-      {item.detail && (
-        <p className="my-3 whitespace-pre-wrap text-uikit-13">{item.detail}</p>
-      )}
-      {children}
     </section>
   );
 }

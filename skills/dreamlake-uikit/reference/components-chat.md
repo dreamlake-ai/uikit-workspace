@@ -2,21 +2,21 @@
 
 ## Assembled chat
 
-Open **Read integration report** to inspect the failure in place. Choose **Back** to return to the same row. The history button switches views inside the panel and preserves the draft.
+Open **Read integration report** to see why the check failed. Select the same row to close it. Expand **Worked** to see both recorded calls.
 
-The header, transcript and inset composer follow the Built-in Agent window. The workspace prefix in the composer stays aligned while the transcript receives updates. Select the Release review attachment to see which records the draft includes. The sender, time and delivery state appear below the user bubble. Copy takes the message source. The conversation and receipts in these examples are local sample data. No model connection or setup is required.
+This example uses AgentChatTurn in the same order as the Built-in Agent. The request comes first, followed by recorded work, any files produced, and the answer. The two receipts identify tool calls. The host supplies the authorized unit test report separately. Copy sits beside the sender. Usage sits above the editor, and the workspace stays in its left gutter. The Resources label sits above the row of tools. Window and service actions are disabled in this local example. The examples use local data.
 
 ## Chat panel states
 
 ### Work in progress
 
-The reply below is a snapshot of a streamed answer. The browser test reader belongs to the web reviewer. Two tools have their own progress, while the failed download and its pending retry stay visible. Select an item to inspect its recorded owner.
+In a managed Session the source can also identify agents and their parents. Here the browser test reader belongs to the web reviewer. The reply is a snapshot of streamed text. Two tools have their own progress, while the failed download and its pending retry stay visible. Follow the indentation from the API or browser reviewer to its tool. Open the failed download to read the error.
 
 ## Rich reply and recovery
 
 The first answer contains a Markdown table, a Memo mention, an Artifact, two layout columns and a fenced log. Open **PR #42 test report** for the locally supplied receipt. Select **Source** to see the fields in the public result. Copy the message to get its original authorized Markdown, including its directive syntax. The recorded approval and the later answer show what happened after the first download failed. Playback stays disabled because this example has no audio service.
 
-## Chat panel states
+## Conversation history
 
 ### New conversation
 
@@ -60,6 +60,8 @@ The app can give inline tool details its existing search-result formats, permitt
 
 | Need | Reference |
 | --- | --- |
+| Show the acting namespace and the controls available in this conversation | <a id="agentchattoolbar" href="/components/chat/agent-chat-toolbar/">AgentChatToolbar</a> |
+| Present a Built-in Agent request, its work, files and reply | <a id="agentchatturn" href="/components/chat/agent-chat-turn/">AgentChatTurn</a> |
 | Assemble a window or embedded panel | <a id="chatpanel" href="/components/chat/chat-panel/">ChatPanel</a> |
 | Name a conversation or switch tabs | <a id="chatpanelheader" href="/components/chat/chat-panel-header/">ChatPanelHeader</a> |
 | Add an accessible panel action | <a id="chatpanelaction" href="/components/chat/chat-panel-action/">ChatPanelAction</a> |
@@ -88,4 +90,4 @@ The app can give inline tool details its existing search-result formats, permitt
 
 ## Existing parts
 
-Chat uses [Collapsible](/components/collapsible/) for disclosures, [Spinner](/components/spinner/) for running work and [Tree View](/components/tree-view/) guides for explicit parent links. Use [VirtualListFlow](/components/virtual-list-flow/) for a scrollable saved history, [TabRow](/components/tab-row/) for open conversations and [Code Block](/components/code-block/) for permitted output.
+Chat uses [Collapsible](/components/collapsible/) to open a turn and [Spinner](/components/spinner/) for running work. A narrow guide connects activity rows to their recorded parent. Use [VirtualListFlow](/components/virtual-list-flow/) for a scrollable saved history, [TabRow](/components/tab-row/) for open conversations and [Code Block](/components/code-block/) for permitted output.

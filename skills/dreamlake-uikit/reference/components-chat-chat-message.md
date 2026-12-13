@@ -6,7 +6,7 @@ Use ChatMessage to show one author’s message. Keep the original author when yo
 
 Supply the authorized message as `source` to render its Markdown and enable Copy. Copy writes the original source, including lists and DreamLake directive syntax. The button announces success or failure. Optional `onCopyText(text)` replaces the browser clipboard. When a host supplies its own permitted renderer as children, the copy action still uses the original source.
 
-Set `sender`, `timestamp`, `dateTime` and `status` from the actual record. The sender appears at the lower right of the message. Leave an unknown name or time absent. A long plain user request can expand from its folded bubble. The resource and detail controls in rich content remain reachable.
+Set `sender`, `timestamp`, `dateTime` and `status` from the actual record. The sender and Copy stay together at the lower right. Showing the timestamp leaves both controls in place. Leave an unknown name or time absent. A long plain user request can expand from its folded bubble. The resource and detail controls in rich content remain reachable.
 
 ## Show a rich user request
 
