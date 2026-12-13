@@ -78,24 +78,30 @@ export function ReasoningBlock({
         onOpenChange?.(next);
       }}
     >
-      {canToggle ? (
+      {canToggle && toggleLabels ? (
+        <div className="flex min-w-0 items-baseline gap-2">
+          {excerpt}
+          <CollapsibleTrigger
+            ref={button}
+            aria-label={expanded ? toggleLabels.hide : toggleLabels.show}
+            className={cn(
+              "min-h-6 shrink-0 px-1 py-0.5 text-[10px] leading-[18px] underline underline-offset-[3px]",
+              chatItemStyle,
+            )}
+          >
+            {expanded ? toggleLabels.hide : toggleLabels.show}
+          </CollapsibleTrigger>
+        </div>
+      ) : canToggle ? (
         <CollapsibleTrigger
           ref={button}
-          aria-label={
-            toggleLabels && (expanded ? toggleLabels.hide : toggleLabels.show)
-          }
           className={cn(
             "flex min-h-6 max-w-full items-center gap-2 px-1.5 py-0.5 leading-[18px]",
             chatItemStyle,
           )}
         >
           {excerpt}
-          {toggleLabels && (
-            <span className="shrink-0 text-[10px] underline underline-offset-[3px]">
-              {expanded ? toggleLabels.hide : toggleLabels.show}
-            </span>
-          )}
-          {!toggleLabels && <CollapsibleChevron size={12} />}
+          <CollapsibleChevron size={12} />
         </CollapsibleTrigger>
       ) : (
         excerpt
