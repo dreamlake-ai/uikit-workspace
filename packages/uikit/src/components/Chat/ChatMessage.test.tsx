@@ -286,7 +286,7 @@ it("keeps a host's portaled playback trigger in its action group before the send
     const [actions, setActions] = useState<HTMLElement | null>(null);
     useLayoutEffect(() => {
       setActions(
-        marker.current?.closest(
+        marker.current?.closest<HTMLElement>(
           '[role="group"][aria-label="Message actions"]',
         ) ?? null,
       );
