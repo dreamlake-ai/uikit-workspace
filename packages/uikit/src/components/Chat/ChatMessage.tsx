@@ -146,24 +146,51 @@ function UserBubble({
   block: boolean;
 }) {
   const content = useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = useState(false);
+  const [sizing, setSizing] = useState<{
+    source: string;
+    mode: "long" | "unrestricted";
+  }>();
+  const mode = sizing?.source === source ? sizing?.mode : undefined;
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   useLayoutEffect(() => {
     const node = content.current;
     if (!source || !node) return;
-    const measure = () => {
-      const hasControls = node.querySelector(
-        "a[href],button,input,select,textarea,[tabindex]",
+    const interactive = () =>
+      block &&
+      node.querySelector("a[href],button,input,select,textarea,[tabindex]");
+    const adjust = (height: number) => {
+      // Match scrollHeight's rounded threshold, but keep near-threshold text
+      // at its natural height while the first unmeasured frame is capped.
+      const next = interactive()
+        ? "unrestricted"
+        : Math.round(height) > 241
+          ? "long"
+          : height > 240
+            ? "unrestricted"
+            : undefined;
+      setSizing((previous) =>
+        next === undefined
+          ? undefined
+          : previous?.source === source && previous.mode === next
+            ? previous
+            : { source, mode: next },
       );
-      setOverflows(!hasControls && node.scrollHeight > 241);
     };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
+    if (typeof ResizeObserver === "undefined") {
+      const measure = () => adjust(node.scrollHeight);
+      measure();
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    // Keep a rich request's links and controls reachable on its first paint.
+    if (interactive()) setSizing({ source, mode: "unrestricted" });
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) adjust(entry.contentRect.height);
+    });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [source]);
+  }, [source, block]);
   return (
     <div
       data-chat-user-bubble=""
@@ -173,20 +200,31 @@ function UserBubble({
       )}
     >
       <div
-        ref={content}
         data-chat-user-text=""
         id={id}
         className={cn(
           "min-w-0 break-words",
           source &&
-            overflows &&
+            mode !== "unrestricted" &&
             !expanded &&
-            "max-h-60 overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]",
+            "max-h-60 overflow-hidden",
+          mode === "long" &&
+            !expanded &&
+            "[mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]",
         )}
       >
-        {children}
+        {source ? (
+          <div
+            ref={content}
+            className={block ? undefined : "whitespace-pre-wrap"}
+          >
+            {block ? children : source}
+          </div>
+        ) : (
+          children
+        )}
       </div>
-      {source && overflows && (
+      {mode === "long" && (
         <div className="mt-2 flex justify-center">
           <button
             type="button"

@@ -23,6 +23,99 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("restores short requests without forced layout and measures natural content through a collapsed request", async () => {
+  const sizes = new Map<Element, (height: number) => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private target?: Element;
+      constructor(
+        private readonly report: (
+          entries: { contentRect: { height: number } }[],
+        ) => void,
+      ) {}
+      observe = (node: Element) => {
+        this.target = node;
+        sizes.set(node, (height) => this.report([{ contentRect: { height } }]));
+      };
+      disconnect = () => {
+        if (this.target) sizes.delete(this.target);
+      };
+    },
+  );
+  const reads = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get");
+  const source = "Which checks passed?";
+  await act(() =>
+    root.render(
+      <>
+        {Array.from({ length: 120 }, (_, id) => (
+          <ChatMessage key={id} role="user" source={source} />
+        ))}
+        <ChatMessage
+          role="user"
+          format="markdown"
+          source="[Read the report](/report)"
+        />
+      </>,
+    ),
+  );
+  const message = host.querySelector("article")!;
+  const clip = message.querySelector("[data-chat-user-text]")!;
+  const natural = clip.firstElementChild!;
+  const toggle = () =>
+    message.querySelector<HTMLButtonElement>("[aria-controls]");
+  expect(sizes.size).toBe(121);
+  expect(sizes.has(natural)).toBe(true);
+  expect(clip.classList.contains("max-h-60")).toBe(true);
+  await act(() => {
+    for (const notify of sizes.values()) notify(19);
+  });
+  expect(toggle()).toBeNull();
+  expect(reads).not.toHaveBeenCalled();
+
+  // A width or font change can turn a short request into a long one, then back.
+  const resize = (height: number) => act(() => sizes.get(natural)!(height));
+  await resize(421);
+  expect(toggle()?.textContent).toBe("Show all");
+  expect(toggle()?.getAttribute("aria-controls")).toBe(clip.id);
+  await act(() => toggle()!.click());
+  expect(clip.classList.contains("max-h-60")).toBe(false);
+  expect(toggle()?.textContent).toBe("Show less");
+  await act(() => toggle()!.click());
+  await resize(241);
+  expect(toggle()).toBeNull();
+  expect(clip.classList.contains("max-h-60")).toBe(false);
+
+  const rich = host.querySelector("a[href]")!.closest("[data-chat-user-text]")!;
+  await act(() => sizes.get(rich.firstElementChild!)!(700));
+  expect(rich.classList.contains("max-h-60")).toBe(false);
+  expect(rich.parentElement!.querySelector("[aria-controls]")).toBeNull();
+  expect(reads).not.toHaveBeenCalled();
+});
+
+it("keeps the long-request toggle usable when ResizeObserver is unavailable", async () => {
+  vi.stubGlobal("ResizeObserver", undefined);
+  let height = 480;
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
+    () => height,
+  );
+  await act(() =>
+    root.render(<ChatMessage role="user" source="Read the report" />),
+  );
+  const clip = host.querySelector("[data-chat-user-text]")!;
+  const toggle = host.querySelector<HTMLButtonElement>("[aria-controls]")!;
+  expect(toggle.textContent).toBe("Show all");
+  await act(() => toggle.click());
+  expect(clip.classList.contains("max-h-60")).toBe(false);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  height = 22;
+  await act(() => {
+    window.dispatchEvent(new Event("resize"));
+  });
+  expect(host.querySelector("[aria-controls]")).toBeNull();
 });
 
 it("shows a user attachment before the bubble, attribution and time below, and copies exact source after confirmation", async () => {
