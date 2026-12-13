@@ -252,6 +252,27 @@ it("shows independent running calls and progress while the details are folded", 
   ).toBeNull();
 });
 
+it("keeps the collapsed excerpt readable before its separately named action", async () => {
+  await act(async () =>
+    root.render(
+      <ReasoningBlock
+        summary="Checked the unit test report"
+        toggleLabels={{ show: "Show summary", hide: "Hide summary" }}
+      >
+        18 tests passed.
+      </ReasoningBlock>,
+    ),
+  );
+  const excerpt = host.querySelector("[data-reasoning-preview]")!;
+  const trigger = host.querySelector<HTMLButtonElement>("button")!;
+  expect(excerpt.nextElementSibling).toBe(trigger);
+  expect(trigger.textContent).toBe("Show summary");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => trigger.click());
+  expect(trigger.textContent).toBe("Hide summary");
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+});
+
 it("keeps public summary status and notes visible and lets a parent control its disclosure", async () => {
   const change = vi.fn();
   const draw = (open: boolean, alwaysOpen = false) => (
