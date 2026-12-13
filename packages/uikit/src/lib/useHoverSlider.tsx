@@ -43,24 +43,34 @@ export function useHoverSlider<T extends HTMLElement = HTMLDivElement>() {
   useLayoutEffect(() => {
     const host = ref.current;
     if (!host || !target || !host.contains(target)) return;
-    const r = target.getBoundingClientRect();
-    const h = host.getBoundingClientRect();
-    const next = {
-      x: r.left - h.left + host.scrollLeft,
-      y: r.top - h.top + host.scrollTop,
-      w: r.width,
-      h: r.height,
-      radius: getComputedStyle(target).borderRadius,
+    const measure = () => {
+      if (!host.contains(target)) return;
+      const r = target.getBoundingClientRect();
+      const h = host.getBoundingClientRect();
+      const next = {
+        x: r.left - h.left + host.scrollLeft,
+        y: r.top - h.top + host.scrollTop,
+        w: r.width,
+        h: r.height,
+        radius: getComputedStyle(target).borderRadius,
+      };
+      setBox((prev) =>
+        prev.x === next.x &&
+        prev.y === next.y &&
+        prev.w === next.w &&
+        prev.h === next.h &&
+        prev.radius === next.radius
+          ? prev
+          : next,
+      );
     };
-    setBox((prev) =>
-      prev.x === next.x &&
-      prev.y === next.y &&
-      prev.w === next.w &&
-      prev.h === next.h &&
-      prev.radius === next.radius
-        ? prev
-        : next,
-    );
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    // Expanded content can change the tracked row while the pointer stays still.
+    const observer = new ResizeObserver(measure);
+    observer.observe(target, { box: "border-box" });
+    observer.observe(host, { box: "border-box" });
+    return () => observer.disconnect();
   }, [target]);
 
   // A row can leave while the pointer rests on it — a button that turns into
