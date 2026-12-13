@@ -2,11 +2,22 @@ import {
   AlertCircle,
   Check,
   ChevronRight,
-  Circle,
+  Clock3,
+  CircleX,
   CircleSlash,
 } from "lucide-react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../Spinner";
+import { chatItemStyle } from "./chatItemStyles";
+export { chatItemStyle as buttonStyle } from "./chatItemStyles";
 import type { ChatActivityItem } from "./types";
 
 export const statusText: Record<ChatActivityItem["status"], string> = {
@@ -18,74 +29,224 @@ export const statusText: Record<ChatActivityItem["status"], string> = {
   pending: "Pending",
   interrupted: "Interrupted",
 };
+
 export const staysVisible = (item: ChatActivityItem) =>
   item.status === "running" ||
   ["failed", "pending", "uncertain", "interrupted"].includes(item.status);
-export const buttonStyle =
-  "rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uikit-accent hover:bg-uikit-row-hover";
+
+interface ActivityRowProps {
+  item: ChatActivityItem;
+  onSelect?: (item: ChatActivityItem) => void;
+  selected?: boolean;
+  expanded?: boolean;
+  controls?: string;
+  buttonRef?: Ref<HTMLButtonElement>;
+  actionLabel?: string;
+}
 
 export function ActivityRow({
   item,
   onSelect,
   selected,
-}: {
-  item: ChatActivityItem;
-  onSelect?: (item: ChatActivityItem, trigger: HTMLButtonElement) => void;
-  selected?: boolean;
-}) {
+  expanded,
+  controls,
+  buttonRef,
+  actionLabel,
+}: ActivityRowProps) {
+  const { status } = item;
+  const progress = status === "running" ? item.progress : undefined;
   const StatusIcon =
-    item.status === "complete"
+    status === "complete"
       ? Check
-      : item.status === "cancelled"
+      : status === "cancelled"
         ? CircleSlash
-        : staysVisible(item)
-          ? AlertCircle
-          : Circle;
-  const contents = (
+        : status === "failed"
+          ? CircleX
+          : status === "pending"
+            ? Clock3
+            : AlertCircle;
+  const tone =
+    status === "failed"
+      ? "text-[var(--tone-red-text)]"
+      : status === "complete"
+        ? "text-[var(--tone-green-text)]"
+        : ["pending", "uncertain", "interrupted"].includes(status)
+          ? "text-[var(--tone-amber-text)]"
+          : "text-uikit-muted";
+  const content = (
     <>
-      {item.status === "running" ? (
-        <Spinner aria-hidden="true" />
+      {status === "running" ? (
+        <Spinner size={12} aria-hidden="true" />
       ) : (
         <StatusIcon
-          size={14}
+          size={12}
           aria-hidden="true"
-          className={cn(
-            "shrink-0",
-            item.status === "failed" && "text-uikit-danger",
-          )}
+          className={cn("shrink-0", tone)}
         />
       )}
-      <span className="min-w-0 break-words font-medium">{item.label}</span>
-      <span className="shrink-0 text-uikit-12 text-uikit-muted">
-        {item.status === "running" && item.progress
-          ? item.progress
-          : statusText[item.status]}
+      <span
+        className={cn(
+          "min-w-0 break-words",
+          (selected || expanded) && "font-medium text-uikit-ink",
+        )}
+      >
+        {item.label}
+      </span>
+      <span className={cn("min-w-0 break-words text-uikit-11", tone)}>
+        {progress ?? statusText[status]}
       </span>
       {onSelect && (
         <ChevronRight
-          className="ml-auto shrink-0 text-uikit-muted"
-          size={14}
           aria-hidden="true"
+          size={11}
+          className={cn("shrink-0 text-uikit-muted", expanded && "rotate-90")}
         />
       )}
     </>
   );
-  const className = cn(
-    "flex min-h-9 w-full min-w-0 items-center gap-2 px-2 py-1.5 text-uikit-13",
-    "text-uikit-ink",
-    selected && "bg-uikit-row-selected",
-  );
+  const row =
+    "flex min-h-6 w-fit max-w-full min-w-0 items-center gap-1 px-1 py-0.5 text-uikit-11 leading-relaxed text-uikit-muted pointer-coarse:min-h-11";
   return onSelect ? (
     <button
+      ref={buttonRef}
       type="button"
-      className={cn(className, buttonStyle)}
-      aria-label={`${item.label}, ${statusText[item.status]}${item.status === "running" && item.progress ? `, ${item.progress}` : ""}`}
+      className={cn(row, chatItemStyle)}
+      aria-label={
+        actionLabel ??
+        `${item.label}, ${statusText[status]}${progress ? `, ${progress}` : ""}`
+      }
       aria-current={selected || undefined}
-      onClick={(event) => onSelect(item, event.currentTarget)}
+      aria-expanded={expanded}
+      aria-controls={controls}
+      onClick={() => onSelect(item)}
     >
-      {contents}
+      {content}
     </button>
   ) : (
-    <span className={className}>{contents}</span>
+    <span className={row}>{content}</span>
+  );
+}
+
+function readingViewport(trigger: HTMLElement) {
+  const boundary =
+    trigger.closest<HTMLElement>(
+      "[data-chat-viewport], [data-chat-panel-body]",
+    ) ?? trigger.closest<HTMLElement>('[role="log"], [data-chat-panel]');
+  if (!boundary) return;
+  let node: HTMLElement | null = trigger;
+  let nearest: HTMLElement | undefined;
+  while (node && node !== document.body) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) {
+      nearest ??= node;
+      if (node.scrollHeight > node.clientHeight) return node;
+    }
+    if (node === boundary) break;
+    node = node.parentElement;
+  }
+  return nearest;
+}
+
+export function useDisclosureViewport(expanded: boolean) {
+  const button = useRef<HTMLButtonElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  const viewport = useRef<{ node: HTMLElement; top: number } | undefined>(
+    undefined,
+  );
+  const requested = useRef<"open" | "close" | null>(null);
+
+  function prepareChange(next: boolean) {
+    const trigger = button.current;
+    if (!trigger) return;
+    if (next) {
+      const node = readingViewport(trigger);
+      viewport.current = node && { node, top: node.scrollTop };
+    }
+    requested.current = next ? "open" : "close";
+    trigger.focus({ preventScroll: true });
+  }
+  useLayoutEffect(() => {
+    const saved = viewport.current;
+    const action = requested.current;
+    requested.current = null;
+    if (!saved?.node.isConnected) return;
+    if (action === "close" && !expanded) {
+      saved.node.scrollTop = saved.top;
+    } else if (
+      action === "open" &&
+      expanded &&
+      detail.current &&
+      button.current
+    ) {
+      const panel = saved.node.getBoundingClientRect();
+      const row = button.current.getBoundingClientRect();
+      const result = detail.current.getBoundingClientRect();
+      // Show a short result, or just the first lines of a long result. Keep
+      // the same disclosure control visible and never scroll the outer page.
+      const end =
+        result.height + row.height + 4 <= panel.height
+          ? result.bottom
+          : result.top + Math.min(result.height, 48);
+      const distance = Math.min(end - panel.bottom + 2, row.top - panel.top);
+      if (distance > 0) saved.node.scrollTop += distance;
+    }
+  }, [expanded]);
+  return { button, detail, prepareChange };
+}
+
+/** An inline disclosure owns its trigger and restores only its transcript scroller. */
+export function ActivityDisclosure({
+  item,
+  open,
+  onOpenChange,
+  children,
+  actionLabel,
+}: {
+  item: ChatActivityItem;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children: ReactNode | (() => ReactNode);
+  actionLabel?: string;
+}) {
+  const [local, setLocal] = useState(false);
+  const expanded = open ?? local;
+  const regionId = useId();
+  const { button, detail, prepareChange } = useDisclosureViewport(expanded);
+  function toggle(next: boolean) {
+    prepareChange(next);
+    if (open === undefined) setLocal(next);
+    onOpenChange?.(next);
+  }
+  return (
+    <div
+      className="min-w-0"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && expanded && !event.defaultPrevented) {
+          event.preventDefault();
+          event.stopPropagation();
+          toggle(false);
+        }
+      }}
+    >
+      <ActivityRow
+        item={item}
+        buttonRef={button}
+        onSelect={() => toggle(!expanded)}
+        expanded={expanded}
+        controls={regionId}
+        actionLabel={actionLabel}
+      />
+      <div ref={detail} id={regionId} hidden={!expanded}>
+        {expanded && (
+          <div
+            role="region"
+            aria-label="Selected activity"
+            data-chat-detail=""
+            className="ms-3 min-w-0 border-s border-uikit-tree-guide py-1 ps-3 pe-1 text-uikit-12 [overflow-wrap:anywhere]"
+          >
+            {typeof children === "function" ? children() : children}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

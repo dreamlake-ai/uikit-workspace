@@ -362,13 +362,14 @@ it("keeps a running tool attached to its original row through completion and nes
     </ChatPanel>
   );
   await act(async () => root.render(view(items)));
-  await click(button('[aria-label="Read results, Running, 2 of 3"]'));
+  const tool = button('[aria-label="Read results, Running, 2 of 3"]');
+  await click(tool);
   const region = host.querySelector<HTMLElement>(
     '[aria-label="Selected activity"]',
   )!;
-  expect(region.contains(document.activeElement)).toBe(true);
-  expect(region.textContent).toContain("Agent: Build");
-  expect(region.textContent).toContain("Child of Review");
+  expect(document.activeElement).toBe(tool);
+  expect(region.textContent).toContain("Called by Build");
+  expect(region.querySelector('[aria-label="Agents"]')).toBeNull();
   await act(async () =>
     root.render(
       view(
@@ -382,9 +383,20 @@ it("keeps a running tool attached to its original row through completion and nes
   );
   expect(host.querySelector('[aria-label="Selected activity"]')).toBe(region);
   expect(region.textContent).toContain("31 checks passed.");
-  await click(region.querySelector('[aria-label="Build, Running"]')!);
-  expect(region.querySelector("h3")?.textContent).toBe("Build");
-  await key(region.querySelector("[data-chat-back]")!, "Escape");
+  await key(tool, "Escape");
+  expect(host.querySelector("[data-chat-detail]")).toBeNull();
+  expect(document.activeElement).toBe(tool);
+
+  const turn = button('[data-slot="collapsible-trigger"]');
+  await click(turn);
+  const agent = button('[aria-label="Build, Running"]');
+  expect(agent.closest("li")?.getAttribute("aria-level")).toBe("2");
+  await click(agent);
+  const agentDetail = host.querySelector("[data-chat-detail]")!;
+  expect(agentDetail.querySelector("h3")?.textContent).toBe("Build");
+  expect(agent.closest("li")?.contains(agentDetail)).toBe(true);
+  expect(document.activeElement).toBe(agent);
+  await click(agent);
   expect(host.querySelector("[data-chat-detail]")).toBeNull();
   expect(
     host.querySelector('[aria-label="Read changes, Failed"]'),

@@ -1,11 +1,4 @@
-import {
-  Children,
-  Fragment,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Children, useMemo, useState, type ReactNode } from "react";
 import {
   Collapsible,
   CollapsibleChevron,
@@ -13,9 +6,10 @@ import {
   CollapsibleTrigger,
 } from "../Collapsible";
 import { Spinner } from "../Spinner";
-import { ActivityRow, buttonStyle, staysVisible } from "./ActivityRow";
+import { ActivityDisclosure, ActivityRow, staysVisible } from "./ActivityRow";
+import { chatItemStyle } from "./chatItemStyles";
 import { FoldedActivityRows } from "./FoldedActivityRows";
-import { AgentTree } from "./AgentTree";
+import { ActivityBranch, orderActivity } from "./AgentTree";
 import { AgentDetails } from "./AgentDetails";
 import type { ChatActivityItem } from "./types";
 
@@ -39,35 +33,15 @@ export function ActivityTimeline({
   renderSummary,
 }: ActivityTimelineProps) {
   const [open, setOpen] = useState(defaultOpen);
-  const [selection, setSelection] = useState<{
-    origin: string;
-    selected: string;
-  }>();
-  const panel = useRef<HTMLDivElement>(null);
-  const scroll = useRef<{ node: HTMLElement; top: number } | null>(null);
-  const origin = useRef<HTMLElement | null>(null);
-  const host = useRef<HTMLDivElement>(null);
-  const item = items.find((entry) => entry.id === selection?.selected);
-  const selectedOrigin = item && selection?.origin;
-  useLayoutEffect(() => {
-    const back =
-      panel.current?.querySelector<HTMLButtonElement>("[data-chat-back]");
-    if (!selectedOrigin || !back) return;
-    back.focus({ preventScroll: true });
-    const scroller = scroll.current?.node;
-    if (scroller) {
-      const distance =
-        back.getBoundingClientRect().bottom -
-        scroller.getBoundingClientRect().bottom;
-      if (distance > 0) scroller.scrollTop += distance;
-    }
-  }, [selectedOrigin]);
+  const [selectedId, setSelectedId] = useState<string>();
+  const ordered = useMemo(
+    () => (open ? orderActivity(items) : []),
+    [open, items],
+  );
   const running = items.filter((entry) => entry.status === "running").length;
-  // Keep the inspected call at its original row even if it completes while folded.
-  const visibleWhenFolded = (entry: ChatActivityItem) =>
-    staysVisible(entry) || entry.id === selectedOrigin;
-  const pinned = items.filter(visibleWhenFolded);
-
+  const attention = items.filter(
+    (entry) => staysVisible(entry) && entry.status !== "running",
+  ).length;
   const agentCount = items.filter((entry) => entry.kind === "agent").length;
   const toolCount = items.filter((entry) => entry.kind === "tool").length;
   const counts = [
@@ -76,173 +50,118 @@ export function ActivityTimeline({
   ]
     .filter(Boolean)
     .join(" · ");
-  const owner = item?.parentId
-    ? items.find(
-        (entry) =>
-          entry.kind === "agent" &&
-          entry.id === item.parentId &&
-          entry.id !== item.id,
-      )
-    : undefined;
   const expandable =
-    pinned.length < items.length ||
+    items.some((item) => item.parentId || !staysVisible(item)) ||
     Children.toArray(children).length > 0 ||
     (!!renderSummary && items.some((entry) => entry.kind === "summary"));
-  function select(entry: ChatActivityItem, trigger: HTMLButtonElement) {
-    if (onSelect) return onSelect(entry);
-    origin.current = trigger;
-    const boundary =
-      trigger.closest<HTMLElement>(
-        "[data-chat-viewport], [data-chat-panel-body]",
-      ) ?? trigger.closest<HTMLElement>('[role="log"], [data-chat-panel]');
-    let scroller = trigger.parentElement;
-    while (boundary && scroller && scroller !== document.body) {
-      if (
-        /(auto|scroll)/.test(getComputedStyle(scroller).overflowY) &&
-        scroller.scrollHeight > scroller.clientHeight
-      )
-        break;
-      if (scroller === boundary) {
-        scroller = null;
-        break;
-      }
-      scroller = scroller.parentElement;
-    }
-    scroll.current =
-      boundary && scroller && scroller !== document.body
-        ? { node: scroller, top: scroller.scrollTop }
-        : null;
-    setSelection({ origin: entry.id, selected: entry.id });
-  }
-  function close() {
-    setSelection(undefined);
-    requestAnimationFrame(() => {
-      const source = origin.current;
-      const rows = host.current?.querySelectorAll<HTMLButtonElement>("button");
-      const original = Array.from(rows ?? []).find(
-        (row) =>
-          row.getAttribute("aria-label") ===
-            source?.getAttribute("aria-label") && !row.closest("[inert]"),
-      );
-      const target =
-        source?.isConnected && !source.closest("[inert]")
-          ? source
-          : (original ?? host.current?.querySelector("button"));
-      target?.focus({ preventScroll: true });
-      if (scroll.current?.node.isConnected)
-        scroll.current.node.scrollTop = scroll.current.top;
-    });
-  }
-  function details() {
-    if (!item || !selection) return null;
-    return (
-      <div
-        ref={panel}
-        role="region"
-        aria-label="Selected activity"
-        data-chat-detail=""
-        className="my-1 ml-2 min-w-0 border-l-2 border-uikit-tree-guide py-2 pl-3 pr-1"
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !event.defaultPrevented) {
-            event.preventDefault();
-            event.stopPropagation();
-            close();
-          }
-        }}
-      >
-        <AgentDetails item={item} onClose={close}>
-          {owner && item.kind !== "agent" && (
-            <p className="text-uikit-12 text-uikit-muted">
-              Agent: {owner.label}
+
+  function row(entry: ChatActivityItem, expandedGroup: boolean) {
+    const custom =
+      expandedGroup && entry.kind === "summary"
+        ? renderSummary?.(entry)
+        : undefined;
+    const actionLabel = custom != null ? `Inspect ${entry.label}` : undefined;
+    const result = () => {
+      const rich = renderDetail?.(entry);
+      const owner =
+        !expandedGroup &&
+        entry.parentId &&
+        items.find(
+          (actor) =>
+            actor.id === entry.parentId &&
+            actor.kind === "agent" &&
+            actor.id !== entry.id,
+        );
+      return (
+        <>
+          {owner && (
+            <p className="m-0 mb-1 text-uikit-11 text-uikit-muted">
+              Called by {owner.label}
             </p>
           )}
-          {renderDetail?.(item)}
-        </AgentDetails>
-        {agentCount > 0 && (
-          <div className="mt-2 border-t border-uikit-faint pt-1">
-            <AgentTree
-              items={items}
-              selectedId={item.id}
-              onSelect={(agent) =>
-                setSelection({ origin: selection.origin, selected: agent.id })
-              }
-            />
-          </div>
-        )}
-      </div>
-    );
-  }
-  function row(entry: ChatActivityItem, expanded: boolean) {
-    const custom =
-      expanded && entry.kind === "summary" ? renderSummary?.(entry) : undefined;
+          <AgentDetails inline item={entry}>
+            {rich ?? custom}
+          </AgentDetails>
+        </>
+      );
+    };
     return (
-      <Fragment key={entry.id}>
-        {custom == null ? (
-          <ActivityRow item={entry} onSelect={select} />
+      <>
+        {onSelect ? (
+          <ActivityRow
+            item={entry}
+            actionLabel={actionLabel}
+            onSelect={onSelect}
+          />
         ) : (
-          <div className="min-w-0">
-            {custom}
-            <button
-              type="button"
-              aria-label={`Inspect ${entry.label}`}
-              className={`min-h-9 px-2 text-uikit-12 text-uikit-muted ${buttonStyle}`}
-              onClick={(event) => select(entry, event.currentTarget)}
-            >
-              Inspect details
-            </button>
-          </div>
+          <ActivityDisclosure
+            item={entry}
+            actionLabel={actionLabel}
+            open={entry.id === selectedId}
+            onOpenChange={(next) => setSelectedId(next ? entry.id : undefined)}
+          >
+            {result}
+          </ActivityDisclosure>
         )}
-        {selectedOrigin === entry.id && details()}
-      </Fragment>
+        {custom != null && (onSelect || entry.id !== selectedId) && (
+          <div className="ms-3 ps-3">{custom}</div>
+        )}
+      </>
     );
   }
   if (!items.length && !children) return null;
+  const header = (
+    <>
+      {running > 0 && <Spinner size={12} aria-hidden="true" />}
+      <span className="min-w-0 break-words">
+        {label ?? (counts || "Activity")}
+      </span>
+    </>
+  );
+  const headingStyle =
+    "flex min-h-6 w-fit max-w-full min-w-0 items-center gap-1 px-1 py-1 text-uikit-12 font-medium text-uikit-muted";
   return (
-    <div
-      ref={host}
-      data-chat-activity=""
-      className="min-w-0 border-y border-uikit-faint py-1 text-uikit-ink"
-    >
+    <div data-chat-activity="" className="min-w-0 text-uikit-ink">
       <Collapsible open={open} onOpenChange={setOpen}>
         {expandable ? (
           <CollapsibleTrigger
-            className={`flex min-h-10 w-full items-center gap-2 px-2 py-1 text-uikit-13 font-medium ${buttonStyle}`}
+            className={`${headingStyle} ${chatItemStyle} pointer-coarse:min-h-11`}
           >
-            {running > 0 && <Spinner aria-hidden="true" />}
-            <span>{label ?? (counts || "Activity")}</span>
-            <CollapsibleChevron size={14} />
+            {header}
+            <CollapsibleChevron size={12} />
           </CollapsibleTrigger>
         ) : (
-          <div className="flex min-h-10 items-center gap-2 px-2 text-uikit-13 font-medium">
-            {running > 0 && <Spinner aria-hidden="true" />}
-            {label ?? (counts || "Activity")}
-          </div>
+          <div className={headingStyle}>{header}</div>
         )}
         <span role="status" className="sr-only">
-          {running} running.{" "}
-          {
-            items.filter(
-              (entry) => staysVisible(entry) && entry.status !== "running",
-            ).length
-          }{" "}
-          need attention.
+          {running} running. {attention} need attention.
         </span>
         {!open && (
-          <FoldedActivityRows
-            items={items}
-            selectedOrigin={selectedOrigin || undefined}
-          >
-            {(entry) => row(entry, false)}
-          </FoldedActivityRows>
+          <div className="ms-2">
+            <FoldedActivityRows items={items} selectedOrigin={selectedId}>
+              {(entry) => row(entry, false)}
+            </FoldedActivityRows>
+          </div>
         )}
         <CollapsibleContent>
           {open && (
             <div
               role="group"
               aria-label="Work details"
-              className="ml-2 border-l border-uikit-tree-guide py-1 pl-2"
+              className="ms-1 border-s border-uikit-tree-guide ps-3"
             >
-              {items.map((entry) => row(entry, true))}
+              <ul aria-label="Turn activity" className="m-0 list-none p-0">
+                {ordered.map(({ item, depth, last, parentLabel }) => (
+                  <ActivityBranch
+                    key={item.id}
+                    depth={depth}
+                    last={last}
+                    parentLabel={parentLabel}
+                  >
+                    {row(item, true)}
+                  </ActivityBranch>
+                ))}
+              </ul>
               {children}
             </div>
           )}
