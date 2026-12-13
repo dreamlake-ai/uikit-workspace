@@ -248,6 +248,7 @@ export interface ChatPanelActionProps extends Omit<
 export function ChatPanelAction({
   label,
   icon,
+  className,
   ...props
 }: ChatPanelActionProps) {
   return (
@@ -260,6 +261,10 @@ export function ChatPanelAction({
       title={label}
       data-variant={props.variant ?? "action"}
       data-size={props.size ?? "sm"}
+      className={cn(
+        "aria-expanded:opacity-100 pointer-coarse:min-h-9 pointer-coarse:min-w-9",
+        className,
+      )}
       {...props}
     >
       <span aria-hidden="true" className="inline-flex">

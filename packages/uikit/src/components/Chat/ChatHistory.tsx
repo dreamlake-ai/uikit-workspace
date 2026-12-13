@@ -3,7 +3,8 @@ import { type ComponentProps, type ReactNode } from "react";
 import { Button } from "../Button";
 import { Spinner } from "../Spinner";
 import { cn } from "../../lib/utils";
-import { buttonStyle } from "./ActivityRow";
+import { moveChatListFocus } from "./moveChatListFocus";
+import { chatItemStyle } from "./chatItemStyles";
 
 export interface ChatHistoryItem {
   id: string;
@@ -68,26 +69,7 @@ export function ChatHistory({
           onBack();
           return;
         }
-        const step = ["ArrowDown", "ArrowUp", "Home", "End"].indexOf(event.key);
-        if (step < 0) return;
-        const rows = Array.from(
-          event.currentTarget.querySelectorAll<HTMLButtonElement>(
-            "[data-chat-history-row]:not(:disabled)",
-          ),
-        );
-        const index = rows.indexOf(event.target as HTMLButtonElement);
-        if (index < 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const next =
-          step === 0
-            ? (index + 1) % rows.length
-            : step === 1
-              ? (index + rows.length - 1) % rows.length
-              : step === 2
-                ? 0
-                : rows.length - 1;
-        rows[next].focus();
+        moveChatListFocus(event, "[data-chat-history-row]");
       }}
     >
       {(onBack || actions) && (
@@ -121,8 +103,8 @@ export function ChatHistory({
               disabled={item.disabled || !onSelect}
               onClick={() => onSelect?.(item.id)}
               className={cn(
-                "flex min-h-9 w-full items-center gap-2 px-1.5 py-1.5 text-uikit-12 disabled:opacity-55 aria-[current=true]:bg-uikit-row-selected",
-                buttonStyle,
+                chatItemStyle,
+                "flex min-h-8 w-full items-center gap-2 rounded-[5px] px-1.5 py-[7px] text-uikit-12 disabled:opacity-55 aria-[current=true]:bg-[color-mix(in_srgb,var(--ink)_9%,transparent)] pointer-coarse:min-h-9",
               )}
             >
               <span className="min-w-0 flex-1">
@@ -232,8 +214,8 @@ export function ChatEmpty({
           disabled={!onPrompt}
           onClick={() => onPrompt?.(prompt.id)}
           className={cn(
-            "flex min-h-9 w-full items-start gap-2 px-3.5 py-1.5 text-uikit-13 text-uikit-muted enabled:hover:text-uikit-ink",
-            buttonStyle,
+            "flex min-h-8 w-full items-center gap-2 px-3.5 py-1 text-uikit-13 text-uikit-muted enabled:hover:text-uikit-ink pointer-coarse:min-h-9",
+            chatItemStyle,
           )}
         >
           {prompt.icon != null && (

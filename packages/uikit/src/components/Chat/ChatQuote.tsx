@@ -1,5 +1,6 @@
 import { FileText, X } from "lucide-react";
 import type { ComponentProps, MouseEvent } from "react";
+import { chatItemStyle } from "./chatItemStyles";
 import { cn } from "../../lib/utils";
 
 export interface ChatQuoteProps extends Omit<ComponentProps<"span">, "title"> {
@@ -51,7 +52,6 @@ export function ChatQuote({
     </>
   );
   const row = "inline-flex min-w-0 items-center gap-1.5 px-2 py-1";
-  const focus = "focus-visible:outline-2 focus-visible:outline-uikit-accent";
   return (
     <span
       data-chat-quote=""
@@ -67,11 +67,7 @@ export function ChatQuote({
           type="button"
           title="Back to these lines"
           aria-label={`Back to these lines in ${title}${range ? ", " + range : ""}`}
-          className={cn(
-            row,
-            focus,
-            "rounded-md hover:bg-uikit-ink-5 pointer-coarse:min-h-9",
-          )}
+          className={cn(row, chatItemStyle, "pointer-coarse:min-h-9")}
           onMouseDown={preserveDraftFocus}
           onClick={onOpen}
         >
@@ -89,7 +85,7 @@ export function ChatQuote({
           onClick={onRemove}
           className={cn(
             "inline-grid size-6 shrink-0 place-items-center rounded-md text-uikit-muted hover:text-uikit-ink pointer-coarse:size-9",
-            focus,
+            chatItemStyle,
           )}
         >
           <X size={11} aria-hidden="true" />

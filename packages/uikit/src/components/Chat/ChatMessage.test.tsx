@@ -2,7 +2,12 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ChatDecision, ChatMessage, ChatResource } from "./index";
+import {
+  ChatAttentionSummary,
+  ChatDecision,
+  ChatMessage,
+  ChatResource,
+} from "./index";
 import { chatResourceHref } from "./chatResourceHref";
 
 let host: HTMLDivElement;
@@ -48,9 +53,12 @@ it("shows a user attachment before the bubble, attribution and time below, and c
   expect(files.nextElementSibling).toBe(bubble);
   expect(bubble.textContent).toBe("Visible summary");
   const footer = bubble.nextElementSibling!;
-  expect(
-    footer.querySelector("[data-chat-message-signature]")?.textContent,
-  ).toBe("10:30 AMRiver");
+  const sender = footer.querySelector("[data-chat-message-signature]")!;
+  expect(sender.textContent).toBe("River");
+  expect(sender.nextElementSibling).toBe(
+    footer.querySelector("[data-chat-copy]"),
+  );
+  expect(sender.parentElement?.querySelector("time")).toBeNull();
   expect(footer.querySelector("time")?.dateTime).toBe("2026-01-01T10:30:00Z");
   await act(async () =>
     host
@@ -177,4 +185,96 @@ it("renders Markdown and DreamLake directives through the same public message, w
   await act(async () => root.render(show(false)));
   expect(host.textContent).toContain("Authorized report");
   expect(render).toHaveBeenCalled();
+});
+
+it("opens the opted-in resource below its row and restores its closed state without loading the preview", async () => {
+  const preview = vi.fn(() => <p>18 passed</p>);
+  function Preview() {
+    return preview();
+  }
+  await act(() =>
+    root.render(
+      <ChatResource title="Report" collapsible>
+        <Preview />
+      </ChatResource>,
+    ),
+  );
+  const row = host.querySelector("button")!;
+  const detail = document.getElementById(row.getAttribute("aria-controls")!)!;
+  expect(row.getAttribute("aria-expanded")).toBe("false");
+  expect(detail.hidden).toBe(true);
+  expect(preview).not.toHaveBeenCalled();
+  row.focus();
+  await act(() => row.click());
+  expect(row.getAttribute("aria-expanded")).toBe("true");
+  expect(detail.hidden).toBe(false);
+  expect(detail.textContent).toBe("18 passed");
+  await act(() => row.click());
+  expect(document.activeElement).toBe(row);
+  expect(detail.textContent).toBe("");
+  expect(detail.hidden).toBe(true);
+
+  const hostOpen = vi.fn();
+  await act(() =>
+    root.render(
+      <ChatResource title="Report" onOpen={hostOpen} collapsible>
+        Attached result
+      </ChatResource>,
+    ),
+  );
+  expect(host.querySelector("[aria-expanded]")).toBeNull();
+  expect(host.textContent).toContain("Attached result");
+  await act(() => host.querySelector("button")!.click());
+  expect(hostOpen).toHaveBeenCalledOnce();
+  await act(() =>
+    root.render(
+      <ChatResource title="Report" href="/reports/42" collapsible>
+        Attached result
+      </ChatResource>,
+    ),
+  );
+  expect(host.querySelector("a")?.getAttribute("href")).toBe("/reports/42");
+  expect(host.querySelector("button")).toBeNull();
+  expect(host.textContent).toContain("Attached result");
+});
+
+it("gives an attention item one named destination with its description", async () => {
+  await act(() =>
+    root.render(
+      <ChatAttentionSummary
+        groups={[
+          {
+            id: "tests",
+            label: "Tests",
+            items: [
+              {
+                id: "failed",
+                title: "Integration report",
+                detail: "Access needed",
+                at: "Today",
+                action: "reply",
+                href: "/report",
+              },
+              {
+                id: "pending",
+                title: "Queued tests",
+                href: "javascript:blocked",
+              },
+            ],
+          },
+        ]}
+      />,
+    ),
+  );
+  const links = host.querySelectorAll("a");
+  expect(links).toHaveLength(1);
+  expect(links[0].getAttribute("aria-label")).toBe(
+    "Reply to Integration report",
+  );
+  expect(links[0].getAttribute("href")).toBe("/report");
+  expect(
+    document.getElementById(links[0].getAttribute("aria-describedby")!)
+      ?.textContent,
+  ).toBe("Access needed · Today");
+  expect(host.textContent).toContain("Queued tests");
 });

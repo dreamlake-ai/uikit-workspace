@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "../../lib/utils";
+import { chatItemStyle } from "./chatItemStyles";
 import { ChatContent, type ChatContentProps } from "./ChatContent";
 
 export interface ChatMessageProps extends Omit<
@@ -46,8 +47,10 @@ export interface ChatMessageProps extends Omit<
   readOnly?: boolean;
 }
 
-const actionStyle =
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:bg-uikit-ink-5 hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent pointer-coarse:size-9";
+const actionStyle = cn(
+  chatItemStyle,
+  "inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink aria-pressed:text-uikit-ink pointer-coarse:size-9 [&_svg]:size-3 [&_svg]:stroke-[1.75]",
+);
 function MessageAction({
   label,
   children,
@@ -229,10 +232,10 @@ export function ChatMessage({
     : source != null || sender != null;
   const user = role === "user";
   const signature = sender ?? (styled ? label : undefined);
-  const showControls =
-    !!source ||
+  const otherActions =
     actions != null ||
     (!readOnly && (onReply || onSpeak || onFork || onRewind));
+  const showControls = !!source || otherActions;
   const body =
     children ??
     (source && format === "text" ? (
@@ -288,20 +291,24 @@ export function ChatMessage({
       {(showControls || signature || timestamp || status) && (
         <div
           data-chat-message-footer=""
-          className={cn(
-            "mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5",
-            user && "justify-end",
-          )}
+          role={showControls ? "group" : undefined}
+          aria-label={showControls ? "Message actions" : undefined}
+          className="mt-1 flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0.5"
         >
-          {showControls && (
-            <div
-              role="group"
-              aria-label="Message actions"
-              className="flex min-w-0 flex-wrap items-center gap-0.5"
-            >
-              {!!source && (
-                <MessageCopy source={source} onCopyText={onCopyText} />
+          {timestamp && (
+            <time
+              dateTime={dateTime}
+              className={cn(
+                "min-w-0 text-end font-uikit-mono text-uikit-11 text-uikit-muted",
+                showControls &&
+                  "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-100 pointer-fine:group-focus-within/chat-message:opacity-100",
               )}
+            >
+              {timestamp}
+            </time>
+          )}
+          {otherActions && (
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-0.5">
               {!readOnly && onReply && (
                 <MessageAction label="Reply to this message" onClick={onReply}>
                   <Reply size={13} aria-hidden="true" />
@@ -333,34 +340,28 @@ export function ChatMessage({
               {actions}
             </div>
           )}
-          {(timestamp || status || signature) && (
-            <div
-              data-chat-message-signature=""
-              className={cn(
-                "flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 text-end font-uikit-mono text-uikit-11 text-uikit-muted",
-                !user && "ml-auto",
-              )}
-            >
-              {timestamp && (
-                <time
-                  dateTime={dateTime}
-                  className="motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-100 pointer-fine:group-focus-within/chat-message:opacity-100"
-                >
-                  {timestamp}
-                </time>
-              )}
-              {status && <span>{status}</span>}
+          {status && (
+            <span className="min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted">
+              {status}
+            </span>
+          )}
+          {(signature || source) && (
+            <div className="inline-flex min-w-0 max-w-full items-center justify-end gap-0.5">
               {signature && (
                 <span
+                  data-chat-message-signature=""
                   className={cn(
-                    "break-words font-medium",
+                    "min-w-0 break-words text-end font-uikit-mono font-medium text-uikit-muted",
                     readOnly
-                      ? "font-uikit-mono text-uikit-11"
+                      ? "text-uikit-11"
                       : "text-[10px] uppercase tracking-[0.06em]",
                   )}
                 >
                   {signature}
                 </span>
+              )}
+              {!!source && (
+                <MessageCopy source={source} onCopyText={onCopyText} />
               )}
             </div>
           )}

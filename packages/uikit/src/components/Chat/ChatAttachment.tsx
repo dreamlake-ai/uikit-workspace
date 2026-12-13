@@ -8,7 +8,7 @@ import {
 } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../Button";
-import { buttonStyle } from "./ActivityRow";
+import { chatItemStyle } from "./chatItemStyles";
 
 export interface ChatAttachmentProps {
   label: string;
@@ -71,7 +71,7 @@ export function ChatAttachment({
     </>
   );
   const chip =
-    "inline-flex min-h-7 min-w-0 items-center gap-1 px-1.5 text-uikit-12";
+    "inline-flex min-h-7 min-w-0 items-center gap-1 px-1.5 text-uikit-12 pointer-coarse:min-h-9";
   return (
     <div
       data-chat-attachment=""
@@ -86,7 +86,7 @@ export function ChatAttachment({
             aria-label={"Preview " + label}
             aria-expanded={open}
             aria-controls={open ? previewId : undefined}
-            className={cn(chip, buttonStyle)}
+            className={cn(chip, chatItemStyle, "aria-expanded:font-medium")}
             onClick={() => toggle(!open)}
           >
             {content}
@@ -100,8 +100,8 @@ export function ChatAttachment({
             aria-label={removeLabel ?? "Remove " + label}
             disabled={disabled}
             className={cn(
-              "inline-flex size-7 shrink-0 items-center justify-center text-uikit-muted",
-              buttonStyle,
+              "inline-flex size-7 shrink-0 items-center justify-center text-uikit-muted pointer-coarse:size-9",
+              chatItemStyle,
             )}
             onClick={onRemove}
           >

@@ -107,8 +107,7 @@ export function ChatPlayback({
       title={triggerLabel}
       data-chat-playback-trigger=""
       data-playing={status === "playing" || undefined}
-      value={status === "playing"}
-      className="size-5 rounded-[5px] p-0 text-uikit-muted hover:text-uikit-ink aria-pressed:text-uikit-accent [&_svg]:size-[14px]"
+      className="size-6 p-0 text-uikit-muted hover:text-uikit-ink aria-expanded:opacity-100 data-[playing]:text-uikit-accent pointer-coarse:size-9 [&_svg]:size-[14px]"
       aria-pressed={status === "playing"}
       aria-expanded={open}
       aria-controls={open ? id : undefined}

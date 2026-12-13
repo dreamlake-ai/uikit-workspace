@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
+import { cn } from "../../lib/utils";
+import { chatItemStyle } from "./chatItemStyles";
+
 export type ChatCommandOption = {
   key: string;
   label: string;
@@ -116,7 +119,10 @@ export function ChatCommandList({
           onAuxClick={(event) => {
             if (event.button === 1) onPick(index, true);
           }}
-          className="agent-row group relative grid min-h-8 cursor-pointer grid-cols-[16px_minmax(0,max-content)_minmax(0,1fr)] items-center gap-2 rounded-lg px-2 hover:bg-uikit-faint aria-selected:bg-uikit-rule/50"
+          className={cn(
+            chatItemStyle,
+            "agent-row group relative grid min-h-8 cursor-pointer grid-cols-[16px_minmax(0,max-content)_minmax(0,1fr)] items-center gap-2.5 rounded-none px-2 aria-selected:bg-uikit-ink-8 pointer-coarse:min-h-9",
+          )}
         >
           <span
             className="agent-row-icon inline-flex justify-center text-uikit-muted"
@@ -137,8 +143,12 @@ export function ChatCommandList({
             </span>
           )}
           <kbd
-            className="agent-row-hint pointer-coarse:hidden invisible absolute end-2 bg-uikit-surface px-1 font-mono text-uikit-11 text-uikit-muted group-aria-selected:visible"
+            className="agent-row-hint pointer-events-none invisible absolute end-2 top-1/2 -translate-y-1/2 whitespace-nowrap ps-4 font-mono text-uikit-11 text-uikit-muted group-aria-selected:visible pointer-coarse:hidden"
             aria-hidden="true"
+            style={{
+              background:
+                "linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 8%, var(--cmdk-surface, var(--bg))) 12px)",
+            }}
           >
             ↵ {row.hint ?? hint}
             {row.altHint && (

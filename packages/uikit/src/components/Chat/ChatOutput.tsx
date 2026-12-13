@@ -6,6 +6,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { chatItemStyle } from "./chatItemStyles";
 import { cn } from "../../lib/utils";
 import { Tabs, TabsList, TabsTrigger } from "../Tabs";
 
@@ -91,6 +92,7 @@ export function ChatOutput({
         <Tabs value={current} onValueChange={select}>
           <TabsList
             aria-label={title + " format"}
+            className="gap-1 border-b-0"
             onKeyDown={(event) => {
               if (
                 !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
@@ -118,6 +120,10 @@ export function ChatOutput({
               <TabsTrigger
                 key={view}
                 value={view}
+                className={cn(
+                  chatItemStyle,
+                  "rounded-sm px-1.5 py-1 pointer-coarse:min-h-9",
+                )}
                 id={id + "-" + view}
                 aria-controls={id + "-" + view + "-panel"}
                 tabIndex={view === current ? 0 : -1}
