@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -65,7 +65,6 @@ export function ChatComposerChoice({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const back = useRef<HTMLButtonElement>(null);
   const focusWhenOpen = useRef<"first" | "last" | null>(null);
   const selected = options.find((option) => option.value === value);
   const interactive = !disabled && !!onValueChange;
@@ -99,7 +98,7 @@ export function ChatComposerChoice({
     const target =
       current ??
       rows?.[focusWhenOpen.current === "first" ? 0 : rows.length - 1] ??
-      back.current;
+      trigger.current;
     target?.focus({ preventScroll: true });
     focusWhenOpen.current = null;
   }, [visible]);
@@ -164,20 +163,7 @@ export function ChatComposerChoice({
       </Button>
       {visible && (
         <section aria-label={label} className="my-1 min-w-0 ps-1">
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <h3 className="m-0 px-2 text-uikit-12 font-medium">{label}</h3>
-            <Button
-              type="button"
-              ref={back}
-              variant="action"
-              size="sm"
-              aria-label={"Back from " + label}
-              onClick={close}
-              leftIcon={<ArrowLeft size={12} aria-hidden="true" />}
-            >
-              Back
-            </Button>
-          </div>
+          <h3 className="m-0 px-2 text-uikit-12 font-medium">{label}</h3>
           {description != null && (
             <div className="px-2 py-1 text-uikit-12 text-uikit-muted">
               {description}

@@ -447,6 +447,7 @@ it("uses a checked inline radio menu, optional loading/error state and keyboard 
   expect(trigger.getAttribute("aria-label")).toBe("Permissions, Read only");
   await key(trigger, "ArrowDown");
   expect(notify).toHaveBeenLastCalledWith(true);
+  expect(host.querySelector('[aria-label="Back from Permissions"]')).toBeNull();
   expect(document.activeElement?.getAttribute("aria-checked")).toBe("true");
   expect(host.textContent).toContain("Loading choices…");
   expect(host.textContent).toContain("Updates this chat");
@@ -469,5 +470,31 @@ it("uses a checked inline radio menu, optional loading/error state and keyboard 
   );
   await key(document.activeElement as HTMLElement, "Escape");
   expect(host.querySelector('[role="menu"]')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+it("keeps an empty choice on its trigger and closes it with the same button or Escape", async () => {
+  await act(() =>
+    root.render(
+      <ChatComposerChoice
+        label="Voice"
+        value=""
+        options={[]}
+        onValueChange={() => {}}
+        loading
+      />,
+    ),
+  );
+  const trigger = button('[aria-haspopup="menu"]');
+  trigger.focus();
+  await key(trigger, "ArrowDown");
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(host.querySelectorAll("button")).toHaveLength(1);
+  expect(document.activeElement).toBe(trigger);
+  await click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  await click(trigger);
+  await key(trigger, "Escape");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(trigger);
 });
