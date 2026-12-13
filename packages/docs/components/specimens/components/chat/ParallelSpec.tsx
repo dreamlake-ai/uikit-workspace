@@ -1,7 +1,5 @@
 import {
   ActivityTimeline,
-  AgentTree,
-  ChatAttentionSummary,
   ChatComposer,
   ChatDecision,
   ChatMessage,
@@ -75,22 +73,7 @@ export function ParallelSpec() {
         />
       }
     >
-      <ChatAttentionSummary
-        groups={[
-          {
-            id: "retries",
-            label: "Review requested",
-            items: [
-              {
-                id: "log",
-                title: "Browser log retry",
-                detail: "One timed-out download needs a decision.",
-              },
-            ],
-          },
-        ]}
-      />
-      <ChatTranscript label="Release checks" className="space-y-3">
+      <ChatTranscript label="Release checks" className="space-y-2 px-[25px] py-3">
         <ChatMessage
           role="user"
           sender="You"
@@ -103,8 +86,7 @@ export function ParallelSpec() {
           status="Streaming"
           source="The unit tests passed. I’m still checking the API changes and browser traces."
         />
-        <ActivityTimeline items={work} />
-        <AgentTree items={work} />
+        <ActivityTimeline items={work} defaultOpen />
         <ChatDecision
           title="Retry the browser log download?"
           description="The first attempt timed out."

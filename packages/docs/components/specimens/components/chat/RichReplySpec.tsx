@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ChatContent,
   ChatDecision,
@@ -43,7 +42,6 @@ const source = [
 ].join("\n");
 
 export function RichReplySpec() {
-  const [report, setReport] = useState(false);
   return (
     <ChatPanel
       aria-label="Release report"
@@ -72,17 +70,15 @@ export function RichReplySpec() {
                   <ChatResource
                     title="PR #42 test report"
                     description="18 unit tests passed"
-                    onOpen={() => setReport(!report)}
+                    collapsible
                   >
-                    {report && (
-                      <ChatOutput
-                        title="Unit test receipt"
-                        source={'{"build":301,"passed":18,"failed":0}'}
-                      >
-                        Build 301 completed at 10:42 AM. The browser log was
-                        unavailable.
-                      </ChatOutput>
-                    )}
+                    <ChatOutput
+                      title="Unit test receipt"
+                      source={'{"build":301,"passed":18,"failed":0}'}
+                    >
+                      Build 301 completed at 10:42 AM. The browser log was
+                      unavailable.
+                    </ChatOutput>
                   </ChatResource>
                 );
               }
