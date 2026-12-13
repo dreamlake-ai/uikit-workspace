@@ -17,6 +17,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { cn } from "../../lib/utils";
 import { chatItemStyle } from "./chatItemStyles";
 import { ChatContent, type ChatContentProps } from "./ChatContent";
@@ -150,6 +151,7 @@ function UserBubble({
     source: string;
     mode: "long" | "unrestricted";
   }>();
+  const reported = useRef(sizing);
   const mode = sizing?.source === source ? sizing?.mode : undefined;
   const [expanded, setExpanded] = useState(false);
   const id = useId();
@@ -159,23 +161,28 @@ function UserBubble({
     const interactive = () =>
       block &&
       node.querySelector("a[href],button,input,select,textarea,[tabindex]");
-    const adjust = (height: number) => {
-      // Match scrollHeight's rounded threshold, but keep near-threshold text
-      // at its natural height while the first unmeasured frame is capped.
-      const next = interactive()
-        ? "unrestricted"
-        : Math.round(height) > 241
-          ? "long"
-          : height > 240
-            ? "unrestricted"
-            : undefined;
-      setSizing((previous) =>
-        next === undefined
-          ? undefined
-          : previous?.source === source && previous.mode === next
-            ? previous
-            : { source, mode: next },
-      );
+    const update = (
+      next: "long" | "unrestricted" | undefined,
+      beforePaint = false,
+    ) => {
+      const previous = reported.current;
+      if (previous?.mode === next && (!previous || previous.source === source))
+        return;
+      const value = next ? { source, mode: next } : undefined;
+      reported.current = value;
+      // The disclosure takes up space. Commit its arrival or departure within
+      // this resize delivery so the footer already has its final position at paint.
+      if (beforePaint && (next === "long" || previous?.mode === "long")) {
+        flushSync(() => setSizing(value));
+      } else {
+        setSizing(value);
+      }
+    };
+    const adjust = (height: number, beforePaint = false) => {
+      // Keep a request at its natural height in scrollHeight's rounding interval.
+      if (interactive()) update("unrestricted", beforePaint);
+      else if (Math.round(height) > 241) update("long", beforePaint);
+      else update(height > 240 ? "unrestricted" : undefined, beforePaint);
     };
     if (typeof ResizeObserver === "undefined") {
       const measure = () => adjust(node.scrollHeight);
@@ -184,9 +191,9 @@ function UserBubble({
       return () => window.removeEventListener("resize", measure);
     }
     // Keep a rich request's links and controls reachable on its first paint.
-    if (interactive()) setSizing({ source, mode: "unrestricted" });
+    if (interactive()) update("unrestricted");
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) adjust(entry.contentRect.height);
+      if (entry) adjust(entry.contentRect.height, true);
     });
     observer.observe(node);
     return () => observer.disconnect();

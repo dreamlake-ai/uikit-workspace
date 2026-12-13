@@ -78,8 +78,14 @@ it("restores short requests without forced layout and measures natural content t
 
   // A width or font change can turn a short request into a long one, then back.
   const resize = (height: number) => act(() => sizes.get(natural)!(height));
-  await resize(421);
-  expect(toggle()?.textContent).toBe("Show all");
+  await act(() => {
+    sizes.get(natural)!(421);
+    // The first frame with this layout must already contain the disclosure.
+    expect(toggle()?.textContent).toBe("Show all");
+    const original = toggle();
+    sizes.get(natural)!(425);
+    expect(toggle()).toBe(original);
+  });
   expect(toggle()?.getAttribute("aria-controls")).toBe(clip.id);
   await act(() => toggle()!.click());
   expect(clip.classList.contains("max-h-60")).toBe(false);
