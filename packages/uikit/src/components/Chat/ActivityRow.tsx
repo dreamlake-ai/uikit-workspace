@@ -112,7 +112,7 @@ export function ActivityRow({
     </>
   );
   const row =
-    "flex min-h-[18px] w-fit max-w-full min-w-0 items-center gap-1 px-1 text-uikit-12 leading-[18px] text-uikit-muted";
+    "flex w-fit max-w-full min-w-0 items-center gap-1 px-1 text-uikit-12 leading-[18px] text-uikit-muted";
   return onSelect ? (
     <button
       ref={buttonRef}
@@ -130,7 +130,7 @@ export function ActivityRow({
       {content}
     </button>
   ) : (
-    <span className={row}>{content}</span>
+    <span className={cn(row, "min-h-[18px]")}>{content}</span>
   );
 }
 
