@@ -17,6 +17,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { cn } from "../../lib/utils";
 import { chatItemStyle } from "./chatItemStyles";
 import { ChatContent, type ChatContentProps } from "./ChatContent";
@@ -146,24 +147,57 @@ function UserBubble({
   block: boolean;
 }) {
   const content = useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = useState(false);
+  const [sizing, setSizing] = useState<{
+    source: string;
+    mode: "long" | "unrestricted";
+  }>();
+  const reported = useRef(sizing);
+  const mode = sizing?.source === source ? sizing?.mode : undefined;
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   useLayoutEffect(() => {
     const node = content.current;
     if (!source || !node) return;
-    const measure = () => {
-      const hasControls = node.querySelector(
-        "a[href],button,input,select,textarea,[tabindex]",
-      );
-      setOverflows(!hasControls && node.scrollHeight > 241);
+    const interactive = () =>
+      block &&
+      node.querySelector("a[href],button,input,select,textarea,[tabindex]");
+    const update = (
+      next: "long" | "unrestricted" | undefined,
+      beforePaint = false,
+    ) => {
+      const previous = reported.current;
+      if (previous?.mode === next && (!previous || previous.source === source))
+        return;
+      const value = next ? { source, mode: next } : undefined;
+      reported.current = value;
+      // The disclosure takes up space. Commit its arrival or departure within
+      // this resize delivery so the footer already has its final position at paint.
+      if (beforePaint && (next === "long" || previous?.mode === "long")) {
+        flushSync(() => setSizing(value));
+      } else {
+        setSizing(value);
+      }
     };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
+    const adjust = (height: number, beforePaint = false) => {
+      // Keep a request at its natural height in scrollHeight's rounding interval.
+      if (interactive()) update("unrestricted", beforePaint);
+      else if (Math.round(height) > 241) update("long", beforePaint);
+      else update(height > 240 ? "unrestricted" : undefined, beforePaint);
+    };
+    if (typeof ResizeObserver === "undefined") {
+      const measure = () => adjust(node.scrollHeight);
+      measure();
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    // Keep a rich request's links and controls reachable on its first paint.
+    if (interactive()) update("unrestricted");
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) adjust(entry.contentRect.height, true);
+    });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [source]);
+  }, [source, block]);
   return (
     <div
       data-chat-user-bubble=""
@@ -173,20 +207,31 @@ function UserBubble({
       )}
     >
       <div
-        ref={content}
         data-chat-user-text=""
         id={id}
         className={cn(
           "min-w-0 break-words",
           source &&
-            overflows &&
+            mode !== "unrestricted" &&
             !expanded &&
-            "max-h-60 overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]",
+            "max-h-60 overflow-hidden",
+          mode === "long" &&
+            !expanded &&
+            "[mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]",
         )}
       >
-        {children}
+        {source ? (
+          <div
+            ref={content}
+            className={block ? undefined : "whitespace-pre-wrap"}
+          >
+            {block ? children : source}
+          </div>
+        ) : (
+          children
+        )}
       </div>
-      {source && overflows && (
+      {mode === "long" && (
         <div className="mt-2 flex justify-center">
           <button
             type="button"
