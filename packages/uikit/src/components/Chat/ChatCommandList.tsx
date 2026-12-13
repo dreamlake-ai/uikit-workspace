@@ -121,17 +121,25 @@ export function ChatCommandList({
           }}
           className={cn(
             chatItemStyle,
-            "agent-row group relative grid min-h-8 cursor-pointer grid-cols-[16px_minmax(0,max-content)_minmax(0,1fr)] items-center gap-2.5 rounded-none px-2 aria-selected:bg-uikit-ink-8 pointer-coarse:min-h-9",
+            "agent-row group relative grid min-h-8 cursor-pointer grid-cols-[16px_minmax(0,max-content)_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2 aria-selected:bg-uikit-ink-8 data-[stale]:opacity-50 pointer-coarse:min-h-9",
           )}
         >
           <span
-            className="agent-row-icon inline-flex justify-center text-uikit-muted"
+            className={cn(
+              "agent-row-icon inline-flex justify-center text-uikit-muted",
+              index === selected && !row.muted && "text-uikit-ink",
+              row.muted && "opacity-70",
+            )}
             aria-hidden="true"
           >
             {row.icon}
           </span>
           <span
-            className={`agent-row-label truncate${row.mono ? " agent-row-mono font-mono" : ""}`}
+            className={cn(
+              "agent-row-label truncate",
+              row.mono && "agent-row-mono font-mono",
+              row.muted && "text-uikit-muted opacity-70",
+            )}
           >
             <Emphasis text={row.label} match={match} />
           </span>
