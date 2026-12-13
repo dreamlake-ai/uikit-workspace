@@ -21,4 +21,4 @@ export function AttachedFile() {
 | `open`, `defaultOpen`, `onOpenChange` | `boolean`, `boolean`, `(open: boolean) => void` | Starts closed | Use `open` and the callback to control the disclosure. Use `defaultOpen` for a local initial state. |
 | `disabled`, `readOnly` | `boolean` | `false` | Disabled locks the chip. Read-only hides remove and permits an available preview. |
 
-Enter or Space opens a preview and moves focus to its Back button. Back or Escape closes it and returns focus to the chip. Pass the chip through the `attachments` slot on ChatMessage or ChatComposer. Supply only preview content the viewer can read. [See the assembled chat](/components/chat/#assembled-chat).
+Enter or Space toggles the preview beneath its chip. Press Escape to close an open preview and return focus to the chip. Pass the chip through the `attachments` slot on ChatMessage or ChatComposer. Supply only preview content the viewer can read. [See the assembled chat](/components/chat/#assembled-chat).

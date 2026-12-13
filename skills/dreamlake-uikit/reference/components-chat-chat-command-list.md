@@ -1,6 +1,6 @@
 # ChatCommandList
 
-Use ChatCommandList when suggestions should follow what the reader types. The input keeps keyboard focus while the selected row changes.
+Use ChatCommandList when suggestions should follow what the reader types. The Built-in Agent keeps focus in the editor while the arrow keys move between commands. The current command shows the Enter hint at its outer edge.
 
 ## Use it in a panel
 
