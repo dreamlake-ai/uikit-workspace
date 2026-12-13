@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Menu } from "../components/Menu/Menu";
 import { MenuItem } from "../components/Menu/MenuItem";
 
@@ -17,6 +17,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  vi.unstubAllGlobals();
   container.remove();
   document.body.innerHTML = "";
 });
@@ -103,4 +104,50 @@ it("steps aside when the hovered row leaves without the pointer moving", async (
   });
   expect(document.querySelector('[aria-label="Name"]')).not.toBeNull();
   expect(slider().hasAttribute("data-ready")).toBe(false);
+});
+
+it("follows expansion and collapse of the same hovered row without a pointer event", () => {
+  type Listener = { elements: Set<Element>; notify: () => void };
+  const listeners: Listener[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      elements = new Set<Element>();
+      constructor(notify: () => void) {
+        listeners.push({ elements: this.elements, notify });
+      }
+      observe(element: Element) {
+        this.elements.add(element);
+      }
+      unobserve(element: Element) {
+        this.elements.delete(element);
+      }
+      disconnect() {
+        this.elements.clear();
+      }
+    },
+  );
+  render();
+  const row = document.querySelector<HTMLElement>('[role="menuitem"]')!;
+  let height = 40;
+  vi.spyOn(row, "getBoundingClientRect").mockImplementation(() => ({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 80,
+    bottom: height,
+    width: 80,
+    height,
+    toJSON: () => ({}),
+  }));
+  move(row);
+  expect(slider().style.height).toBe("40px");
+  const tracked = listeners.find((entry) => entry.elements.has(row))!;
+  for (height of [96, 40]) {
+    act(() => tracked.notify());
+    expect(slider().style.height).toBe(height + "px");
+  }
+  move(document.querySelector('[aria-checked="true"]')!);
+  expect(tracked.elements.size).toBe(0);
 });
