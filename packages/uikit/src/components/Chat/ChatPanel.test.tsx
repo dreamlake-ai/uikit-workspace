@@ -53,6 +53,7 @@ const click = async (element: HTMLElement) => act(async () => element.click());
 
 it("keeps the history list in the panel, preserves the host draft and scroll, and restores the history trigger", async () => {
   const onPick = vi.fn();
+  const onExpand = vi.fn();
   const onPrompt = vi.fn();
   function Conversation() {
     const [history, setHistory] = useState(false);
@@ -89,6 +90,11 @@ it("keeps the history list in the panel, preserves the host draft and scroll, an
               {
                 id: "open",
                 label: "Open sessions",
+                actions: (
+                  <button type="button" onClick={onExpand}>
+                    Expand sessions
+                  </button>
+                ),
                 items: [
                   { id: "current", title: "PR review" },
                   { id: "busy", title: "Busy session", disabled: true },
@@ -138,6 +144,15 @@ it("keeps the history list in the panel, preserves the host draft and scroll, an
       .querySelector("[data-chat-panel-composer] [tabindex='0']")
       ?.closest("[data-chat-panel-composer][inert]"),
   ).not.toBeNull();
+  const group = host.querySelector(
+    '[role="group"][aria-label="Open sessions"]',
+  )!;
+  const heading = group.querySelector("h3")!;
+  const expand = heading.parentElement!.querySelector("button")!;
+  expect(expand.textContent).toBe("Expand sessions");
+  await click(expand);
+  expect(onExpand).toHaveBeenCalledOnce();
+  expect(onPick).not.toHaveBeenCalled();
   expect(document.activeElement?.textContent).toContain("PR review");
   await key(document.activeElement as HTMLElement, "ArrowDown");
   expect(document.activeElement?.textContent).toBe("Earlier notes");

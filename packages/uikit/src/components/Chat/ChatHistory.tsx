@@ -18,6 +18,8 @@ export interface ChatHistoryGroup {
   id: string;
   label: string;
   items: readonly ChatHistoryItem[];
+  /** Controls for this group appear beside its heading. */
+  actions?: ReactNode;
   emptyText?: string;
 }
 export interface ChatHistoryProps extends Omit<
@@ -91,9 +93,23 @@ export function ChatHistory({
       )}
       {groups.map((group) => (
         <div key={group.id} role="group" aria-label={group.label}>
-          <h3 className="m-0 px-1.5 pb-1 pt-2 text-uikit-11 font-medium text-uikit-muted">
-            {group.label}
-          </h3>
+          <div
+            className={
+              group.actions
+                ? "flex items-center justify-between gap-2 px-1.5 pb-1 pt-2"
+                : undefined
+            }
+          >
+            <h3
+              className={cn(
+                "m-0 text-uikit-11 font-medium text-uikit-muted",
+                !group.actions && "px-1.5 pb-1 pt-2",
+              )}
+            >
+              {group.label}
+            </h3>
+            {group.actions}
+          </div>
           {group.items.map((item) => (
             <button
               type="button"
