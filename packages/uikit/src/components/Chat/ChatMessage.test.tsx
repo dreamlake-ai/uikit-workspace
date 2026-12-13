@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -277,4 +278,40 @@ it("gives an attention item one named destination with its description", async (
       ?.textContent,
   ).toBe("Access needed · Today");
   expect(host.textContent).toContain("Queued tests");
+});
+
+it("keeps a host's portaled playback trigger in its action group before the sender and Copy", async () => {
+  function Playback() {
+    const marker = useRef<HTMLSpanElement>(null);
+    const [actions, setActions] = useState<HTMLElement | null>(null);
+    useLayoutEffect(() => {
+      setActions(
+        marker.current?.closest(
+          '[role="group"][aria-label="Message actions"]',
+        ) ?? null,
+      );
+    }, []);
+    return (
+      <span ref={marker}>
+        {actions && createPortal(<button>Read reply aloud</button>, actions)}
+      </span>
+    );
+  }
+  await act(() =>
+    root.render(
+      <ChatMessage
+        role="assistant"
+        sender="PR reviewer"
+        source="18 passed."
+        actions={<Playback />}
+      />,
+    ),
+  );
+  const actions = host.querySelector('[aria-label="Message actions"]')!;
+  expect(actions.querySelector("button")?.textContent).toBe("Read reply aloud");
+  const sender = host.querySelector("[data-chat-message-signature]")!;
+  expect(sender.nextElementSibling).toBe(
+    host.querySelector("[data-chat-copy]"),
+  );
+  expect(sender.parentElement).toBe(actions.nextElementSibling);
 });

@@ -291,8 +291,6 @@ export function ChatMessage({
       {(showControls || signature || timestamp || status) && (
         <div
           data-chat-message-footer=""
-          role={showControls ? "group" : undefined}
-          aria-label={showControls ? "Message actions" : undefined}
           className="mt-1 flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0.5"
         >
           {timestamp && (
@@ -308,7 +306,11 @@ export function ChatMessage({
             </time>
           )}
           {otherActions && (
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-0.5">
+            <div
+              role="group"
+              aria-label="Message actions"
+              className="flex min-w-0 flex-wrap items-center justify-end gap-0.5"
+            >
               {!readOnly && onReply && (
                 <MessageAction label="Reply to this message" onClick={onReply}>
                   <Reply size={13} aria-hidden="true" />
@@ -346,7 +348,13 @@ export function ChatMessage({
             </span>
           )}
           {(signature || source) && (
-            <div className="inline-flex min-w-0 max-w-full items-center justify-end gap-0.5">
+            <div
+              role={!otherActions && source ? "group" : undefined}
+              aria-label={
+                !otherActions && source ? "Message actions" : undefined
+              }
+              className="inline-flex min-w-0 max-w-full items-center justify-end gap-0.5"
+            >
               {signature && (
                 <span
                   data-chat-message-signature=""
