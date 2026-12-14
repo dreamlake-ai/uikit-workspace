@@ -1,21 +1,34 @@
+import { History } from "lucide-react";
 import { chatHoverItem } from "./chatItemStyles";
 import { ChatHoverFallback, ChatHoverSurface } from "./ChatHoverSurface";
 import {
   useEffect,
   useRef,
+  useState,
+  useId,
   type ComponentProps,
   type ReactNode,
   type Ref,
   type UIEventHandler,
 } from "react";
+import {
+  ChatPanelTranscript,
+  type ChatPanelTranscriptOptions,
+} from "./ChatPanelTranscript";
+import { ChatHistory, type ChatHistoryProps } from "./ChatHistory";
+export type { ChatPanelTranscriptOptions } from "./ChatPanelTranscript";
 import { ChatControlsEnabled } from "./ChatAnchoredPopup";
 import { ChatViewport, type ChatScrollOptions } from "./ChatViewport";
 import { cn } from "../../lib/utils";
 import { Button, type ButtonProps } from "../Button";
 import { TabRow, type TabRowProps } from "../TabRow";
 
-export interface ChatPanelProps
+export interface ChatPanelProps<Item = unknown>
   extends ComponentProps<"section">, ChatScrollOptions {
+  heading?: ChatPanelHeaderProps;
+  historyList?: ChatHistoryProps;
+  transcript?: ChatPanelTranscriptOptions<Item>;
+  onViewChange?: (view: "conversation" | "history") => void;
   header?: ReactNode;
   notice?: ReactNode;
   composer?: ReactNode;
@@ -31,14 +44,18 @@ export interface ChatPanelProps
 }
 
 /** One bounded window. The host owns its size, position, current conversation and data. */
-export function ChatPanel({
+export function ChatPanel<Item = unknown>({
+  heading,
+  historyList,
+  transcript,
+  onViewChange,
   header,
   notice,
   children,
   composer,
   composerInHistory = false,
   history,
-  view = "conversation",
+  view,
   scrollOwner = "panel",
   sessionKey,
   followOutput,
@@ -48,8 +65,50 @@ export function ChatPanel({
   appearance = "window",
   className,
   ...props
-}: ChatPanelProps) {
-  const showingHistory = view === "history" && history != null;
+}: ChatPanelProps<Item>) {
+  const [localView, setLocalView] = useState<"conversation" | "history">(
+    "conversation",
+  );
+  const historyId = useId();
+  const showingHistory =
+    (view ?? localView) === "history" &&
+    (history != null || historyList != null);
+  const changeView = (next: "conversation" | "history") => {
+    if (view === undefined) setLocalView(next);
+    onViewChange?.(next);
+  };
+  const canChangeView = view === undefined || !!onViewChange;
+  const panelHeader =
+    header ??
+    ((heading || historyList) && (
+      <ChatPanelHeader
+        {...heading}
+        title={heading?.title ?? "Conversation"}
+        leading={
+          <>
+            {historyList && (
+              <ChatPanelAction
+                label="Recent conversations"
+                icon={<History size={16} />}
+                aria-expanded={showingHistory}
+                aria-controls={showingHistory ? historyId : undefined}
+                disabled={!canChangeView}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown" && !showingHistory) {
+                    event.preventDefault();
+                    changeView("history");
+                  }
+                }}
+                onClick={() =>
+                  changeView(showingHistory ? "conversation" : "history")
+                }
+              />
+            )}
+            {heading?.leading}
+          </>
+        }
+      />
+    ));
   const headerFocus = useRef<HTMLElement | null>(null);
   const previousView = useRef(showingHistory);
   const historyView = useRef<HTMLDivElement>(null);
@@ -78,47 +137,69 @@ export function ChatPanel({
     }
     previousView.current = showingHistory;
   }, [showingHistory]);
-  return (
-    <section
-      aria-label="Agent chat"
-      data-chat-panel={appearance}
-      className={cn(
-        "relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-uikit-bg font-uikit-ui text-uikit-ink",
-        appearance === "window" && "rounded-[14px] shadow-uikit-soft",
-        className,
-      )}
-      {...props}
-    >
-      {header != null && (
-        <div
-          data-chat-panel-header=""
-          className="shrink-0"
-          onFocusCapture={(event) => {
-            headerFocus.current = event.target;
-          }}
-        >
-          {header}
-        </div>
-      )}
+  // A covered virtual list must keep its measured dimensions and the reader's position.
+  const stage = (
+    <>
       {showingHistory && (
         <div
+          id={historyId}
           ref={historyView}
           data-chat-panel-history=""
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain",
+            transcript && "absolute inset-0 z-[1]",
+          )}
         >
-          {history}
+          {history ??
+            (historyList && (
+              <ChatHistory
+                {...historyList}
+                onBack={
+                  canChangeView || historyList.onBack
+                    ? () => {
+                        historyList.onBack?.();
+                        changeView("conversation");
+                      }
+                    : undefined
+                }
+                onSelect={
+                  historyList.onSelect &&
+                  ((id) => {
+                    historyList.onSelect?.(id);
+                    changeView("conversation");
+                  })
+                }
+              />
+            ))}
         </div>
       )}
       <ChatControlsEnabled.Provider value={!showingHistory}>
         <div
           data-chat-panel-conversation=""
-          hidden={showingHistory}
+          hidden={showingHistory && !transcript}
+          aria-hidden={showingHistory || undefined}
           inert={showingHistory}
-          className="flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col [&[hidden]]:hidden"
+          className={cn(
+            "flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col [&[hidden]]:hidden",
+            showingHistory && transcript && "invisible",
+          )}
         >
-          {scrollOwner === "panel" ? (
+          {transcript ? (
+            <ChatPanelTranscript
+              key={sessionKey}
+              transcript={transcript}
+              sessionKey={sessionKey}
+              followOutput={followOutput}
+              bottomThreshold={bottomThreshold}
+              scrollRef={scrollRef}
+              onBodyScroll={onBodyScroll}
+            />
+          ) : scrollOwner === "panel" ? (
             <ChatViewport
               data-chat-panel-body=""
+              role={heading || historyList ? "log" : undefined}
+              aria-live={heading || historyList ? "off" : undefined}
+              aria-label={heading || historyList ? "Conversation" : undefined}
               ref={scrollRef}
               onScroll={onBodyScroll}
               sessionKey={sessionKey}
@@ -147,6 +228,39 @@ export function ChatPanel({
             </div>
           )}
         </div>
+      </ChatControlsEnabled.Provider>
+    </>
+  );
+  return (
+    <section
+      aria-label="Agent chat"
+      data-chat-panel={appearance}
+      className={cn(
+        "relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-uikit-bg font-uikit-ui text-uikit-ink",
+        appearance === "window" && "rounded-[14px] shadow-uikit-soft",
+        className,
+      )}
+      {...props}
+    >
+      {panelHeader != null && (
+        <div
+          data-chat-panel-header=""
+          className="shrink-0"
+          onFocusCapture={(event) => {
+            headerFocus.current = event.target;
+          }}
+        >
+          {panelHeader}
+        </div>
+      )}
+      {transcript ? (
+        <div className="relative flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col">
+          {stage}
+        </div>
+      ) : (
+        stage
+      )}
+      <ChatControlsEnabled.Provider value={!showingHistory}>
         {composer != null && (
           <fieldset
             data-chat-panel-composer=""

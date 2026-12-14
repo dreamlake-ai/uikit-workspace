@@ -516,3 +516,148 @@ it("keeps an empty choice on its trigger and closes it with the same button or E
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(trigger);
 });
+
+it("opens its history, keeps the current conversation and draft, and returns focus after selection", async () => {
+  const selected = vi.fn();
+  const changed = vi.fn();
+  await act(() =>
+    root.render(
+      <ChatPanel
+        heading={{ title: "Release review" }}
+        onViewChange={changed}
+        historyList={{
+          selectedId: "a",
+          groups: [
+            {
+              id: "recent",
+              label: "Recent",
+              items: [{ id: "a", title: "Last review" }],
+            },
+          ],
+          onSelect: selected,
+        }}
+        composer={<textarea aria-label="Draft" defaultValue="Keep this text" />}
+      >
+        Recorded answer
+      </ChatPanel>,
+    ),
+  );
+  const trigger = button('[aria-label="Recent conversations"]');
+  const body = host.querySelector<HTMLElement>('[role="log"]')!;
+  const field = host.querySelector("textarea")!;
+  trigger.focus();
+  await key(trigger, "ArrowDown");
+  const row = button("[data-chat-history-row]");
+  expect(document.activeElement).toBe(row);
+  expect(field.closest("fieldset:disabled")).not.toBeNull();
+  await click(row);
+  expect(changed.mock.calls).toEqual([["history"], ["conversation"]]);
+  expect(selected).toHaveBeenCalledWith("a");
+  expect(host.querySelector('[role="log"]')).toBe(body);
+  expect(host.querySelector("textarea")).toBe(field);
+  expect(field.value).toBe("Keep this text");
+  expect(document.activeElement).toBe(trigger);
+});
+
+it("leaves a controlled view and unavailable history actions with their host", async () => {
+  const request = vi.fn();
+  const historyList = {
+    groups: [
+      { id: "open", label: "Open", items: [{ id: "s", title: "Saved" }] },
+    ],
+  };
+  await act(() =>
+    root.render(<ChatPanel view="conversation" historyList={historyList} />),
+  );
+  expect(button('[aria-label="Recent conversations"]').disabled).toBe(true);
+  await act(() =>
+    root.render(
+      <ChatPanel
+        view="conversation"
+        historyList={historyList}
+        onViewChange={request}
+      />,
+    ),
+  );
+  await click(button('[aria-label="Recent conversations"]'));
+  expect(request).toHaveBeenCalledWith("history");
+  expect(host.querySelector("[data-chat-panel-history]")).toBeNull();
+  await act(() =>
+    root.render(
+      <ChatPanel
+        view="history"
+        historyList={historyList}
+        onViewChange={request}
+      />,
+    ),
+  );
+  expect(button("[data-chat-history-row]").disabled).toBe(true);
+  expect(
+    host.querySelector("[data-chat-panel-history]")?.textContent,
+  ).not.toContain("Load");
+  await key(button("[data-chat-history-back]"), "Escape");
+  expect(request).toHaveBeenLastCalledWith("conversation");
+});
+
+it("windows supplied rows, reaches the last record, and replaces the view on a session change", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  const height = vi
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockReturnValue(48);
+  const viewport = vi
+    .spyOn(HTMLElement.prototype, "clientHeight", "get")
+    .mockReturnValue(144);
+  const extent = vi
+    .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+    .mockReturnValue(240 * 48);
+  const onScroll = vi.fn();
+  const rows = Array.from({ length: 240 }, (_, index) => ({
+    id: `a-${index}`,
+  }));
+  const render = (sessionKey: string, items: typeof rows) =>
+    root.render(
+      <ChatPanel
+        sessionKey={sessionKey}
+        followOutput={false}
+        onBodyScroll={onScroll}
+        transcript={{
+          items,
+          label: "Checks",
+          estimatedItemHeight: 48,
+          getKey: (item) => item.id,
+          renderItem: (item) => <p data-row={item.id}>{item.id}</p>,
+        }}
+      />,
+    );
+  try {
+    await act(() => render("a", rows));
+    const pane = host.querySelector<HTMLElement>(
+      '[role="log"][aria-label="Checks"]',
+    )!;
+    expect(host.querySelector('[data-row="a-0"]')).not.toBeNull();
+    expect(host.querySelectorAll("[data-row]").length).toBeLessThan(20);
+    expect(host.querySelector('[data-row="a-239"]')).toBeNull();
+    await act(() => {
+      pane.scrollTop = 48 * 237;
+      pane.dispatchEvent(new Event("scroll"));
+    });
+    expect(host.querySelector('[data-row="a-239"]')).not.toBeNull();
+    expect(host.querySelector('[data-row="a-0"]')).toBeNull();
+    expect(onScroll).toHaveBeenCalled();
+    await act(() => render("b", [{ id: "b-0" }]));
+    expect(host.querySelector('[role="log"]')).not.toBe(pane);
+    expect(host.querySelector('[data-row="b-0"]')).not.toBeNull();
+  } finally {
+    extent.mockRestore();
+    viewport.mockRestore();
+    height.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
