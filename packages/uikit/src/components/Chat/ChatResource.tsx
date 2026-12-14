@@ -8,6 +8,7 @@ import {
 } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../Button";
+import { RequestStatus } from "./RequestStatus";
 import { ChatHoverSurface } from "./ChatHoverSurface";
 import { chatItemStyle, chatHoverItem } from "./chatItemStyles";
 import type { ChatApprovalRequest, ChatDecisionStatus } from "./types";
@@ -210,7 +211,19 @@ export function ChatDecision({
   ...props
 }: ChatDecisionProps) {
   const title = request?.title ?? legacyTitle;
-  const status = request?.status ?? legacyStatus ?? "pending";
+  const suppliedStatus =
+    request === undefined ? (legacyStatus ?? "pending") : request?.status;
+  const validRequest =
+    request === undefined ||
+    (request?.kind === "approval" &&
+      typeof request.requestId === "string" &&
+      request.requestId.trim() !== "");
+  const status =
+    validRequest &&
+    typeof suppliedStatus === "string" &&
+    Object.prototype.hasOwnProperty.call(decisionLabels, suppliedStatus)
+      ? suppliedStatus
+      : "unknown";
   const canDecide = status === "pending" && !readOnly;
   return (
     <section
@@ -234,17 +247,22 @@ export function ChatDecision({
       )}
       <ChatHoverSurface>
         <div className="mt-1 flex flex-wrap items-center gap-1">
-          <span
-            role="status"
+          <RequestStatus
+            title={title}
+            label={
+              statusLabel ??
+              (readOnly && status === "pending"
+                ? "Recorded as awaiting approval"
+                : decisionLabels[status])
+            }
             className="mr-auto text-uikit-12 text-uikit-muted"
-          >
-            {statusLabel ?? decisionLabels[status]}
-          </span>
+          />
           {canDecide && onDeny && (
             <Button
               type="button"
               size="sm"
               variant="ghost"
+              data-chat-request-action=""
               className={chatHoverItem}
               onClick={onDeny}
               disabled={disabled || busy || denyDisabled}
@@ -257,6 +275,7 @@ export function ChatDecision({
               type="button"
               size="sm"
               variant="secondary"
+              data-chat-request-action=""
               className={chatHoverItem}
               onClick={onAllow}
               disabled={disabled || busy || allowDisabled}

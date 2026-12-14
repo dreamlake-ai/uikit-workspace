@@ -6,6 +6,8 @@ description: Show a manual approval request or its confirmed outcome beside the 
 ---
 
 import { ChatDecisionSpec } from '../../../../components/specimens/components/chat/ChatDecisionSpec'
+import { ChatDecisionHistorySpec } from '../../../../components/specimens/components/chat/ChatDecisionHistorySpec'
+import historySource from '../../../../components/specimens/components/chat/ChatDecisionHistorySpec.tsx?raw'
 import source from '../../../../components/specimens/components/chat/ChatDecisionSpec.tsx?raw'
 
 # ChatDecision
@@ -30,6 +32,8 @@ export function SavedRequest() {
   }} />;
 }
 ```
+
+A saved pending approval shows its last recorded status. When the button you are using becomes unavailable, focus moves to the status for that request.
 
 ## Props
 
@@ -56,3 +60,11 @@ export function SavedRequest() {
 Only `pending` can offer decision buttons. A positive receipt can be `allowed` or `allowed-once`. The latter grants only the identified action. Other recorded states are `denied`, `expired`, `cancelled`, `failed`, `unavailable` and `unknown`. A tool completing does not establish any of these decisions. Tab to an available button and press Enter or Space to choose it.
 
 [See the assembled chat.](/components/chat/#assembled-chat) [Ask for missing information.](/components/chat/chat-input-request/)
+
+## Approve one action and read earlier decisions
+
+Choose **Allow once** or **Deny**. The buttons stay disabled until the local example confirms your choice. The two saved receipts below it show which trace was allowed and which request expired.
+
+<Preview source={historySource} filename="ChatDecisionHistorySpec.tsx">
+  <ChatDecisionHistorySpec />
+</Preview>

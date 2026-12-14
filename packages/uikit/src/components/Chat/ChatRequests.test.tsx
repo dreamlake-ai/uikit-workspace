@@ -5,6 +5,7 @@ import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import {
   ChatDecision,
   ChatInputRequest,
+  type ChatApprovalRequest,
   type ChatInformationRequest,
   type ChatDecisionStatus,
 } from "./index";
@@ -188,4 +189,107 @@ it("keeps unknown and closed decisions distinct from a pending or completed tool
   expect(
     Array.from(host.querySelectorAll("button")).every((b) => b.disabled),
   ).toBe(true);
+});
+
+it("keeps unrecognized network statuses and missing request IDs inert while preserving the legacy title default", async () => {
+  const action = vi.fn();
+  for (const malformed of [
+    { requestId: "request" },
+    { requestId: "request", status: "deferred" },
+    { requestId: "request", status: "constructor" },
+    { requestId: "request", status: ["pending"] },
+    { status: "pending" },
+    { status: "pending", requestId: " " },
+  ]) {
+    const request = { title: "Review scope", ...malformed };
+    await act(() =>
+      root.render(
+        <>
+          <ChatDecision
+            request={{ ...request, kind: "approval" } as ChatApprovalRequest}
+            onAllow={action}
+            onDeny={action}
+          />
+          <ChatInputRequest
+            request={
+              {
+                ...request,
+                kind: "input",
+                input: { kind: "text" },
+              } as ChatInformationRequest
+            }
+            onAnswer={action}
+          />
+        </>,
+      ),
+    );
+    expect(
+      Array.from(
+        host.querySelectorAll('[role="status"]'),
+        (n) => n.textContent,
+      ),
+    ).toEqual(["Status unavailable", "Status unavailable"]);
+    expect(host.querySelector("button,form,input,textarea")).toBeNull();
+  }
+  await act(() =>
+    root.render(<ChatDecision title="Review scope" onAllow={action} />),
+  );
+  expect(host.querySelector("button")!.textContent).toBe("Allow");
+  await act(() => host.querySelector("button")!.click());
+  expect(action).toHaveBeenCalledOnce();
+});
+
+it("keeps keyboard focus on the named request status when an action disappears or becomes busy and leaves other focus alone", async () => {
+  const outside = document.createElement("button");
+  document.body.append(outside);
+  const onAction = vi.fn();
+  const draw = (state: "pending" | "closed" | "busy" | "saved") =>
+    act(() =>
+      root.render(
+        <>
+          <ChatDecision
+            title="Review the trace"
+            busy={state === "busy"}
+            status={state === "closed" ? "denied" : "pending"}
+            readOnly={state === "saved"}
+            onAllow={onAction}
+          />
+          <ChatInputRequest
+            request={{
+              ...q,
+              status: state === "closed" ? "answered" : "pending",
+            }}
+            readOnly={state === "saved"}
+            busy={state === "busy"}
+            onAnswer={onAction}
+          />
+        </>,
+      ),
+    );
+  await draw("pending");
+  host.querySelector("button")!.focus();
+  await draw("busy");
+  expect(document.activeElement).toBe(host.querySelector('[role="status"]'));
+  expect(document.activeElement!.getAttribute("aria-label")).toContain(
+    "Review the trace",
+  );
+  await draw("pending");
+  host.querySelector("textarea")!.focus();
+  await draw("closed");
+  expect(document.activeElement!.getAttribute("aria-label")).toBe(
+    "Which check?, Answered",
+  );
+  await draw("pending");
+  host.querySelector("input")!.focus();
+  await draw("saved");
+  expect(document.activeElement!.getAttribute("aria-label")).toBe(
+    "Which check?, Recorded as waiting for an answer",
+  );
+  expect(host.textContent).toContain("Recorded as awaiting approval");
+  await draw("pending");
+  outside.focus();
+  await draw("closed");
+  expect(document.activeElement).toBe(outside);
+  expect(onAction).not.toHaveBeenCalled();
+  outside.remove();
 });
