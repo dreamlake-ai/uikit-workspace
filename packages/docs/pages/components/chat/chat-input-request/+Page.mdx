@@ -1,6 +1,6 @@
 ---
 title: ChatInputRequest
-section: Chat / Agent
+section: Chat / Questions and approvals
 order: 111.5
 description: Ask for missing information or show the recorded state of a question.
 ---
@@ -27,6 +27,19 @@ The first local request can accept a written follow-up after an earlier answer f
 <Preview source={stateSource} filename="ChatInputRequestStatesSpec.tsx">
   <ChatInputRequestStatesSpec />
 </Preview>
+
+## Smallest saved example
+
+```tsx
+import { ChatInputRequest } from "@dreamlake/uikit";
+
+export function SavedRequest() {
+  return <ChatInputRequest readOnly request={{
+    kind: "input", requestId: "review-1", title: "Which test report should I read?",
+    status: "pending", input: { kind: "text" },
+  }} />;
+}
+```
 
 ## Props
 

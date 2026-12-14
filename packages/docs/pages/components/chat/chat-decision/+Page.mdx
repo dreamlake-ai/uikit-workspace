@@ -18,6 +18,19 @@ Use ChatDecision when a person must approve or deny an action. Show the scope th
 
 The first example changes local state. The second shows a saved request whose outcome is unknown. Place each decision in its originating turn.
 
+## Smallest saved example
+
+```tsx
+import { ChatDecision } from "@dreamlake/uikit";
+
+export function SavedRequest() {
+  return <ChatDecision readOnly request={{
+    kind: "approval", requestId: "review-1", title: "Allow read access to Release?",
+    status: "pending",
+  }} />;
+}
+```
+
 ## Props
 
 | Prop | Type | Default | Use |
