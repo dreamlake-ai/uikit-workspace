@@ -7,23 +7,66 @@ description: Place an agent conversation in a window or existing app panel.
 
 import { ChatPanelSpec } from '../../../../components/specimens/components/chat/ChatPanelSpec'
 import source from '../../../../components/specimens/components/chat/ChatPanelSpec.tsx?raw'
+import { ChatPanelStatesSpec } from '../../../../components/specimens/components/chat/ChatPanelStatesSpec'
+import statesSource from '../../../../components/specimens/components/chat/ChatPanelStatesSpec.tsx?raw'
 
 # ChatPanel
 
-Place an agent conversation in a window or existing app panel. Supply its header, conversation and optional composer.
+Use ChatPanel to keep a conversation, its controls and its draft in one bounded area. Give the panel a height or a flex parent with room to scroll.
+
+## Start a new conversation
 
 <Preview source={source} filename="ChatPanelSpec.tsx">
   <ChatPanelSpec />
 </Preview>
 
-## Using the component
+## Browse history with a draft
 
-The header stays above the scroll area and the composer stays below it. Supplying a history view lets the reader switch back without discarding a draft. For a virtual list that already owns scrolling, set scrollOwner to content and give that list the available height.
+Open history with the clock button. The draft stays visible and disabled. Select the saved row or press Escape to return to the same draft.
+
+<Preview source={statesSource} filename="ChatPanelStatesSpec.tsx">
+  <ChatPanelStatesSpec />
+</Preview>
+
+## Smallest example
+
+```tsx
+import { ChatPanel } from "@dreamlake/uikit";
+
+export function SavedPanel() {
+  return <ChatPanel className="h-48" appearance="embedded">No saved messages.</ChatPanel>;
+}
+```
 
 ## Props
 
-header and children supply the panel controls and conversation. Optional composer, notice and history slots hold the footer, a short status and a recent list. view selects conversation or history. appearance selects window or embedded. scrollOwner selects panel or content. scrollRef and onBodyScroll expose the panel’s own scroll element. Standard section attributes name the panel or set its available height.
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `header` | `ReactNode` | None | Persistent controls above the conversation and history. |
+| `children` | `ReactNode` | None | Conversation content, usually ChatTranscript. |
+| `notice` | `ReactNode` | None | A short status between the transcript and composer. |
+| `composer` | `ReactNode` | None | An editor or read-only footer. |
+| `composerInHistory` | `boolean` | `false` | Keep the disabled composer visible in history. |
+| `history` | `ReactNode` | None | History content. A missing slot leaves the conversation visible. |
+| `view` | `"conversation" \| "history"` | `"conversation"` | The host chooses which view to show. |
+| `scrollOwner` | `"panel" \| "content"` | `"panel"` | Use content when a transcript or virtual list owns scrolling. |
+| `sessionKey` | `string` | Unset | Reset the panel-owned viewport when the conversation changes. |
+| `followOutput` | `boolean` | `true` | Follow new content while the reader is at the bottom of a panel-owned viewport. |
+| `bottomThreshold` | `number` | 48 CSS px | Distance from the bottom that resumes following. |
+| `scrollRef` | `Ref<HTMLDivElement>` | Unset | Receive the body element. With content ownership the inner list has its own ref. |
+| `onBodyScroll` | `UIEventHandler<HTMLDivElement>` | Unset | Observe scrolling on the body itself. |
+| `appearance` | `"window" \| "embedded"` | `"window"` | Use a rounded window or fit an existing product panel. |
 
-By default the panel shows the conversation, uses the window appearance and owns its scroll area. The embedded appearance fits an existing card. followOutput defaults to true for the panel-owned viewport. Use sessionKey to reset following when the conversation changes. All slots are optional. Set aria-label to name the region. History stays in the panel. composerInHistory defaults to false. Set it to true to keep the draft visible. The panel disables every editor control, including custom actions, while history is open. Closing it leaves the mounted transcript and composer intact.
+Standard React `section` attributes pass through, including `id`, `className`, `ref`, accessible names and DOM events. The default accessible name is “Agent chat”. Set `aria-label` for another name.
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+## Interaction
+
+The header and composer stay outside the scroll area. History keeps the conversation mounted and inert. When opened from a focused header control, history focuses the current enabled row or its first enabled button. Returning can restore focus to the header. [Viewport and scrolling](../chat-viewport/)
+
+## Map data to the panel
+
+**Recorded data.** A host can use the selected session’s ID as `sessionKey` and put its authorized turns in `children`. The panel never reads message or activity records itself.
+
+**Host and local state.** The Built-in Agent gives its transcript scroll ownership and switches views when the user opens Sessions. Window position, history selection, draft, permission and paging remain with the host.
+
+[See the assembled chat.](/components/chat/#assembled-chat)

@@ -7,21 +7,56 @@ description: Give a conversation an accessible name.
 
 import { ChatTranscriptSpec } from '../../../../components/specimens/components/chat/ChatTranscriptSpec'
 import source from '../../../../components/specimens/components/chat/ChatTranscriptSpec.tsx?raw'
+import { ChatTranscriptStatesSpec } from '../../../../components/specimens/components/chat/ChatTranscriptStatesSpec'
+import statesSource from '../../../../components/specimens/components/chat/ChatTranscriptStatesSpec.tsx?raw'
 
 # ChatTranscript
 
-Give a conversation an accessible name. Place its ordered messages or existing virtual list inside the log.
+Use ChatTranscript to group messages and turns in reading order. Put it inside the element that owns scrolling.
+
+## Read a complete turn
 
 <Preview source={source} filename="ChatTranscriptSpec.tsx">
   <ChatTranscriptSpec />
 </Preview>
 
-## Using the component
+## Read an interrupted archive
 
-The transcript uses a log landmark and turns off automatic live announcements. The app can announce a completed answer or a status separately. The transcript does not add a scroll container. Use the panel as the scroll owner or give scrolling to an existing virtual list.
+The final notice comes from the saved record. An interrupted run can still have a readable last message.
+
+<Preview source={statesSource} filename="ChatTranscriptStatesSpec.tsx">
+  <ChatTranscriptStatesSpec />
+</Preview>
+
+## Smallest example
+
+```tsx
+import { ChatMessage, ChatTranscript } from "@dreamlake/uikit";
+
+export function ReviewTranscript() {
+  return <ChatTranscript label="Release review"><ChatMessage role="assistant" source="All 18 tests passed." /></ChatTranscript>;
+}
+```
 
 ## Props
 
-The optional label defaults to Conversation. Children supply the ordered content, empty state, error or virtual list. Standard div props pass through, including id, ref, className and onScroll.
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Conversation"` | Accessible name of the transcript. |
+| `children` | `ReactNode` | None | Render messages and turns in their recorded order. |
+| `role` | `AriaRole` | `"log"` | Use a named region for an archived reader if appropriate. |
+| `aria-live` | `"off" \| "polite" \| "assertive"` | `"off"` | The default avoids announcing a whole transcript on every text update. |
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+Standard React `div` attributes pass through, including `id`, `className`, `ref`, accessible names and DOM events. The transcript adds no paging or scrolling by itself.
+
+## Interaction
+
+Tab moves through controls in the messages. Announce a short change with a separate status when needed.
+
+## Map data to the panel
+
+**Recorded data.** A source plugin returns `ChatSourceView.messages` with `id`, `role` and `text`. Use stable IDs for message keys and pass the role and text to ChatMessage. Combine activity with the owning turn only when that link is known.
+
+**Host and local state.** The Built-in Agent groups display messages into turns. Saved Sessions put a virtual list inside a named transcript. Paging, virtual rows and focus belong to the reader.
+
+[See the assembled chat.](/components/chat/#assembled-chat)

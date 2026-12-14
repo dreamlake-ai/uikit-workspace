@@ -7,20 +7,34 @@ description: Render Markdown, DreamLake references and layout directives in a ch
 
 import { ChatContentSpec } from '../../../../components/specimens/components/chat/ChatContentSpec'
 import source from '../../../../components/specimens/components/chat/ChatContentSpec.tsx?raw'
+import { ChatContentStatesSpec } from '../../../../components/specimens/components/chat/ChatContentStatesSpec'
+import statesSource from '../../../../components/specimens/components/chat/ChatContentStatesSpec.tsx?raw'
 
 # ChatContent
 
-Use ChatContent to show Markdown and DreamLake references in an assistant reply or a saved conversation. Its default view displays resource labels without loading files, opening terminals or contacting a service.
+Use ChatContent to render viewer-readable Markdown, DreamLake references and layout directives in a message.
+
+## Read a saved report
 
 <Preview source={source} filename="ChatContentSpec.tsx">
   <ChatContentSpec />
 </Preview>
 
+## Show a known Memo with a local preview
+
+The live renderer recognizes one Memo in the supplied text. The earlier review uses the standard label. Open the release handoff row to read the local excerpt.
+
+<Preview source={statesSource} filename="ChatContentStatesSpec.tsx">
+  <ChatContentStatesSpec />
+</Preview>
+
+## Smallest example
+
 ```tsx
-import { ChatContent } from '@dreamlake/uikit'
+import { ChatContent } from "@dreamlake/uikit";
 
 export function SavedReply() {
-  return <ChatContent text="Read :memo[release-handoff] for the results." />
+  return <ChatContent text="See :memo[release-handoff] for the test results." />;
 }
 ```
 
@@ -28,11 +42,21 @@ export function SavedReply() {
 
 | Prop | Type | Default | Use |
 | --- | --- | --- | --- |
-| `text` | `string` | Required | The viewer-readable Markdown source. An empty string renders no content. |
-| `mode` | `'read-only' \| 'live'` | `'read-only'` | Enables the host's directive renderer only in live mode. |
-| `renderDirective` | `(directive: ChatContentDirective, children: ReactNode) => ReactNode` | Built-in display | Supplies a host element for a recognized directive in live mode. Return `undefined` for the default display or `null` to omit it. |
+| `text` | `string` | Required | Readable Markdown. An empty string gives an empty body. |
+| `mode` | `"read-only" \| "live"` | `"read-only"` | Only live mode calls the host’s directive renderer. |
+| `renderDirective` | `(directive: ChatContentDirective, children: ReactNode) => ReactNode` | Built-in display | Return an authorized element, undefined to use the fallback, or null to omit it. |
 
-ChatContent has no internal selection, send or approval state. Markdown links use normal browser keyboard behavior. Host controls supply their own accessible name, keyboard behavior and focus handling. Use ChatMessage to name the author and give the message a stable anchor. [ChatMessage and the assembled chat](/components/chat/#chatmessage)
+ChatContent accepts the three props above. To name a message, apply styling or add an anchor, wrap the content in ChatMessage.
+
+### ChatContentDirective
+
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `form` | `"inline" \| "leaf" \| "container"` | Parsed | Where the directive appears in the Markdown. |
+| `name` | `string` | Parsed | Recognized, normalized name. The memo alias becomes note. |
+| `label` | `string` | Parsed | Plain label, or an empty string for a container. |
+| `attributes` | `Readonly<Record<string, string>>` | Parsed | Allowed attributes for this directive. |
+| `source` | `string` | Parsed | Exact Markdown span for the recognized directive. |
 
 ## Read the syntax
 
@@ -46,28 +70,14 @@ Resource names include `note`, `artifact`, `session`, `tmux`, `file`, `video`, `
 
 A single newline in prose stays a visible line break. Headings, emphasis, links, lists, blockquotes, fenced code, task lists and tables use the Markdown parser. Escaped directives and directives inside code stay literal. Unknown names, unsupported attributes and unclosed containers stay visible as source. Raw HTML renders as text. Images show their alt text. Links accept safe relative destinations, HTTP, HTTPS and email.
 
-## Connect a live resource
+## Interaction
 
-A `ChatContentDirective` supplies `form`, normalized `name`, plain `label`, named `attributes` and the exact `source` span. The second callback argument contains the rendered children of a container. The following host already knows which Memo the user may open.
+Tab reaches links and Copy code. The code button copies literal fenced text and announces the result. A custom renderer owns the keyboard access and accessible names of its controls.
 
-```tsx
-import { ChatContent } from '@dreamlake/uikit'
+## Map data to the panel
 
-export function ReviewReply({ openHandoff }: { openHandoff: () => void }) {
-  return (
-    <ChatContent
-      text="Read :memo[release-handoff] for the results."
-      mode="live"
-      renderDirective={directive => {
-        if (directive.name === 'note' && directive.label === 'release-handoff') {
-          return <button onClick={openHandoff}>Open release handoff</button>
-        }
-      }}
-    />
-  )
-}
-```
+**Recorded data.** Pass `ChatSourceMessage.text` or the app’s viewer-readable saved `message.text` as `text`. Parsed directives are part of this text. They carry a reference and convey no authority to open it.
 
-The app checks access again when opening the target. Keep authenticated URLs, upload credentials, resource loading and media playback in that host. For saved content, use the default mode, which ignores the callback. Hosts that support other authoring formats, custom resource widgets or syntax highlighting can supply their existing content renderer through ChatMessage's children.
+**Host and local state.** The Built-in Agent supplies a renderer for recognized live content. Saved Sessions select read-only mode. The host checks permission on each action and supplies all rich resource content. Raw provider payloads and private reasoning do not belong in this prop.
 
-Fenced code stays literal. **Copy code** writes the code to the clipboard only when the reader activates the button. The status reports whether the copy succeeded.
+[See the assembled chat.](/components/chat/#assembled-chat)

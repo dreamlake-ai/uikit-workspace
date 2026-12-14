@@ -4,14 +4,14 @@ import {
   AgentChatToolbar,
   ChatAttachment,
   ChatComposer,
+  ChatComposerChoice,
   ChatPanelAction,
   ChatQuote,
 } from "@dreamlake/uikit";
 
-import { ChatComposerChoiceSpec } from "./ChatComposerChoiceSpec";
-
 export function ChatComposerSpec() {
   const [draft, setDraft] = useState("Summarize the failing browser job.");
+  const [permission, setPermission] = useState("read-only");
   const [quote, setQuote] = useState(true);
   return (
     <ChatComposer
@@ -32,7 +32,21 @@ export function ChatComposerSpec() {
             icon={<Mic size={14} />}
             disabled
           />
-          <ChatComposerChoiceSpec />
+          <ChatComposerChoice
+            label="Permission level"
+            compact
+            value={permission}
+            triggerLabel={
+              permission === "read-only"
+                ? "Permissions: Read only"
+                : "Permissions: Full access"
+            }
+            options={[
+              { value: "read-only", label: "Read only" },
+              { value: "full", label: "Full access" },
+            ]}
+            onValueChange={setPermission}
+          />
         </AgentChatToolbar>
       }
       attachments={

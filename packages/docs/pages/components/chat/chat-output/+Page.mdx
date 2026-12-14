@@ -7,36 +7,65 @@ description: Inspect a result and its recorded source in place.
 
 import { ChatOutputSpec } from '../../../../components/specimens/components/chat/ChatOutputSpec'
 import source from '../../../../components/specimens/components/chat/ChatOutputSpec.tsx?raw'
+import { ChatOutputStatesSpec } from '../../../../components/specimens/components/chat/ChatOutputStatesSpec'
+import statesSource from '../../../../components/specimens/components/chat/ChatOutputStatesSpec.tsx?raw'
 
 # ChatOutput
 
-Use ChatOutput to show a tool result, a partial draft or a recorded response. Give the reader a Source tab when they can inspect the underlying text.
+Use ChatOutput to show a tool result, its readable source, or both. Put the output near the tool or draft that produced it.
+
+## Switch between a result and JSON
 
 <Preview source={source} filename="ChatOutputSpec.tsx">
   <ChatOutputSpec />
 </Preview>
 
-```tsx
-import { ChatOutput } from '@dreamlake/uikit'
+## Read partial output and a missing report
 
-export function RunResult() {
-  return <ChatOutput title="Unit tests" source="31 passed">All checks passed.</ChatOutput>
+The interrupted output has a literal source only. The expired report has a readable summary only.
+
+<Preview source={statesSource} filename="ChatOutputStatesSpec.tsx">
+  <ChatOutputStatesSpec />
+</Preview>
+
+## Smallest example
+
+```tsx
+import { ChatOutput } from "@dreamlake/uikit";
+
+export function RecordedResult() {
+  return <ChatOutput title="Unit tests" source="18 passed" />;
 }
 ```
-
-Use the result tab for the readable response and the source tab for permitted output text. The selected tab uses the same ink and underline as the Built-in Agent search result.
 
 ## Props
 
 | Prop | Type | Default | Use |
 | --- | --- | --- | --- |
-| `title` | `string` | Required | Names the result and its section. |
-| `children`, `source` | `ReactNode`, `string` | Optional | Children show the result. Source displays literal, selectable text. Tabs appear when both are available. |
-| `status`, `actions` | `string`, `ReactNode` | Optional | Show a recorded state such as “Save unconfirmed” and any available host actions. |
-| `value`, `defaultValue`, `onValueChange` | `'result' \| 'source'`, same, `(view: ChatOutputView) => void` | `'result'` | Control the active tab or select an initial tab. When only one view exists it is displayed directly. |
-| `resultLabel`, `sourceLabel` | `string` | `'Result'`, `'Source'` | Rename the tabs for the data, such as “Results” and “JSON”. |
-| `follow` | `boolean` | `false` | Follows appended source text inside the output. Scrolling up pauses following. Returning to the last 24 pixels resumes it. |
-| `sourceHeader`, `renderSource` | `ReactNode`, `(source: string) => ReactNode` | Optional | Add a source note or use a host highlighter for allowed source. A custom source renderer owns its scrolling. |
-| Native section props | `ComponentProps<'section'>` | Optional | Supply an anchor, class or accessible description. |
+| `title` | `string` | Required | Names the section and its format tabs. |
+| `children` | `ReactNode` | None | The result view. Used directly if there is no source. |
+| `source` | `string` | Unset | Viewer-readable literal text. Used directly if there is no result. |
+| `sourceHeader` | `ReactNode` | None | Host note above the literal source. |
+| `renderSource` | `(source: string) => ReactNode` | Built-in preformatted text | Render source with a host highlighter. A custom renderer owns its scrolling. |
+| `status` | `string` | Unset | Announce a short observed state. |
+| `value` | `ChatOutputView` | Local selection | Controlled view when both representations exist. |
+| `defaultValue` | `ChatOutputView` | `"result"` | Initial uncontrolled view. ChatOutputView is "result" or "source". |
+| `onValueChange` | `(view: ChatOutputView) => void` | Unset | Receive a tab selection. |
+| `resultLabel` | `string` | `"Result"` | Name of the result tab. |
+| `sourceLabel` | `string` | `"Source"` | Name of the source tab. |
+| `follow` | `boolean` | `false` | Follow appended literal source while its reader is within 24 px of the bottom. |
+| `actions` | `ReactNode` | None | Authorized controls beside the title. |
 
-Left and Right switch tabs. Home and End select the first and last tabs. The source view mounts when first selected. Returning to it preserves its scroll position. The source can receive keyboard focus for scrolling. The app supplies allowed text and any redaction or truncation notice. Place ChatOutput in an ActivityTimeline detail or after a message. [See the assembled chat](/components/chat/#assembled-chat).
+Standard React `section` attributes pass through, including `id`, `className`, `ref`, accessible names and DOM events. The component defines its own `title` and `defaultValue`.
+
+## Interaction
+
+Left and Right switch tabs. Home and End reach the first and last tabs. Source mounts on its first visit and keeps its scroll position when switching tabs.
+
+## Map data to the panel
+
+**Recorded data.** When a tool supplies a public result, its allowed detail may become the result. A missing result, partial success and an interrupted run must keep their original meaning. A tool’s name alone does not supply source text.
+
+**Host and local state.** AgentToolCalls provides authorized search results and allows temporary execution output only in the active view. MemoWritingPreview provides separate draft text. The host owns source filtering, truncation notices and actions. The selected tab and scroll position stay local.
+
+[See the assembled chat.](/components/chat/#assembled-chat)

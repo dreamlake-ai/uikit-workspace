@@ -7,21 +7,73 @@ description: Offer commands, people or resources beside the message input.
 
 import { ChatCommandListSpec } from '../../../../components/specimens/components/chat/ChatCommandListSpec'
 import source from '../../../../components/specimens/components/chat/ChatCommandListSpec.tsx?raw'
+import { ChatCommandListStatesSpec } from '../../../../components/specimens/components/chat/ChatCommandListStatesSpec'
+import statesSource from '../../../../components/specimens/components/chat/ChatCommandListStatesSpec.tsx?raw'
 
 # ChatCommandList
 
-Use ChatCommandList when suggestions should follow what the reader types. The Built-in Agent keeps focus in the editor while the arrow keys move between commands. The current command shows the Enter hint at its outer edge.
+Use ChatCommandList under a command or mention input. Keep focus in the input while the user reads or selects a result.
+
+## Choose a command
 
 <Preview source={source} filename="ChatCommandListSpec.tsx">
   <ChatCommandListSpec />
 </Preview>
 
-## Use it in a panel
+## Explain an unavailable command
 
-Pass **label** (the name of the list), **rows** (an array of `ChatCommandOption`), **selected** (the zero-based row index) and **onPick(index, newTab)**. Each row needs a stable `key` and a `label`. Supply an `icon`, `detail`, `mono` or `metaMono` to distinguish kinds of results. Optional `hint` and `altHint` describe available shortcuts. A `muted` row can explain why an item is unavailable. The app owns that decision.
+An offline trace stays visible. Enter or a click explains its state without attempting to open it.
 
-Set **match** to highlight the first matching text, **empty** for an empty list, or **dim** when the selected result is stale. The list uses “open” as the default Enter hint. A row can override it. Set **id** to connect the input with the list and its option IDs (`id-index`).
+<Preview source={statesSource} filename="ChatCommandListStatesSpec.tsx">
+  <ChatCommandListStatesSpec />
+</Preview>
 
-The host filters rows, moves the selection with arrow keys and handles Enter, Escape and composition. A click chooses the row. Control-click, Command-click or middle-click requests a new tab through the same callback. The component performs no navigation. Put it in the context slot above the composer.
+## Smallest example
 
-[See the assembled chat](/components/chat/#assembled-chat).
+```tsx
+import { ChatCommandList } from "@dreamlake/uikit";
+
+export function Commands({ choose }: { choose: (index: number) => void }) {
+  return <ChatCommandList label="Commands" rows={[{ key: "report", label: "Open report" }]} selected={0} onPick={choose} />;
+}
+```
+
+## Props
+
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `label` | `string` | Required | Accessible name of the listbox. |
+| `rows` | `readonly ChatCommandOption[]` | Required | Visible options in host order. |
+| `selected` | `number` | Required | Zero-based selected index. The list scrolls that row into view. |
+| `onPick` | `(index: number, newTab: boolean) => void` | Required | Request an option. Control-click, Command-click or middle-click sets newTab. |
+| `empty` | `ReactNode` | None | Content for a list with no rows. |
+| `match` | `string` | Unset | Highlight the first matching part of each label. |
+| `hint` | `string` | `"open"` | Default Enter hint for the selected item. |
+| `id` | `string` | Unset | Listbox ID. Option IDs use the listbox ID followed by a hyphen and the row index. |
+| `dim` | `boolean` | Off | Dim the selected row when results are stale. |
+
+Only the listed list props are accepted. Supply the combobox, query and listbox association in the host.
+
+### ChatCommandOption
+
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `key` | `string` | Required | Stable option identity. |
+| `label` | `string` | Required | Visible result label. |
+| `detail` | `string` | Unset | Secondary text such as a path or status. |
+| `mono` | `boolean` | Off | Set the label in monospace. |
+| `icon` | `ReactNode` | None | Small decorative mark. |
+| `metaMono` | `boolean` | Off | Set the detail in monospace. |
+| `muted` | `boolean` | Off | Mark an unavailable option. The host guards its action. |
+| `hint` | `string` | List hint | Override the selected row’s Enter hint. |
+| `altHint` | `string` | Unset | Secondary shortcut hint when there is room. |
+
+## Interaction
+
+The input handles arrow keys, Enter, Escape and composition. Set its `aria-controls` to the listbox ID and `aria-activedescendant` to the selected option ID. A muted option still calls onPick so the host can explain why it is unavailable.
+
+## Map data to the panel
+
+**Host and local state only.** AgentPickList uses this view for the app’s command choices. The host supplies authorized commands, visible results and shortcut semantics. The active index, search text and stale-selection indicator belong to the current picker. Text in a tool result never executes a command.
+
+[See the assembled chat.](/components/chat/#assembled-chat)
