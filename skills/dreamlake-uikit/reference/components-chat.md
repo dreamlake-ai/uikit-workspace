@@ -1,10 +1,51 @@
 # Chat
 
+Start with what the agent reported. A message, tool update, result, question or approval has a different place in the conversation. The host supplies the reader’s permissions and callbacks. The [state guide](#from-a-record-to-a-view) follows those records into the panel, and the [component index](#find-a-component) groups the parts by their job.
+
 ## Assembled chat
 
 Open **Read integration report** to see why the check failed. Select the same row to close it. Expand **Worked** to see both recorded calls.
 
 This example uses AgentChatTurn in the same order as the Built-in Agent. The request comes first, followed by recorded work, any files produced, and the answer. The two receipts identify tool calls. The host supplies the authorized unit test report separately. Long plain-text requests fold at 240 px. Widening the panel shows the whole request when it fits. Copy sits beside the sender. Usage sits above the editor, and the workspace stays in its left gutter. The Resources label sits above the row of tools. Window and service actions are disabled in this local example. The examples use local data.
+
+## From a record to a view
+
+Bind each observation to its authorized source, session and turn. Keep a stable ID for the message block, tool attempt or request. Apply updates in the source’s order. The same ID updates the same row. Use a separate ID when the source reports a distinct attempt.
+
+| Record or observation | What can change | What the reader sees |
+| --- | --- | --- |
+| Message | A delta appends text. A snapshot replaces the block. A final or interrupted block stops receiving text. | ChatTranscript holds the ordered log. ChatMessage renders the author, text and Copy. ChatContent handles Markdown and authorized directives. |
+| Tool call | Pending, running, complete, failed, cancelled, interrupted or uncertain. Progress and a result can arrive separately. | ToolCall keeps one row for the attempt. ActivityTimeline keeps active work and problems in view. ChatOutput can show a permitted result and its literal source. |
+| Agent | Identity, status, and an explicit parent when reported. Two tools alone do not identify two agents. | AgentTree nests recorded children. AgentDetails shows the selected agent. Missing or cyclic links leave agents at the top level. |
+| Public summary or error | A source can publish, truncate or withhold a summary, interrupt a stream, or report an error. | ReasoningBlock shows the released excerpt and availability. A recorded error stays visible in ActivityTimeline. |
+| Information request | A named request specifies text or known choices and a recorded outcome. Some sources can explicitly keep a request open for follow-up. | ChatInputRequest displays the question. Its input needs a live answer callback. A stored request shows only recorded facts. |
+| Approval request | A pending request can receive an explicit grant, denial, expiry, cancellation or other outcome. | ChatDecision shows the proposed action and confirmed result. Only an authorized live host supplies approval callbacks. A read error can leave a pending request unresolved. |
+| Attachment or resource reference | The record identifies the reference. Current access and preview content come from the host. | ChatAttachment, ChatResource or ChatOutput shows what the reader may open. A reference alone never starts a fetch or a tool. |
+| Turn end | Complete, failed, cancelled or interrupted. Individual calls keep their own outcomes. | AgentChatTurn keeps the request, recorded activity, result files and available answer together. |
+
+### A tool update in one turn
+
+The source starts tool `report-1` in turn `review`. A later observation in that turn reports a failure for the same attempt. The host validates and orders both observations, then passes this item to ToolCall or ActivityTimeline.
+
+```tsx
+import type { ChatActivityItem } from "@dreamlake/uikit";
+
+const report: ChatActivityItem = {
+  id: "report-1",
+  kind: "tool",
+  label: "Read integration report",
+  status: "failed",
+  detail: "The report expired.",
+};
+```
+
+A separate retry receives its own ID. If a saved entry contains only a tool-role preview, the host shows an uncertain result. Keep raw arguments, private reasoning and temporary execution output out of display records. The [source guide](/components/chat/chat-sources/) documents the pure source readers. Other hosts can supply authorized view records directly.
+
+### Ask for information or permission
+
+A question asks the user for data. An approval asks whether a particular action may proceed. Each has its own request ID. In this local example, answering one leaves the other pending. Inspect the source to see how the two request kinds select their components.
+
+The host owns authorization, delivery, expiry checks and errors. Draft text and selected choices live in the form until submission. A recorded approval or answer is safe to read in a saved session without an execution callback.
 
 ## Chat panel states
 
@@ -58,35 +99,60 @@ The app can give inline tool details its existing search-result formats, permitt
 
 ## Find a component
 
-| Need | Reference |
-| --- | --- |
-| Show the acting namespace and the controls available in this conversation | <a id="agentchattoolbar" href="/components/chat/agent-chat-toolbar/">AgentChatToolbar</a> |
-| Present a Built-in Agent request, its work, files and reply | <a id="agentchatturn" href="/components/chat/agent-chat-turn/">AgentChatTurn</a> |
-| Assemble a window or embedded panel | <a id="chatpanel" href="/components/chat/chat-panel/">ChatPanel</a> |
-| Name a conversation or switch tabs | <a id="chatpanelheader" href="/components/chat/chat-panel-header/">ChatPanelHeader</a> |
-| Add an accessible panel action | <a id="chatpanelaction" href="/components/chat/chat-panel-action/">ChatPanelAction</a> |
-| Start with a question or prompt | <a id="chatempty" href="/components/chat/chat-empty/">ChatEmpty</a> |
-| See work that needs a decision or review | <a id="chatattentionsummary" href="/components/chat/chat-attention-summary/">ChatAttentionSummary</a> |
-| Open recent conversations | <a id="chathistory" href="/components/chat/chat-history/">ChatHistory</a> |
-| Follow the end of a conversation or keep a reading position | <a id="chatviewport" href="/components/chat/chat-viewport/">ChatViewport</a> |
-| Name the message log | <a id="chattranscript" href="/components/chat/chat-transcript/">ChatTranscript</a> |
-| Render Markdown and DreamLake resource content | <a id="chatcontent" href="/components/chat/chat-content/">ChatContent</a> |
-| Show an author's response and attachments | <a id="chatmessage" href="/components/chat/chat-message/">ChatMessage</a> |
-| Follow work within a turn | <a id="activitytimeline" href="/components/chat/activity-timeline/">ActivityTimeline</a> |
-| Read a shared summary and open its full text | <a id="reasoningblock" href="/components/chat/reasoning-block/">ReasoningBlock</a> |
-| Inspect a recorded tool result | <a id="toolcall" href="/components/chat/tool-call/">ToolCall</a> |
-| See agent ownership | <a id="agenttree" href="/components/chat/agent-tree/">AgentTree</a> |
-| Inspect a selected record | <a id="agentdetails" href="/components/chat/agent-details/">AgentDetails</a> |
-| Show selected source lines in a draft | <a id="chatquote" href="/components/chat/chat-quote/">ChatQuote</a> |
-| Attach a file or context item | <a id="chatattachment" href="/components/chat/chat-attachment/">ChatAttachment</a> |
-| Compare a tool result with its public source | <a id="chatoutput" href="/components/chat/chat-output/">ChatOutput</a> |
-| Play an authorized reply | <a id="chatplayback" href="/components/chat/chat-playback/">ChatPlayback</a> |
-| Open a permitted resource | <a id="chatresource" href="/components/chat/chat-resource/">ChatResource</a> |
-| Read or respond to a decision | <a id="chatdecision" href="/components/chat/chat-decision/">ChatDecision</a> |
-| Compose a message or view a saved footer | <a id="chatcomposer" href="/components/chat/chat-composer/">ChatComposer</a> |
-| Pick an available composer setting | <a id="chatcomposerchoice" href="/components/chat/chat-composer-choice/">ChatComposerChoice</a> |
-| Navigate available commands | <a id="chatcommandlist" href="/components/chat/chat-command-list/">ChatCommandList</a> |
-| Read usage supplied by the host | <a id="chatusage" href="/components/chat/chat-usage/">ChatUsage</a> |
+Choose the record you have, then the component that presents it. Panel and composer controls consume host capabilities and local state.
+
+### Messages and results
+
+| Component | Input | Use |
+| --- | --- | --- |
+| <a id="agentchatturn" href="/components/chat/agent-chat-turn/">AgentChatTurn</a> | Session and turn group | Present a Built-in Agent request, its work, files and reply |
+| <a id="chattranscript" href="/components/chat/chat-transcript/">ChatTranscript</a> | Ordered messages in the conversation | Name the message log |
+| <a id="chatmessage" href="/components/chat/chat-message/">ChatMessage</a> | Message role, source and displayable metadata | Show an author's response and attachments |
+| <a id="chatcontent" href="/components/chat/chat-content/">ChatContent</a> | Authorized text and directive blocks | Render Markdown and DreamLake resource content |
+| <a id="chatattachment" href="/components/chat/chat-attachment/">ChatAttachment</a> | Attachment reference or local draft attachment | Attach a file or context item |
+| <a id="chatresource" href="/components/chat/chat-resource/">ChatResource</a> | Authorized resource reference and preview | Open a permitted resource |
+| <a id="chatoutput" href="/components/chat/chat-output/">ChatOutput</a> | Shareable result and optional literal source | Compare a tool result with its public source |
+
+### Work and agents
+
+| Component | Input | Use |
+| --- | --- | --- |
+| <a id="activitytimeline" href="/components/chat/activity-timeline/">ActivityTimeline</a> | Activity items for one turn | Follow work within a turn |
+| <a id="toolcall" href="/components/chat/tool-call/">ToolCall</a> | One tool attempt and its status | Inspect a recorded tool result |
+| <a id="reasoningblock" href="/components/chat/reasoning-block/">ReasoningBlock</a> | Shareable summary and its availability | Read a shared summary and open its full text |
+| <a id="agenttree" href="/components/chat/agent-tree/">AgentTree</a> | Agent identity and recorded parent links | See agent ownership |
+| <a id="agentdetails" href="/components/chat/agent-details/">AgentDetails</a> | Selected observation and permitted detail | Inspect a selected record |
+
+### Questions and approvals
+
+| Component | Input | Use |
+| --- | --- | --- |
+| <a id="chatinputrequest" href="/components/chat/chat-input-request/">ChatInputRequest</a> | Information request, answer mode and confirmed status | Ask for missing information |
+| <a id="chatdecision" href="/components/chat/chat-decision/">ChatDecision</a> | Approval request and confirmed outcome | Read or respond to a decision |
+| <a id="chatattentionsummary" href="/components/chat/chat-attention-summary/">ChatAttentionSummary</a> | Host aggregation of requests and failures | See work that needs a decision or review |
+
+### Panel and history
+
+| Component | Input | Use |
+| --- | --- | --- |
+| <a id="chatpanel" href="/components/chat/chat-panel/">ChatPanel</a> | Host placement, view and capability slots | Assemble a window or embedded panel |
+| <a id="chatpanelheader" href="/components/chat/chat-panel-header/">ChatPanelHeader</a> | Host title, tabs and window actions | Name a conversation or switch tabs |
+| <a id="chatpanelaction" href="/components/chat/chat-panel-action/">ChatPanelAction</a> | A host capability and its availability | Add an accessible panel action |
+| <a id="chathistory" href="/components/chat/chat-history/">ChatHistory</a> | Authorized session summaries and host paging | Open recent conversations |
+| <a id="chatempty" href="/components/chat/chat-empty/">ChatEmpty</a> | No visible turns and host-supplied prompts | Start with a question or prompt |
+| <a id="chatviewport" href="/components/chat/chat-viewport/">ChatViewport</a> | Local reading position and host follow policy | Follow the end of a conversation or keep a reading position |
+
+### Composer and controls
+
+| Component | Input | Use |
+| --- | --- | --- |
+| <a id="chatcomposer" href="/components/chat/chat-composer/">ChatComposer</a> | Local draft and live host capabilities | Compose a message or view a saved footer |
+| <a id="agentchattoolbar" href="/components/chat/agent-chat-toolbar/">AgentChatToolbar</a> | Host namespace, status and available actions | Show the acting namespace and the controls available in this conversation |
+| <a id="chatcomposerchoice" href="/components/chat/chat-composer-choice/">ChatComposerChoice</a> | Host-selected setting and allowed choices | Pick an available composer setting |
+| <a id="chatcommandlist" href="/components/chat/chat-command-list/">ChatCommandList</a> | Host suggestions and local keyboard selection | Navigate available commands |
+| <a id="chatquote" href="/components/chat/chat-quote/">ChatQuote</a> | Selected reference and host return action | Show selected source lines in a draft |
+| <a id="chatplayback" href="/components/chat/chat-playback/">ChatPlayback</a> | Host playback state and local audio settings | Play an authorized reply |
+| <a id="chatusage" href="/components/chat/chat-usage/">ChatUsage</a> | Usage counters reported by the host | Read usage supplied by the host |
 
 ## Existing parts
 

@@ -12,12 +12,44 @@ Set `sender`, `timestamp`, `dateTime` and `status` from the actual record. The s
 
 Supply children to display a block from your own application. This local example lays out two reports in the space the message provides. Copy still uses Morgan’s original request.
 
-## Props and actions
+## Schema and states
 
-The required `role` is user, assistant, system or tool. `label` names the article for accessibility and supports existing callers. Children supply an optional body override. `appearance` accepts plain or conversation. A supplied source uses the conversation appearance by default. Attachments sit above the user bubble. The optional `actions` slot holds extra controls, and standard article props include id, ref and className.
+The message record supplies its role, authorized text and recorded origin. An assistant delta extends the existing message block. A final snapshot supplies the settled text. The host can use the status slot to mark streaming or interruption. Only the live host can attach reply and execution-related actions. The panel can still copy an authorized saved source.
 
-`onReply`, `onSpeak`, `onFork` and `onRewind` offer host-owned actions. `speaking` reflects the current speech state. The live host controls availability and checks access. Set `readOnly` for an archived conversation. Copying authorized text remains a local reading action.
+## Props
 
-[See the rich reply and its recovery in the assembled chat.](/components/chat/#rich-reply-and-recovery)
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `role` | `"user" \| "assistant" \| "system" \| "tool"` | Required | Use the recorded message role. |
+| `source` | `string` | Omitted | Render the original permitted text and use it for Copy. |
+| `format` | `"text" \| "markdown"` | Text for user, Markdown otherwise | Set explicitly for known rich user content. |
+| `sender` | `string` | Omitted | Show recorded attribution beside Copy. |
+| `label` | `string` | Accessible name falls back to sender or role | Name the article; it can also supply the signature in conversation appearance. |
+| `appearance` | `"plain" \| "conversation"` | Conversation when sender or source is supplied | Choose the transcript treatment. |
+| `timestamp` | `string` | Omitted | Display a formatted recorded time without moving Copy. |
+| `dateTime` | `string` | Omitted | Machine-readable value for the time element. |
+| `status` | `string` | Omitted | Display the host’s status for this message. |
+| `children` | `ReactNode` | Body from source | Override the rendered body and keep the original source for Copy. |
+| `attachments` | `ReactNode` | Omitted | Place authorized attachments with the message. |
+| `actions` | `ReactNode` | Omitted | Extra actions supplied by the host. Pass only actions allowed in this view. |
+| `renderDirective` | `ChatContentProps["renderDirective"]` | Omitted | Render DreamLake directives through a live, authorized renderer. |
+| `onCopyText` | `(source: string) => void \| Promise<void>` | Browser clipboard | Copy the original string. Success and failure are announced. |
+| `onReply` | `() => void` | Omitted | Enable the live Reply action. |
+| `onSpeak` | `() => void` | Omitted | Handle Read aloud or Stop reading. |
+| `speaking` | `boolean` | false | Show the active playback action. |
+| `onFork` | `() => void` | Omitted | Handle Fork in the live host. |
+| `onRewind` | `() => void` | Omitted | Handle Rewind in the live host. |
+| `readOnly` | `boolean` | false | Suppress the built-in live actions and live directive renderer. |
+| `className` | `string` | Omitted | Add classes to the article. |
 
-The default **format** is `text` for a user message and `markdown` for other roles. A person can type `**bold**` literally in a question. Set `format="markdown"` when the host knows a message contains formatted content. Copy keeps the original source in either format. A short plain-text bubble fits its text. A Markdown or custom element body gets the available bubble width so tables, columns and resource previews can lay out their contents. A long plain-text request folds at 240 pixels and fades at the bottom. The fold follows the text when the panel width or font size changes. Select Show all below the text to open it. A request with interactive content stays open so its controls remain reachable.
+Other standard article attributes are forwarded. A long plain-text request folds at 240 pixels. The fold follows the text when the panel width or font size changes. Select **Show all** to open it. Interactive rich content stays reachable.
+
+## Smallest example
+
+```tsx
+import { ChatMessage } from "@dreamlake/uikit";
+
+<ChatMessage role="assistant" source="All 18 unit tests passed." />
+```
+
+[State guide](/components/chat/#from-a-record-to-a-view) · [Assembled chat](/components/chat/#assembled-chat)

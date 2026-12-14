@@ -1,25 +1,56 @@
 # ChatViewport
 
-Use ChatViewport between the header and composer to give the conversation one place to scroll. ChatPanel includes it by default. Scroll up to pause following. Scroll back to the bottom to resume.
+Use ChatViewport when a conversation needs one scroll area between its header and composer. Follow the end of a live turn or leave an archive at its reading position.
+
+## Load earlier messages
+
+## Read from the beginning
+
+This saved excerpt disables following. Focus the region and use the arrow keys, or scroll by touch.
+
+## Smallest example
 
 ```tsx
-import { ChatViewport, ChatTranscript } from '@dreamlake/uikit'
+import { ChatViewport } from "@dreamlake/uikit";
 
-<ChatViewport sessionKey={sessionId}>
-  <ChatTranscript>{messages}</ChatTranscript>
-</ChatViewport>
+export function SavedExcerpt() {
+  return <ChatViewport className="h-32" sessionKey="build-301" followOutput={false}>Build 301 passed.</ChatViewport>;
+}
 ```
 
-## Load older messages
+## Props
 
-Scroll to a check in the example, then select **Load earlier checks**. Older records appear above your place.
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `sessionKey` | `string` | Unset | Reset following and scroll bookkeeping when the active session changes. |
+| `followOutput` | `boolean` | `true` | Follow the end while the reader is there. |
+| `bottomThreshold` | `number` | 48 CSS px | Distance from the bottom within which following can resume. |
+| `children` | `ReactNode` | None | Content to scroll. |
+| `ref` | `Ref<HTMLDivElement>` | Unset | Ref to the actual scroll element. |
+| `onScroll` | `UIEventHandler<HTMLDivElement>` | Unset | Observe ordinary scroll events. |
 
-## Choose the scroll owner
+Standard React `div` attributes pass through, including `id`, `className`, `ref`, accessible names and DOM events. Set `tabIndex={0}` and a name for an independently keyboard-scrollable region.
 
-The default `followOutput` is true. Set it to false for a static reading view. Change **sessionKey** when the conversation changes. The default **bottomThreshold** is 48 pixels. The element also accepts div props, including **ref**, **onScroll** and **tabIndex**. The viewport uses ordinary browser scrolling and respects wheel, touch, keyboard and scrollbar input. The header and composer are siblings of the viewport.
+### useChatScroll
 
-When a virtual list or transcript already scrolls, use `scrollOwner="content"` on ChatPanel. Import **useChatScroll** with the same options and give its **container** ref to that element. A virtual list can call **onScroll** when its offset changes and **follow** when its range is measured. The hook adjusts the current viewport while the reader follows the end. **pause()** suspends following for an inspection. **preserveAnchor(row)** captures a visible row before prepending history and returns a function to call after the new rows render. A stable **data-chat-anchor** value can identify the row if React replaces its element.
+Pass the same three scroll options to `useChatScroll(options?)` for a virtual list or a custom scroll element. Bind the returned `container` ref to the element that actually scrolls.
 
-[See the assembled panel](/components/chat/#assembled-chat).
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `container` | `RefObject<HTMLDivElement \| null>` | Owned by hook | Attach this ref to the scroll element. |
+| `follow` | `() => void` | Returned function | Follow the end after content changes when following is active. |
+| `onScroll` | `() => void` | Returned function | Recalculate the reading position after a virtual-list scroll. |
+| `pause` | `() => void` | Returned function | Pause following while inspecting a row. |
+| `preserveAnchor` | `(row: HTMLElement \| null) => () => void` | Returned function | Capture a visible row before prepending. Call the returned function after rendering. A stable data-chat-anchor identifies a replaced element. |
 
-While earlier rows finish measuring, the viewport keeps a focused control visible. Touch, wheel and navigation keys return control of the reading position to the reader.
+## Interaction
+
+Scroll up to pause following. Return to the bottom to resume. The hook keeps a focused control visible during measurements. Wheel, touch and navigation keys return scrolling to the reader.
+
+## Map data to the panel
+
+**Recorded data.** Use the actual conversation ID as `sessionKey`. Give rows stable IDs from their records for anchor restoration.
+
+**Local state.** Following, pausing and the reading position belong to this viewer. Saved Sessions use the same hook on the VirtualListFlow scroll element. When a list already scrolls, use `scrollOwner="content"` on ChatPanel.
+
+[See the assembled chat.](/components/chat/#assembled-chat)
