@@ -10,29 +10,40 @@ import source from '../../../../components/specimens/components/chat/ReasoningBl
 
 # ReasoningBlock
 
-Use ReasoningBlock for a short progress summary the provider released for display.
+Use ReasoningBlock to show a progress summary the provider explicitly shared. Open the interrupted summary to read its available text.
 
 <Preview source={source} filename="ReasoningBlockSpec.tsx">
   <ReasoningBlockSpec />
 </Preview>
 
-## Using the component
+## Schema and states
 
-The short excerpt appears on the same quiet line as the Built-in Agent’s shared summary. The named action sits after the excerpt. A screen reader can read the excerpt before reaching that action. Select **Show summary** to open the detail. Select **Hide summary** or press Escape to close it. A keyboard reader can focus and scroll a long detail inside the panel. Pass only text the provider shares for display. If a stream ends early or the provider withholds the summary, describe what happened in the status or note.
+Use the source’s public excerpt and availability. An interrupted summary can retain its released portion. A withheld summary has an availability note. Neither a missing summary nor a running tool supplies text to fill in.
 
 ## Props
 
-| Prop | Type | Use |
-| --- | --- | --- |
-| `summary` | `string` | Required excerpt or availability label. It stays visible when collapsed. |
-| `children` | `ReactNode` | Optional public detail. Without it, the excerpt has no toggle. |
-| `open`, `onOpenChange` | `boolean`, `(open: boolean) => void` | Let the host control disclosure. The callback also reports changes in uncontrolled use. |
-| `defaultOpen` | `boolean` | Start an uncontrolled disclosure open. Defaults to `false`. |
-| `alwaysOpen` | `boolean` | Show the detail without a second toggle in an already expanded timeline or detail view. Defaults to `false`. |
-| `toggleLabels` | `{ show: string; hide: string }` | Put a named action beside the excerpt. By default the excerpt itself is the toggle. |
-| `detailLabel` | `string` | Name the scrollable detail for assistive technology. Defaults to `Shared summary`. |
-| `status`, `note` | `ReactNode` | Keep a brief status or availability note visible when the reader closes the disclosure. Status changes are announced politely. |
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `summary` | `string` | Required | Use the shareable excerpt or a factual availability label. |
+| `children` | `ReactNode` | Omitted | Supply the released detail. With no detail the excerpt has no toggle. |
+| `open` | `boolean` | Uncontrolled | Set the open state from the host. |
+| `defaultOpen` | `boolean` | false | Start an uncontrolled summary open. |
+| `onOpenChange` | `(open: boolean) => void` | Omitted | Receive changes from the disclosure. |
+| `alwaysOpen` | `boolean` | false | Show the body inside an already expanded timeline item. |
+| `toggleLabels` | `{ show: string; hide: string }` | Omitted | Name the button separately from the excerpt. The default makes the excerpt the toggle. |
+| `detailLabel` | `string` | Shared summary | Name the scrollable detail region. |
+| `status` | `ReactNode` | Omitted | Announce a brief status while the disclosure is open or closed. |
+| `note` | `ReactNode` | Omitted | Explain a redaction, truncation or interruption. |
+| `className` | `string` | Omitted | Add classes to the root div. |
 
-The root accepts standard `div` attributes. A live update keeps the reader’s open or closed choice. Keep private reasoning out of the excerpt and detail.
+Standard div attributes are forwarded. Enter opens the named button. Escape returns focus to it. A screen reader encounters the excerpt before the named action.
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+## Smallest example
+
+```tsx
+import { ReasoningBlock } from "@dreamlake/uikit";
+
+<ReasoningBlock summary="Checked the unit report">18 tests passed.</ReasoningBlock>
+```
+
+[State guide](/components/chat/#from-a-record-to-a-view) · [Assembled chat](/components/chat/#assembled-chat)

@@ -10,18 +10,31 @@ import source from '../../../../components/specimens/components/chat/AgentDetail
 
 # AgentDetails
 
-Use AgentDetails to explain a selected agent or tool beside its conversation.
+Use AgentDetails to read a selected agent or tool record in context. Select a reviewer to compare a successful result with a failure.
 
 <Preview source={source} filename="AgentDetailsSpec.tsx">
   <AgentDetailsSpec />
 </Preview>
 
-## Using the component
+## Schema and states
 
-Use a standalone detail view when the host has already selected a record. Inside ActivityTimeline, the tool row already identifies the call and its status. Only the result and its authorized actions need to appear beneath it.
+The selected observation supplies its label, status and public detail. The successful reviewer has an authorized resource. The failed reviewer has an error explanation. Selection and the return position belong to the host.
 
 ## Props
 
-item is a required ChatActivityItem. Its plain-text detail appears below the header. Children can supply additional safe content. Set `inline` when the opening row already shows the name and status. Its default is false. When the host supplies onClose(), the reader can close the detail from its heading or press Escape. In onClose, return focus to the control that opened the detail.
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `item` | `ChatActivityItem` | Required | Pass the current observation with its conversation-scoped ID, kind, label and status. |
+| `children` | `ReactNode` | Omitted | Append a permitted output or resource. |
+| `inline` | `boolean` | false | Use inside an existing disclosure that already names the record. This makes the repeated heading screen-reader only. |
+| `onClose` | `() => void` | Omitted | Close from the heading or Escape. Restore focus to the control that selected the record. |
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+## Smallest example
+
+```tsx
+import { AgentDetails } from "@dreamlake/uikit";
+
+<AgentDetails item={{ id: "review", kind: "agent", label: "Test reviewer", status: "complete" }} />
+```
+
+[State guide](/components/chat/#from-a-record-to-a-view) · [Assembled chat](/components/chat/#assembled-chat)

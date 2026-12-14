@@ -10,20 +10,32 @@ import source from '../../../../components/specimens/components/chat/ToolCallSpe
 
 # ToolCall
 
-Use ToolCall to show one tool attempt. Select its row to read the available result.
+Use ToolCall for one tool attempt. Open a row to inspect its result in the conversation.
 
 <Preview source={source} filename="ToolCallSpec.tsx">
   <ToolCallSpec />
 </Preview>
 
-## Using the component
+## Schema and states
 
-The name and status stay visible. Failed tools carry both an icon and a text label. When an item has detail, Enter, Space or a tap opens the result directly beneath the tool. Select the same row to close it. A row without a result or callback remains plain text.
+A tool start and its progress use one ID. Update that row when its result arrives. The example shows all seven activity statuses. The failed call and its replacement have different IDs. A missing exit status stays uncertain. A row with no detail has no disclosure.
 
 ## Props
 
-item is a required ChatActivityItem. Set detail to public text and progress to the source’s latest progress, when available. Optional onSelect(item) gives the host control over selection. Keep the same React key for updates to this call. Give a retry its own key.
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `item` | `ChatActivityItem` | Required | Pass the current observation with its conversation-scoped ID, kind, label and status. |
+| `children` | `ReactNode` | Omitted | Place a permitted result such as ChatOutput under the call. Otherwise the row uses item.detail. |
+| `onSelect` | `(item: ChatActivityItem) => void` | Omitted | Handle selection in the host. Supplying this callback gives the host ownership of detail selection. |
 
-Pass optional children to format the recorded result inside its disclosure. A host can supply a button to open a file it already has permission to show. A custom result replaces the plain detail text.
+Enter or Space opens the result. Select the row again or press Escape to close it and return focus. Opening stored output is a reading action.
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+## Smallest example
+
+```tsx
+import { ToolCall } from "@dreamlake/uikit";
+
+<ToolCall item={{ id: "unit", kind: "tool", label: "Read unit tests", status: "complete", detail: "18 passed" }} />
+```
+
+[State guide](/components/chat/#from-a-record-to-a-view) · [Assembled chat](/components/chat/#assembled-chat)

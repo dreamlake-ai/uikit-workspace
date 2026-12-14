@@ -10,18 +10,33 @@ import source from '../../../../components/specimens/components/chat/AgentTreeSp
 
 # AgentTree
 
-Show who worked on a task. A branch connects an agent to its explicitly recorded parent.
+Use AgentTree to show which agents worked in parallel and which agent owns a child. Open the completed reviewer to inspect its report.
 
 <Preview source={source} filename="AgentTreeSpec.tsx">
   <AgentTreeSpec />
 </Preview>
 
-## Using the component
+## Schema and states
 
-Use a standalone tree when the view is about people and their work. ActivityTimeline already groups its tool rows under the recorded agents. The tree preserves sibling order. A missing parent or a cycle leaves the affected agent at the top level. A name, time or recipient cannot establish a relationship. Give each agent a unique ID in this conversation.
+Only agent observations form this tree. Explicit parent IDs connect the test reader to its reviewer. The API reviewer can still be running when a sibling fails. A record whose parent is absent or cyclic remains visible as a root. The host can also pair controlled selection with AgentDetails.
 
 ## Props
 
-items is a required readonly array of ChatActivityItem. The tree shows agent records. When an agent has detail, its row can open that text in place. Optional renderDetail(item) supplies an authorized result. To control selection in another view, pass selectedId and onSelect(item). Tab reaches each interactive row. Enter or Space activates it. An empty list renders nothing.
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `items` | `readonly ChatActivityItem[]` | Required | Pass agent observations in source order. Other kinds are filtered out. |
+| `selectedId` | `string` | Omitted | Mark the selected row when the host manages selection. |
+| `onSelect` | `(item: ChatActivityItem) => void` | Omitted | Handle selection in the host. Supplying this callback gives the host ownership of detail selection. |
+| `renderDetail` | `(item: ChatActivityItem) => ReactNode` | Omitted | Supply an authorized result for this item. Return nothing when the reader has no detail to inspect. |
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+Without an onSelect callback, a row with detail opens in place. Enter and Space activate the focused row. An empty tree renders nothing.
+
+## Smallest example
+
+```tsx
+import { AgentTree } from "@dreamlake/uikit";
+
+<AgentTree items={[{ id: "review", kind: "agent", label: "Test reviewer", status: "running" }]} />
+```
+
+[State guide](/components/chat/#from-a-record-to-a-view) · [Assembled chat](/components/chat/#assembled-chat)

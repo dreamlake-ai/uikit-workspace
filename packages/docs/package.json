@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "gen:llms": "node scripts/gen-llms.mjs",
     "check:llms": "node scripts/gen-llms.mjs --check",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:chat-references": "node scripts/check-chat-references.mjs"
   },
   "dependencies": {
     "@dreamlake/dockit": "0.2.36",

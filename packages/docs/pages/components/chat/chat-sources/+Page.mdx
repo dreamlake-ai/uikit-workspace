@@ -59,8 +59,32 @@ The reader checks the scope, sorts by sequence and accepts the first observation
 
 A `ChatSourcePlugin` has an `id` for its format and a synchronous `read(record)` method. Return an array of `ChatSourceChange` values. A message change supplies `{ type: 'message', message: { id, role, text } }` with role `user` or `assistant`. An activity change supplies `{ type: 'activity', item }`. Use the fields of `ChatActivityItem`. A completion can omit the label to retain the one already shown. Supply a parent ID only when the source identifies it. Plugins run as trusted application code.
 
+## Show a question or an approval
+
+Use the public `ChatRequestView` type when the source identifies a request for information or a decision. A tool call alone supplies no request. Keep the request ID separate from the optional tool call ID. Bind both to the original conversation before supplying a callback.
+
+```tsx
+import { ChatDecision, ChatInputRequest, type ChatRequestView } from '@dreamlake/uikit'
+
+export function SavedRequest({ request }: { request: ChatRequestView }) {
+  return request.kind === 'input'
+    ? <ChatInputRequest request={request} readOnly />
+    : <ChatDecision request={request} readOnly />
+}
+```
+
+| Observation | Display |
+| --- | --- |
+| A question names its prompt and allowed answers | Choose text, a single choice, or several choices. Offer another text answer only if the source allows it. |
+| An authorized live question is pending or continued | Give `ChatInputRequest` the host's `onAnswer` callback. It returns the request ID and a transient response. The host confirms the new status. |
+| A pending approval identifies an action and its scope | Give `ChatDecision` the live callbacks the viewer may use. A recorded grant for one use has status `allowed-once`. |
+| A request has a final or unknown outcome | Show that status. A saved request has no live controls, even if its last recorded status was pending. |
+| The prompt was withdrawn or the record lacks a stable ID | Omit the request. Do not recover its text from previous activity. |
+
+These are component inputs. The three source readers above return messages and activities. A host with a separate question or approval source supplies the request view itself. See the [inline example with both requests](/components/chat/#questions-and-approvals).
+
 ## Access and persistence
 
 Authorize and redact input in the host before calling a reader. The source plugin consumes ordinary data. UIKit handles presentation. The host owns transport, account access, archive policy, session recovery and user actions. Keep commands, credentials, private reasoning and live approval handles outside display records. Render saved content with read-only actions.
 
-The UIKit source types describe how to build a display view. Applications keep their own durable records. DreamLake's proposed `ChatRecordV1` belongs to its app and can project to the same `ChatActivityItem`. A Babble room or a Threads landing view can also pass authorized data to Chat components through its own adapter. This package includes the three readers listed above.
+The UIKit source types describe how to build a display view. Applications can keep ordered records for replay. DreamLake's proposed `ChatRecordV1` belongs to its app and can project to the same `ChatActivityItem`. A Babble room or a Threads landing view can also pass authorized data to Chat components through its own adapter. This package includes the three readers listed above.

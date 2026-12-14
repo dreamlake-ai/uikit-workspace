@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ActivityTimeline,
   ChatComposer,
@@ -7,6 +8,7 @@ import {
   ChatPanelHeader,
   ChatTranscript,
   type ChatActivityItem,
+  type ChatApprovalRequest,
 } from "@dreamlake/uikit";
 
 const work: ChatActivityItem[] = [
@@ -59,6 +61,12 @@ const work: ChatActivityItem[] = [
 ];
 
 export function ParallelSpec() {
+  const [decision, setDecision] = useState<ChatApprovalRequest>({
+    kind: "approval",
+    requestId: "retry-log",
+    title: "Retry the browser log download?",
+    status: "pending",
+  });
   return (
     <ChatPanel
       aria-label="Release checks in progress"
@@ -73,7 +81,10 @@ export function ParallelSpec() {
         />
       }
     >
-      <ChatTranscript label="Release checks" className="space-y-2 px-[25px] py-3">
+      <ChatTranscript
+        label="Release checks"
+        className="space-y-2 px-[25px] py-3"
+      >
         <ChatMessage
           role="user"
           sender="You"
@@ -88,7 +99,9 @@ export function ParallelSpec() {
         />
         <ActivityTimeline items={work} defaultOpen />
         <ChatDecision
-          title="Retry the browser log download?"
+          request={decision}
+          onAllow={() => setDecision({ ...decision, status: "allowed" })}
+          onDeny={() => setDecision({ ...decision, status: "denied" })}
           description="The first attempt timed out."
         />
       </ChatTranscript>
