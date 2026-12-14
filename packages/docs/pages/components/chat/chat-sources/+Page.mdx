@@ -1,6 +1,6 @@
 ---
 title: Chat sources
-section: Chat / Agent
+section: Chat / Overview
 order: 116
 description: Read an authorized DSH turn or a direct vendor log and pass display data to UIKit Chat.
 ---
@@ -81,7 +81,7 @@ export function SavedRequest({ request }: { request: ChatRequestView }) {
 | A request has a final or unknown outcome | Show that status. A saved request has no live controls, even if its last recorded status was pending. |
 | The prompt was withdrawn or the record lacks a stable ID | Omit the request. Do not recover its text from previous activity. |
 
-These are component inputs. The three source readers above return messages and activities. A host with a separate question or approval source supplies the request view itself. See the [inline example with both requests](/components/chat/#questions-and-approvals).
+These are component inputs. The three source readers above return messages and activities. A host with a separate question or approval source supplies the request view itself. See the [inline example with both requests](/components/chat/#ask-for-information-or-permission).
 
 ## Access and persistence
 
