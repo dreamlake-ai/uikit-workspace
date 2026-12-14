@@ -90,6 +90,7 @@ export function ChatPanel<Item = unknown>({
               <ChatPanelAction
                 label="Recent conversations"
                 icon={<History size={16} />}
+                className="relative size-[22px] min-h-[22px] min-w-[22px] rounded-[6px] opacity-100 after:absolute after:-inset-px after:content-[''] pointer-coarse:min-h-[22px] pointer-coarse:min-w-[22px]"
                 aria-expanded={showingHistory}
                 aria-controls={showingHistory ? historyId : undefined}
                 disabled={!canChangeView}
