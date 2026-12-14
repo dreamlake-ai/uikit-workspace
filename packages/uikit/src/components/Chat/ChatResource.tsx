@@ -1,4 +1,3 @@
-import { ChatHoverSurface } from "./ChatHoverSurface";
 import { ChevronRight, FileText } from "lucide-react";
 import {
   useId,
