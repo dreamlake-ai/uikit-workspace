@@ -82,6 +82,47 @@ In the built-in textarea, Enter sends or queues through the available callback. 
 
 The host owns `permissions.value`, either `"read-only"` or `"full-access"`. Opening the menu or moving between rows leaves the level unchanged. Enter or a tap on the other row calls `onChange(value)` once. Escape returns focus to the trigger. `disabled` prevents changes. The compact eye or shield button opens upward. Set `compact={false}` for the labeled settings button. In a custom toolbar, place `<ChatComposer.Permissions {...permissions} />` among its controls. App authorizations, project grants and host permissions still apply.
 
+## Put controls in the native toolbar
+
+Use `ChatComposer.Toolbar` in the `toolbar` slot when the order of several host controls matters. Its `namespace` shows the resource scope above the controls. Pass the live permission control as a child to place it between the other actions. Use the built-in `permissions` prop when that is the only control.
+
+```tsx
+import { useState } from "react";
+import { Command } from "lucide-react";
+import { ChatComposer } from "@dreamlake/uikit/chat";
+
+export function ProjectDraft({ openCommands }: { openCommands: () => void }) {
+  const [draft, setDraft] = useState("");
+  return (
+    <ChatComposer
+      value={draft}
+      onValueChange={setDraft}
+      context="@release"
+      contextPlacement="gutter"
+      toolbar={
+        <ChatComposer.Toolbar namespace="release">
+          <button type="button" aria-label="Open in-chat slash commands"
+            className={ChatComposer.toolbarButtonClass()} onClick={openCommands}>
+            <Command size={13} aria-hidden />
+          </button>
+        </ChatComposer.Toolbar>
+      }
+    />
+  );
+}
+```
+
+| Toolbar prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `beforeNamespace` | `ReactNode` | None | Place a quote or switching status before the namespace. |
+| `namespace` | `string \| null` | None | Show “Resources ·” and the current namespace. |
+| `status` | `ReactNode` | None | Place a live status after the namespace. |
+| `children` | `ReactNode` | None | Supply the commands, project instructions, permissions, dictation or model controls available to this reader. |
+| `controlsId` | `string` | None | Connect the host’s expand button to the capability group with `aria-controls`. |
+| `hideControls` | `boolean` | `false` | Hide the capability group while keeping the namespace and status visible. |
+
+`ChatComposer.toolbarButtonClass(active?: boolean)` returns the Built-in Agent’s compact icon-button classes. The default is inactive. The host supplies a button or link, its accessible name and the permitted action.
+
 ## Resource insertion
 
 Supply `resources.scopeKey` and an `options` array. Change the key when the account, conversation, project or access scope changes. Each row has a stable `id`, a `kind`, its visible `label`, the complete `insertText` and an optional `description`. Use `"context"` for an @ mention or a directive name such as `"memo"`. The host supplies the exact reference text and the permitted rows. UIKit searches this list locally.

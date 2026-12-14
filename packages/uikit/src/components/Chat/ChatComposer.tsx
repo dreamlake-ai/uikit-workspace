@@ -1,3 +1,7 @@
+import {
+  AgentChatToolbar,
+  agentChatToolbarButtonClass,
+} from "./AgentChatToolbar";
 import { chatHoverItem } from "./chatItemStyles";
 import {
   ChatComposerPermissions,
@@ -404,3 +408,5 @@ export function ChatComposer({
 }
 
 ChatComposer.Permissions = ChatComposerPermissions;
+ChatComposer.Toolbar = AgentChatToolbar;
+ChatComposer.toolbarButtonClass = agentChatToolbarButtonClass;
