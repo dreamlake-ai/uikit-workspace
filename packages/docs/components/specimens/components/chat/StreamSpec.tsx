@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@dreamlake/uikit";
 import {
   ChatBubble,
@@ -50,6 +50,28 @@ const events = [
 
 export function StreamSpec() {
   const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(() => {
+      setStep(step + 1);
+      if (step + 1 === events.length) setPlaying(false);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [playing, step]);
+  const captions = [
+    "Send a question and a Memo reference",
+    "Attach this turn to the session",
+    "Show the shared summary",
+    "Start reading the checklist",
+    "Read the report in parallel",
+    "Mark the checklist as read",
+    "Keep the missing report visible",
+    "Start one reply",
+    "Append the unit test result",
+    "Append the missing check",
+    "Finish the reply",
+  ];
   const calls = new Map<string, ChatActivityItem>();
   let summary = "",
     reply = "";
@@ -82,41 +104,95 @@ export function StreamSpec() {
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
+          onClick={() => {
+            if (last) setStep(0);
+            setPlaying(!playing);
+          }}
+        >
+          {playing ? "Pause" : last ? "Replay" : "Play"}
+        </Button>
+        <Button
+          size="sm"
           variant="secondary"
           disabled={!step}
-          onClick={() => setStep(step - 1)}
+          onClick={() => {
+            setPlaying(false);
+            setStep(step - 1);
+          }}
         >
           Back
         </Button>
-        <Button size="sm" onClick={() => setStep(last ? 0 : step + 1)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setPlaying(false);
+            setStep(last ? 0 : step + 1);
+          }}
+        >
           {last ? "Restart" : "Next event"}
         </Button>
         <span role="status" className="text-uikit-12 text-uikit-muted">
           {step ? "Event " + step + " of " + events.length : "POST /agent/chat"}
         </span>
       </div>
-      <pre className="m-0 min-h-20 whitespace-pre-wrap rounded-md bg-uikit-ink-5 p-3 font-uikit-mono text-uikit-12 [overflow-wrap:anywhere]">
-        {step
-          ? "data: " + JSON.stringify(events[step - 1])
-          : JSON.stringify(request, null, 2)}
-      </pre>
-      <ChatBubble sender="You" source={request.message} format="markdown" />
-      {summary && (
-        <ChatThink
-          record={{
-            text: summary,
-            status: step === 2 ? "streaming" : "complete",
+      <div>
+        <progress
+          aria-label="Events received"
+          className="block h-1 w-full overflow-hidden rounded-full bg-uikit-ink-5 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-uikit-accent [&::-moz-progress-bar]:bg-uikit-accent"
+          max={events.length}
+          value={step}
+        />
+        <p className="mb-1 mt-3 text-uikit-13 font-medium">{captions[step]}</p>
+        <details className="text-uikit-12 text-uikit-muted">
+          <summary className="cursor-pointer">
+            {step ? "SSE · " + events[step - 1].type : "Request body"}
+          </summary>
+          <pre className="mt-2 whitespace-pre-wrap rounded-md bg-uikit-ink-5 p-3 font-uikit-mono text-uikit-11 text-uikit-ink [overflow-wrap:anywhere]">
+            {step
+              ? "data: " + JSON.stringify(events[step - 1])
+              : JSON.stringify(request, null, 2)}
+          </pre>
+        </details>
+      </div>
+      <div className="grid content-start gap-2 rounded-xl border border-uikit-faint bg-uikit-bg p-4">
+        <ChatBubble
+          className="p-0"
+          sender="You"
+          source={request.message}
+          format="markdown"
+          references={{
+            ":memo[release-checklist]": {
+              title: "Release checklist",
+              href: "/components/chat/chat-reply/#release-checklist",
+            },
           }}
         />
-      )}
-      {!!items.length && <ChatThoughtChain items={items} />}
-      {reply && (
-        <ChatReply
-          sender="Assistant"
-          status={last ? "Complete" : "Writing…"}
-          source={reply}
-        />
-      )}
+        {!summary && (
+          <p className="m-0 text-uikit-12 text-uikit-muted">
+            {step
+              ? "Waiting for the reviewer…"
+              : "Press Play to see how the reply arrives."}
+          </p>
+        )}
+        {summary && (
+          <ChatThink
+            record={{
+              text: summary,
+              status: step === 2 ? "streaming" : "complete",
+            }}
+          />
+        )}
+        {!!items.length && <ChatThoughtChain items={items} defaultOpen />}
+        {reply && (
+          <ChatReply
+            className="p-0"
+            sender="Release reviewer"
+            status={last ? "Complete" : "Writing…"}
+            source={reply}
+          />
+        )}
+      </div>
       {last && (
         <details className="min-w-0 text-uikit-12">
           <summary className="cursor-pointer">Merged view data</summary>

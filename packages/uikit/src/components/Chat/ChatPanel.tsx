@@ -334,7 +334,7 @@ export function ChatPanelHeader({
         className={cn(
           "flex min-h-10 min-w-0 shrink-0 items-center gap-1 px-3 pt-1.5",
           (tabs || children) &&
-            "bg-[var(--dl-shell-bg,var(--color-uikit-ink-5))]",
+            "bg-[var(--dl-shell-bg,var(--uikit-workspace-bg))] [--uikit-document-surface:var(--uikit-chat-face,var(--bg))] [--uikit-document-strip-surface:var(--dl-shell-bg,var(--uikit-workspace-bg))]",
           className,
         )}
       >

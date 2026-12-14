@@ -1,18 +1,47 @@
 import { useState } from "react";
-import { ChatComposer } from "@dreamlake/uikit/chat";
+import { ChatComposer, ChatReply, ChatBubble } from "@dreamlake/uikit/chat";
 
 export function ChatComposerStatesSpec() {
   const [draft, setDraft] = useState("");
-  const [stopped, setStopped] = useState(false);
+  const [request, setRequest] = useState(
+    "Compare the failing sign-in run with build 420.",
+  );
+  const [running, setRunning] = useState(true);
+  const [queued, setQueued] = useState<string[]>([]);
   return (
-    <div className="w-full max-w-xl space-y-3">
+    <div className="mx-auto grid w-full max-w-xl gap-2">
+      <ChatBubble sender="You" source={request} />
+      <ChatReply
+        sender="Release reviewer"
+        source={
+          running
+            ? "Reading the two browser traces…"
+            : "Stopped before the comparison finished."
+        }
+      />
+      {queued.map((message, index) => (
+        <ChatBubble key={index} sender="You" source={message} status="Queued" />
+      ))}
       <ChatComposer
         value={draft}
         onValueChange={setDraft}
         context="@release"
-        status={stopped ? "idle" : "streaming"}
-        onStop={() => setStopped(true)}
-        placeholder="Add a follow-up…"
+        status={running ? "streaming" : "idle"}
+        onQueue={() => {
+          setQueued([...queued, draft]);
+          setDraft("");
+        }}
+        onStop={() => {
+          setRunning(false);
+          setDraft([...queued, draft].filter(Boolean).join("\n"));
+          setQueued([]);
+        }}
+        onSend={() => {
+          setRequest(draft);
+          setDraft("");
+          setRunning(true);
+        }}
+        placeholder={running ? "Queue a follow-up…" : "Start a new comparison…"}
       />
       <ChatComposer placeholder="Saved review · read only" />
     </div>

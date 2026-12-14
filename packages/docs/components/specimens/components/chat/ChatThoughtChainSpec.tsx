@@ -9,9 +9,10 @@ const items: ChatActivityItem[] = [
     id: "list",
     kind: "tool",
     parentId: "api",
-    label: "Read open PRs",
+    label: "List open pull requests",
     status: "complete",
-    detail: "PR #42 is open.",
+    detail:
+      "PR #42 is open against main. Its latest commit changes the session cookie path.",
   },
   { id: "web", kind: "agent", label: "Web reviewer", status: "running" },
   {
@@ -57,7 +58,7 @@ export function ChatThoughtChainSpec() {
             expanded
             record={{
               status: "complete",
-              text: "The PR list and the test report cover different checks.",
+              text: "I found the sign-in change in PR #42. I’ll check the new browser run before recommending a merge.",
             }}
           />
         )

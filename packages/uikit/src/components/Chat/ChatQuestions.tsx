@@ -212,22 +212,24 @@ function QuestionGroup({
       aria-label="Agent questions"
       {...section}
       className={cn(
-        "min-w-0 rounded border border-uikit-faint p-3 text-sm",
+        "min-w-0 overflow-hidden rounded-xl border border-uikit-faint bg-uikit-bg p-3 text-sm",
         className,
       )}
     >
       {linked.length > 1 && (
-        <TabRow
-          tabs={tabs}
-          value={active!}
-          onValueChange={setSelection}
-          aria-label="Questions"
-          minTabWidth={72}
-          preferredTabWidth={160}
-          minTabHeight={32}
-          startEdge="flush"
-          className="uikit-tab-row-compact mb-2"
-        />
+        <div className="-mx-3 -mt-3 mb-3 bg-[var(--uikit-workspace-bg)] px-2 pt-1.5">
+          <TabRow
+            tabs={tabs}
+            value={active!}
+            onValueChange={setSelection}
+            aria-label="Questions"
+            minTabWidth={72}
+            preferredTabWidth={132}
+            minTabHeight={32}
+            startEdge="flush"
+            className="uikit-tab-row-compact"
+          />
+        </div>
       )}
       {linked.map(({ item, key, target }, index) => (
         <div

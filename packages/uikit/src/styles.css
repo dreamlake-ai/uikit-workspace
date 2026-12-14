@@ -856,23 +856,27 @@ html[data-theme="dark"] {
    is painted during the exit; details never enter the closing surface. */
 /* The floating Built-in Agent uses this translucent surface in both themes. */
 .uikit-chat-window {
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  --uikit-chat-face: var(--bg);
+  background: color-mix(in srgb, var(--uikit-chat-face) 80%, transparent);
   -webkit-backdrop-filter: saturate(140%) blur(18px);
   backdrop-filter: saturate(140%) blur(18px);
   box-shadow: 0 1px 2px var(--shadow-tint-1), 0 4px 12px var(--shadow-panel-1), 0 16px 40px var(--shadow-panel-1);
 }
 html[data-theme="dark"] .uikit-chat-window {
-  background: color-mix(in srgb, color-mix(in srgb, var(--ink) 6%, var(--bg)) 88%, transparent);
+  --uikit-chat-face: color-mix(in srgb, var(--ink) 6%, var(--bg));
+  background: color-mix(in srgb, var(--uikit-chat-face) 88%, transparent);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .uikit-chat-window {
-    background: color-mix(in srgb, color-mix(in srgb, var(--ink) 6%, var(--bg)) 88%, transparent);
+    --uikit-chat-face: color-mix(in srgb, var(--ink) 6%, var(--bg));
+    background: color-mix(in srgb, var(--uikit-chat-face) 88%, transparent);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   html .uikit-chat-window,
   html[data-theme] .uikit-chat-window {
-    background: var(--bg);
+    --uikit-chat-face: var(--bg);
+    background: var(--uikit-chat-face);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

@@ -95,7 +95,7 @@ export function ReasoningBlock({
           <CollapsibleTrigger
             ref={button}
             className={cn(
-              "flex min-h-6 max-w-full items-center gap-2 px-1.5 py-0.5 leading-[18px]",
+              "flex min-h-6 max-w-full items-center gap-1 py-0.5 leading-[18px]",
               chatItemStyle,
             )}
           >

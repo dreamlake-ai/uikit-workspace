@@ -2,9 +2,12 @@ import {
   AgentChatToolbar,
   agentChatToolbarButtonClass,
 } from "./AgentChatToolbar";
+import { ChatComposerChoice } from "./ChatComposerChoice";
+import { useComposedRef } from "../../lib/useModalPresence";
 import { chatHoverItem } from "./chatItemStyles";
 import {
   ChatComposerPermissions,
+  ComposerPending,
   type ChatComposerPermissionsProps,
 } from "./ChatComposerPermissions";
 import {
@@ -28,6 +31,7 @@ export interface ChatComposerProps extends Omit<
   "onChange" | "onSubmit"
 > {
   readOnly?: boolean;
+  inputRef?: ComponentProps<"textarea">["ref"];
   value?: string;
   onValueChange?: (value: string) => void;
   onSend?: () => void;
@@ -59,6 +63,7 @@ export function ChatComposer({
   readOnly = false,
   disabled = false,
   value,
+  inputRef,
   onValueChange,
   onSend,
   onStop,
@@ -87,6 +92,7 @@ export function ChatComposer({
   const contextId = useId();
   const composing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useComposedRef(input, inputRef);
   const prefix = useRef<HTMLSpanElement>(null);
   const custom = children != null;
   const saved = !custom && value == null;
@@ -185,7 +191,8 @@ export function ChatComposer({
     hasEditor && editable ? commands : undefined,
   );
   const pending = status !== "idle";
-  const submit = !inactive && canSend && (pending ? onQueue : onSend);
+  const submit =
+    !inactive && !picker.command && canSend && (pending ? onQueue : onSend);
   const click = submit || (!inactive && pending ? onStop : undefined);
   const actionLabel = pending
     ? submit
@@ -248,7 +255,9 @@ export function ChatComposer({
                   inert={inactive}
                   className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5"
                 >
-                  {toolbar}
+                  <ComposerPending.Provider value={pending}>
+                    {toolbar}
+                  </ComposerPending.Provider>
                   {permissions && (
                     <ChatComposerPermissions
                       {...permissions}
@@ -294,7 +303,7 @@ export function ChatComposer({
                   </div>
                 )}
                 <textarea
-                  ref={input}
+                  ref={editorRef}
                   aria-label="Message"
                   data-composer=""
                   aria-describedby={context != null ? contextId : undefined}
@@ -417,6 +426,7 @@ export function ChatComposer({
   );
 }
 
+ChatComposer.Choice = ChatComposerChoice;
 ChatComposer.Permissions = ChatComposerPermissions;
 ChatComposer.Toolbar = AgentChatToolbar;
 ChatComposer.toolbarButtonClass = agentChatToolbarButtonClass;

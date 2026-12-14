@@ -2,7 +2,15 @@
 
 [Step through a running call and its receipt](/components/chat/#follow-one-stream). Each new attempt gets its own ID.
 
-Use ChatThoughtChain for the recorded work in one turn. Active tools and failures stay visible while the reader inspects an answer.
+ChatThoughtChain groups observable work in one turn. A chain can contain only tool calls. [ChatThink](/components/chat/chat-think/) displays a shared reasoning summary when one exists.
+
+## Inspect tool calls
+
+Open **Read sign-in trace** to inspect the input, duration and returned data. The tool read the file successfully. The test recorded inside it timed out.
+
+## Parallel agents and a retry
+
+Active tools and failures stay visible while the reader inspects an answer.
 
 Open Read integration report to inspect the failed attempt. Its replacement has a separate ID. The browser reader appears under the web reviewer because the source identifies its parent.
 

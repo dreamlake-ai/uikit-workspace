@@ -18,7 +18,7 @@ Use ChatQuestions for information the agent needs. Use [ChatApproval](/component
 
 ## Answer related questions
 
-Choose a baseline to advance automatically. Check one or more tests, press **Next question** and write a note. You can revisit any tab before **Submit answers** sends the group once. This example stays local.
+Select anywhere on a baseline row to advance, or type another build and press **Next question**. Select one or more checks, then write a note. Review any tab before **Submit answers** sends the group once. This example stays local.
 
 <Preview source={source} filename="ChatQuestionsSpec.tsx">
   <ChatQuestionsSpec />
@@ -84,7 +84,7 @@ export function SavedQuestion() {
 
 A group must come from one authorized source, session, turn and call. Keep records from different sources separate before rendering. A different call is excluded. Missing or ambiguous identifiers leave that question readable with no action. Two questions can share a request ID when each has its own explicit question ID.
 
-An input of `{ kind: "text" }` accepts a written answer. An input of `{ kind: "choice", choices: [{ id, label }] }` accepts one suggested answer. Set `multiple: true` to accept several options and `allowText: true` to accept another answer. An empty answer cannot submit. The source may allow an answer while `pending` or `continued`. The `answered`, `expired`, `cancelled`, `failed` and `unknown` states show the receipt.
+An input of `{ kind: "text" }` accepts a written answer. An input of `{ kind: "choice", choices: [{ id, label, description? }] }` accepts one suggested answer. The optional `description` explains a choice and stays out of the submitted answer. Set `multiple: true` to accept several options and `allowText: true` to accept another answer. An empty answer cannot submit. The source may allow an answer while `pending` or `continued`. The `answered`, `expired`, `cancelled`, `failed` and `unknown` states show the receipt.
 
 Use arrow keys on the tabs. Tab into a question and use Space to choose. Enter adds a line in a text field. The next tab receives focus as you advance.
 

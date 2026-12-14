@@ -20,8 +20,8 @@ export function ChatApprovalSpec() {
       <ChatApproval
         request={{
           kind: "approval",
-          requestId: "preview:trace:24",
-          title: "May I open the browser trace for PR 24?",
+          requestId: "preview:trace:421",
+          title: "May I open the browser trace for PR #42?",
           status,
         }}
         description="Read the sign-in trace from build 421 once. No other build or file will be opened."
@@ -34,18 +34,18 @@ export function ChatApprovalSpec() {
       <ChatApproval
         request={{
           kind: "approval",
-          requestId: "preview:trace:19",
-          title: "Open the browser trace for PR 19",
+          requestId: "preview:trace:420",
+          title: "Read the passing trace from build 420",
           status: "allowed-once",
         }}
-        description="Access was granted for this trace only."
+        description="The reviewer compared the original cookie path with the latest run."
         readOnly
       />
       <ChatApproval
         request={{
           kind: "approval",
-          requestId: "preview:trace:16",
-          title: "Open the browser trace for PR 16",
+          requestId: "preview:trace:419",
+          title: "Download the expired log from build 419",
           status: "expired",
         }}
         readOnly

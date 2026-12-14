@@ -19,9 +19,19 @@ const questions: ChatQuestionItem[] = [
       status: "pending",
       input: {
         kind: "choice",
+        allowText: true,
         choices: [
-          { id: "main", label: "Latest main build" },
-          { id: "stable", label: "Last production release" },
+          {
+            id: "main",
+            label: "Latest main build",
+            description:
+              "Compare with build 420 to isolate changes in this PR.",
+          },
+          {
+            id: "stable",
+            label: "Last production release",
+            description: "Include all changes since the last deployment.",
+          },
         ],
       },
     },
@@ -37,11 +47,24 @@ const questions: ChatQuestionItem[] = [
       status: "pending",
       input: {
         kind: "choice",
+        allowText: true,
         multiple: true,
         choices: [
-          { id: "unit", label: "Unit tests" },
-          { id: "browser", label: "Browser sign-in" },
-          { id: "mobile", label: "Mobile layout" },
+          {
+            id: "unit",
+            label: "Unit tests",
+            description: "Check session expiry and redirect handling.",
+          },
+          {
+            id: "browser",
+            label: "Browser sign-in",
+            description: "Follow the login flow through to the dashboard.",
+          },
+          {
+            id: "mobile",
+            label: "Mobile layout",
+            description: "Check the sign-in form at 390 px.",
+          },
         ],
       },
     },
@@ -60,15 +83,25 @@ const questions: ChatQuestionItem[] = [
   },
 ];
 export function ChatQuestionsSpec() {
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<string[]>();
   if (submitted)
     return (
-      <div className="flex items-center justify-between gap-3 text-uikit-13">
+      <div className="grid gap-3 text-uikit-13">
         <span role="status">All three answers submitted together.</span>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+          {submitted.map((answer, index) => (
+            <div key={index} className="contents">
+              <dt className="text-uikit-muted">{questions[index].tabLabel}</dt>
+              <dd className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {answer}
+              </dd>
+            </div>
+          ))}
+        </dl>
         <button
           type="button"
           className="text-uikit-muted hover:underline"
-          onClick={() => setSubmitted(false)}
+          onClick={() => setSubmitted(undefined)}
         >
           Start again
         </button>
@@ -78,7 +111,20 @@ export function ChatQuestionsSpec() {
     <ChatQuestions
       scope={scope}
       questions={questions}
-      onSubmitAnswers={() => setSubmitted(true)}
+      onSubmitAnswers={(answers) =>
+        setSubmitted(
+          answers.map(({ answer }, index) => {
+            const input = questions[index].request.input;
+            const labels =
+              input.kind === "choice"
+                ? input.choices
+                    .filter((choice) => answer.choiceIds.includes(choice.id))
+                    .map((choice) => choice.label)
+                : [];
+            return [...labels, answer.text].filter(Boolean).join(", ");
+          }),
+        )
+      }
     />
   );
 }

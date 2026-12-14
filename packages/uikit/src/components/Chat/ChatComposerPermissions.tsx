@@ -1,5 +1,12 @@
 import { Check, ChevronDown, Eye, ShieldAlert } from "lucide-react";
-import { useContext, useEffect, useId, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { agentChatToolbarButtonClass } from "./AgentChatToolbar";
 import { ChatAnchoredPopup, ChatControlsEnabled } from "./ChatAnchoredPopup";
 import { moveChatListFocus } from "./moveChatListFocus";
@@ -10,6 +17,8 @@ export interface ChatComposerPermissionsProps {
   disabled?: boolean;
   compact?: boolean;
 }
+
+export const ComposerPending = createContext(false);
 
 const levels = [
   {
@@ -36,7 +45,8 @@ export function ChatComposerPermissions({
   compact = true,
 }: ChatComposerPermissionsProps) {
   const [open, setOpen] = useState(false);
-  const allowed = useContext(ChatControlsEnabled) && !disabled;
+  const pending = useContext(ComposerPending);
+  const allowed = useContext(ChatControlsEnabled) && !pending && !disabled;
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const full = value === "full-access";

@@ -67,7 +67,10 @@ export function ChatAttachment({
           toggle(false);
         }
       }}
-      className={cn("min-w-0 max-w-full", open && "basis-full")}
+      className={cn(
+        "flex min-w-0 max-w-full flex-col items-start",
+        open && "basis-full",
+      )}
     >
       <ChatHoverSurface>
         <div className="inline-flex max-w-full items-center rounded-md bg-uikit-ink-5">
@@ -107,7 +110,7 @@ export function ChatAttachment({
         <section
           id={previewId}
           aria-label={label + " preview"}
-          className="my-1 min-w-0 border-l border-uikit-faint pl-2"
+          className="mt-1 min-w-0 max-w-full rounded-lg border border-uikit-faint px-3 py-2 text-start text-uikit-12"
         >
           <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>
         </section>

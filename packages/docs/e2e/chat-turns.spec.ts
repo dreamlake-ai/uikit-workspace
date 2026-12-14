@@ -97,7 +97,19 @@ for (const width of [390, 1280]) {
       await page.goto("/components/chat/chat-bubble/");
       await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: /unit-tests.csv/ }).click();
-      await expect(page.getByText("18 passed · 0 failed · 32 s")).toBeVisible();
+      const preview = page.getByRole("region", {
+        name: "unit-tests.csv preview",
+      });
+      await expect(preview).toContainText("suite,passed,failed,seconds");
+      await expect(preview).toContainText("redirect,4,0,8");
+      const right = async (element: typeof preview) =>
+        element.evaluate((node) => node.getBoundingClientRect().right);
+      expect(
+        Math.abs(
+          (await right(preview)) -
+            (await right(page.getByRole("button", { name: /unit-tests.csv/ }))),
+        ),
+      ).toBeLessThan(1);
       const toggle = page.getByRole("button", { name: "View source" });
       await toggle.click();
       await expect(page.locator("[data-chat-role=user]").nth(1)).toContainText(
@@ -110,6 +122,217 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("button", { name: "Show less" }),
       ).toBeVisible();
+    });
+    test("preserves the draft and selection when cancelling commands and guards slash submissions", async ({
+      page,
+    }) => {
+      await page.goto("/components/chat/chat-composer/");
+      await page.waitForLoadState("networkidle");
+      const editor = page
+        .getByRole("group", { name: "Message composer", exact: true })
+        .first();
+      const input = editor.getByRole("textbox");
+      await input.fill("Compare with main");
+      await input.evaluate((node) =>
+        (node as HTMLTextAreaElement).setSelectionRange(8, 12),
+      );
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await editor
+          .getByRole("button", { name: "Open in-chat slash commands" })
+          .click();
+        await expect(
+          page.getByRole("listbox", { name: "Chat commands" }),
+        ).toBeVisible();
+        await input.press("Escape");
+        await expect(input).toBeFocused();
+        await expect(input).toHaveValue("Compare with main");
+        expect(
+          await input.evaluate((node) => [
+            (node as HTMLTextAreaElement).selectionStart,
+            (node as HTMLTextAreaElement).selectionEnd,
+          ]),
+        ).toEqual([8, 12]);
+      }
+      await editor.getByRole("button", { name: /Model, Default/ }).click();
+      await page.getByRole("menuitemradio", { name: "Fast" }).click();
+      await expect(
+        editor.getByRole("button", { name: "Model, Fast" }),
+      ).toBeVisible();
+      await input.fill("/unknown");
+      await expect(
+        editor.getByRole("button", { name: "Send message" }),
+      ).toBeDisabled();
+      await input.press("Control+Enter");
+      await expect(input).toHaveValue("/unknown");
+      await input.fill("/review PR #43");
+      await input.press("Enter");
+      await expect(input).toHaveValue(
+        "Review **PR #43** against :memo[release-checklist].",
+      );
+      const running = page
+        .getByRole("group", { name: "Message composer", exact: true })
+        .nth(1);
+      await running.getByRole("textbox").fill("Check the redirect.");
+      await running.getByRole("button", { name: "Queue message" }).click();
+      await running.getByRole("button", { name: "Stop response" }).click();
+      await expect(running.getByRole("textbox")).toHaveValue(
+        "Check the redirect.",
+      );
+      await running.getByRole("button", { name: "Send message" }).click();
+      await expect(
+        running.getByRole("button", { name: "Stop response" }),
+      ).toBeVisible();
+    });
+    test("renders a single answer with linked references and separate thinking and tool records", async ({
+      page,
+    }) => {
+      await page.goto("/components/chat/chat-reply/");
+      await page.waitForLoadState("networkidle");
+      const reply = page.locator("[data-chat-role=assistant]").first();
+      await expect(reply.getByRole("tab")).toHaveCount(0);
+      for (const id of ["release-checklist", "sign-in-trace"]) {
+        const link = reply.locator('a[href$="#' + id + '"]');
+        await expect(link.locator("svg")).toBeVisible();
+        const popup = page.waitForEvent("popup");
+        await link.click();
+        const target = await popup;
+        await expect(target.locator("#" + id)).toBeInViewport();
+        await target.close();
+      }
+      await page.goto("/components/chat/chat-think/");
+      await page.waitForLoadState("networkidle");
+      const thinking = page.getByRole("button", {
+        name: "Thinking",
+        exact: true,
+      });
+      await thinking.press("Enter");
+      await expect(
+        page.getByRole("region", { name: "Provider summary" }),
+      ).toContainText("commit IDs");
+      await thinking.press("Escape");
+      await expect(thinking).toHaveAttribute("aria-expanded", "false");
+      await page.goto("/components/chat/chat-thought-chain/");
+      await page.waitForLoadState("networkidle");
+      await page
+        .getByRole("button", { name: "Read sign-in trace, Complete" })
+        .first()
+        .click();
+      const detail = page
+        .getByRole("region", { name: "Activity details" })
+        .first();
+      await expect(detail).toContainText("421/browser.log");
+      await expect(detail).toContainText("timeout");
+      await page
+        .getByRole("button", { name: "Read unit tests, Complete" })
+        .first()
+        .click();
+      await expect(
+        page.getByRole("region", { name: "Activity details" }),
+      ).toHaveCount(2);
+    });
+    test("supports descriptions, full row hit areas and free answers", async ({
+      page,
+    }) => {
+      await page.goto("/components/chat/chat-questions/");
+      await page.waitForLoadState("networkidle");
+      const group = page
+        .getByRole("region", { name: "Agent questions" })
+        .first();
+      const option = group.getByRole("radio", { name: "Latest main build" });
+      await expect(option).toHaveAccessibleDescription(/build 420/);
+      const row = option.locator("..");
+      const rect = await row.boundingBox();
+      expect(rect!.width).toBeGreaterThan(
+        (await group.boundingBox())!.width - 35,
+      );
+      await row.click({ position: { x: rect!.width - 12, y: 12 } });
+      await expect(group.getByRole("tab").nth(1)).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await group.getByRole("tab").first().click();
+      await group.getByRole("textbox").fill("release/421");
+      await expect(option).not.toBeChecked();
+      await group.getByRole("button", { name: "Next question" }).click();
+      await group.getByLabel("Unit tests").check();
+      await group.getByRole("textbox").fill("Session renewal");
+      await group.getByRole("button", { name: "Next question" }).click();
+      await group.getByRole("textbox").fill("Report the slowest test.");
+      await group.getByRole("button", { name: "Submit answers" }).click();
+      await expect(
+        page.getByText("Unit tests, Session renewal", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("release/421", { exact: true }),
+      ).toBeVisible();
+    });
+    test("keeps prompts aligned and session drafts separate, and sends contextual follow-ups", async ({
+      page,
+    }) => {
+      await page.goto("/components/chat/chat-panel/");
+      await page.waitForLoadState("networkidle");
+      const first = page.getByRole("region", {
+        name: "New agent conversation",
+      });
+      const x = async (node: typeof first) =>
+        node.evaluate(
+          (n) =>
+            n.getBoundingClientRect().left +
+            parseFloat(getComputedStyle(n).paddingLeft),
+        );
+      expect(
+        Math.abs(
+          (await x(first.locator("[data-agent-session-title]"))) -
+            (await x(first.getByRole("textbox"))),
+        ),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(
+          (await x(first.locator("[data-agent-starters-prompt]"))) -
+            (await x(first.getByRole("textbox"))),
+        ),
+      ).toBeLessThan(1);
+      await first.getByRole("button", { name: /first failing check/ }).click();
+      await first.getByRole("textbox").press("Enter");
+      await expect(first.locator("[data-chat-role=user]")).toContainText(
+        "first failing check",
+      );
+      const loaded = page.getByRole("region", { name: "Release conversation" });
+      const bg = async (node: typeof first) =>
+        node.evaluate((n) => getComputedStyle(n).backgroundColor);
+      expect(await bg(loaded.locator("header"))).toEqual(
+        await bg(loaded.locator(".uikit-document-tab-strip")),
+      );
+      await loaded.getByRole("tab", { name: "Report review" }).click();
+      await loaded.getByRole("textbox").fill("Inspect the callback");
+      await loaded.getByRole("tab", { name: "Release checks" }).click();
+      await expect(loaded.getByRole("textbox")).toHaveValue(
+        /Compare the cookies/,
+      );
+      await loaded
+        .getByRole("button", { name: "Recent conversations" })
+        .click();
+      await loaded.getByRole("button", { name: /Report review/ }).click();
+      await expect(loaded.getByRole("textbox")).toHaveValue(
+        "Inspect the callback",
+      );
+      await page.goto("/components/chat/chat-prompts/");
+      await page.waitForLoadState("networkidle");
+      await page
+        .getByRole("button", {
+          name: "Show me the redirect in the browser trace",
+        })
+        .click();
+      const draft = page
+        .getByRole("textbox", { name: "Message", exact: true })
+        .last();
+      await expect(draft).toHaveValue(
+        "Show me the redirect in the browser trace",
+      );
+      await draft.press("Enter");
+      await expect(page.locator("[data-chat-role=user]")).toContainText(
+        "Show me the redirect",
+      );
     });
   });
 }

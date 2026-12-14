@@ -8,7 +8,7 @@ Open **Read integration report** to see why PR #42 is blocked. Draft a follow-up
 
 ## Follow one stream
 
-Press **Next event** to read a Built-in Agent response one frame at a time. Watch two calls start, one fail and three text fragments become one answer. Open **Merged view data** after the last frame. This local example shortens the page and identity fields.
+Press **Play** to follow a merge review, or use **Next event** to inspect each update. Expand the request body or an SSE event for the exact JSON in this local example. At the end, **Merged view data** shows the two tool records and the single reply. Identity and page fields are shortened.
 
 The host parses SSE, checks scope and merges each call by ID. UIKit receives the resulting rows. A tool between text fragments starts a new reply segment. The example keeps all three fragments together because they arrive after the last tool.
 
@@ -38,4 +38,4 @@ Questions can share a switcher when the source identifies a common call. A separ
 
 ## Saved history
 
-All 104 build checks are already loaded. Scroll to read earlier records. The panel renders the nearby rows and keeps the header in view. An app that stores older archive pages remotely can fetch those pages in its own history reader.
+Read the saved investigation from the first timeout to the passing rerun. Scroll inside the panel to see how the cookie fix changed the result. The transcript renders nearby rows from the loaded history.

@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.3.49 — 2026-12-14
+
+- ChatBubble and ChatReply link authorized Memo and Artifact references. Attachment previews align with the sender.
+- ChatThink folds the shared summary into one row. The Chat examples show tool inputs and results, a ten-event replay and a saved investigation.
+- ChatComposer preserves drafts when opening commands, protects pending commands from accidental submission and exposes the model selector.
+- ChatQuestions supports full-width choices with optional descriptions, custom answers and a reviewable group submission.
+
 ## 0.3.48 — 2026-12-14
 
 - ChatBubble can switch between Markdown and source, show compact Memo references, and preview attached files inline.

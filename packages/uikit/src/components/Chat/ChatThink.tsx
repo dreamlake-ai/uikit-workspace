@@ -22,7 +22,6 @@ export function ChatThink({
   expanded = false,
   ...props
 }: ChatThinkProps) {
-  const excerpt = record.text.replace(/\s+/g, " ").trim();
   const unavailable = record.truncated
     ? "No complete summary was available before the display limit."
     : record.redacted
@@ -35,12 +34,8 @@ export function ChatThink({
   return (
     <ReasoningBlock
       {...props}
-      summary={expanded ? "Shared summary" : excerpt || unavailable}
+      summary={record.status === "streaming" ? "Thinking…" : "Thinking"}
       alwaysOpen={expanded}
-      toggleLabels={{
-        show: "Show shared summary",
-        hide: "Hide shared summary",
-      }}
       detailLabel="Provider summary"
       status={
         record.status === "interrupted" ? "Summary interrupted" : undefined
@@ -58,7 +53,7 @@ export function ChatThink({
         ) : undefined
       }
     >
-      {record.text || (expanded ? unavailable : undefined)}
+      {record.text || unavailable}
     </ReasoningBlock>
   );
 }

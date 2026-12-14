@@ -51,6 +51,7 @@ export function ChatReply({
         return (
           <ChatContent
             text={block.text}
+            references={props.references}
             mode={!readOnly && renderDirective ? "live" : "read-only"}
             renderDirective={renderDirective}
           />
@@ -65,7 +66,14 @@ export function ChatReply({
         );
       case "result":
         return (
-          <ChatOutput title={block.title} source={block.source}>
+          <ChatOutput
+            title={block.title}
+            source={
+              block.source?.trim() && block.source !== block.text
+                ? block.source
+                : undefined
+            }
+          >
             {block.text}
           </ChatOutput>
         );

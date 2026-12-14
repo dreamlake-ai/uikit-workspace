@@ -26,8 +26,16 @@ const initial: ChatQuestionItem[] = [
       input: {
         kind: "choice",
         choices: [
-          { id: "unit", label: "Unit tests" },
-          { id: "browser", label: "Browser checks" },
+          {
+            id: "unit",
+            label: "Unit tests",
+            description: "Session, redirect and sign-out suites.",
+          },
+          {
+            id: "browser",
+            label: "Browser checks",
+            description: "Sign-in and dashboard navigation.",
+          },
         ],
         multiple: true,
         allowText: true,
@@ -54,11 +62,14 @@ export function RequestTurnSpec() {
     <ChatPanel
       heading={{ title: "Review settings" }}
       appearance="embedded"
-      className="h-96"
+      className="mx-auto h-[min(35rem,80svh)] w-full max-w-xl"
       followOutput={false}
     >
       <div className="grid gap-3 px-3">
-        <ChatReply source="Choose the reports and branch for this comparison." />
+        <ChatReply
+          className="px-0"
+          source="Choose the reports and branch for this comparison."
+        />
         <ChatQuestions
           scope={scope}
           questions={items}
@@ -82,7 +93,7 @@ export function RequestTurnSpec() {
             title: "Allow access to the test trace?",
             status,
           }}
-          description="This decision covers one trace for PR #42."
+          description="Read browser.log from build 421 to identify the redirect failure."
           onAllow={() => setStatus("allowed-once")}
           onDeny={() => setStatus("denied")}
         />

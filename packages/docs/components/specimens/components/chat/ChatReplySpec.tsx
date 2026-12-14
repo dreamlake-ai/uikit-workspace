@@ -1,39 +1,25 @@
-import { useState } from "react";
 import { ChatReply } from "@dreamlake/uikit/chat";
+
+// Only expose links the viewer is authorized to follow.
+const references = {
+  ":memo[release-checklist]": {
+    title: "Release checklist",
+    href: "/components/chat/chat-reply/#release-checklist",
+  },
+  ":artifact[release/sign-in]": {
+    title: "Sign-in trace",
+    href: "/components/chat/chat-reply/#sign-in-trace",
+  },
+};
+
 export function ChatReplySpec() {
-  const [quoted, setQuoted] = useState(false);
   return (
-    <div className="grid max-w-xl gap-2">
-      <ChatReply
-        sender="Test reviewer"
-        timestamp="10:43"
-        status="Complete"
-        blocks={[
-          {
-            id: "text",
-            kind: "markdown",
-            text: "**18 unit tests passed.** Hold the merge until sign-in passes.\n\nSee :memo[release-checklist].\n\n::artifact[release/test-report]",
-          },
-          {
-            id: "trace",
-            kind: "result",
-            title: "Browser trace",
-            text: "The integration run stopped at sign-in.",
-            source: "step 3 · sign-in timed out",
-          },
-        ]}
-        onReply={() => setQuoted(true)}
-      />
-      {quoted && (
-        <p role="status" className="text-uikit-12 text-uikit-muted">
-          Reply selected for the draft.
-        </p>
-      )}
-      <ChatReply
-        readOnly
-        sender="Saved reviewer"
-        source="The reviewer cancelled the retry. The browser check is still unresolved."
-      />
-    </div>
+    <ChatReply
+      sender="Release reviewer"
+      references={references}
+      source={
+        "**Hold PR #42.** All 18 unit tests passed, but sign-in stalled for 30 seconds after the redirect.\n\nThe :memo[release-checklist] requires a passing browser run. Inspect :artifact[release/sign-in] before rerunning."
+      }
+    />
   );
 }

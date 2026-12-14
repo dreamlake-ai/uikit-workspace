@@ -6,6 +6,8 @@ Select a suggestion to place the prompt in the draft. The host can also bind a d
 
 ## Follow up after an answer
 
+Choose whether to compare builds or inspect the redirect. Edit the question in the draft and send it locally.
+
 ## Smallest example
 
 ```tsx
