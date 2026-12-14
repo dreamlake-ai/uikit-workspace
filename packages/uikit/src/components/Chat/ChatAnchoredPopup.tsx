@@ -15,6 +15,7 @@ import {
   useState,
   type ComponentProps,
   type RefObject,
+  type SyntheticEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { useOutsideDismiss } from "../../lib/useOutsideDismiss";
@@ -33,6 +34,14 @@ interface Props extends ComponentProps<"div"> {
   onReady?: (surface: HTMLDivElement) => void;
 }
 
+function triggerIsInactive(source: HTMLButtonElement | null) {
+  return (
+    !source ||
+    source.matches(":disabled") ||
+    !!source.closest("[inert], [hidden]")
+  );
+}
+
 /** Place a small menu inside its own panel, clear of the transcript and composer scrollers. */
 export function ChatAnchoredPopup({
   anchor,
@@ -47,11 +56,48 @@ export function ChatAnchoredPopup({
 }: Props) {
   const arrowRef = useRef<HTMLSpanElement>(null);
   const surface = useRef<HTMLDivElement | null>(null);
-  const [panel, setPanel] = useState<HTMLElement | null | undefined>(undefined);
+  const [owner, setOwner] = useState<HTMLElement | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
   useLayoutEffect(() => {
-    setPanel(anchor.current?.closest<HTMLElement>("[data-chat-panel]") ?? null);
+    const source = anchor.current;
+    if (!source) return;
+    // A toolbar can be a stacking context beneath its editor. Paint on their
+    // common surface while keeping all fieldset and history restrictions.
+    setOwner(
+      source.closest<HTMLElement>("[data-chat-panel]") ??
+        source.closest<HTMLElement>(
+          "[data-chat-composer-root], [data-chat-role]",
+        ) ??
+        source.closest<HTMLElement>("[data-agent-toolbar]")?.parentElement ??
+        source.closest<HTMLElement>("[data-chat-choice], [data-chat-playback]")
+          ?.parentElement ??
+        source.parentElement,
+    );
+    const checkBoundary = () => {
+      const inactive = triggerIsInactive(source);
+      setBlocked(inactive);
+      if (inactive) dismiss.current();
+    };
+    checkBoundary();
+    if (typeof MutationObserver === "undefined") return;
+    // Only the trigger's ancestors can change its inherited permissions.
+    // Never observe transcript contents or message updates.
+    const observer = new MutationObserver(checkBoundary);
+    for (
+      let node: HTMLElement | null = source;
+      node;
+      node = node.parentElement
+    ) {
+      observer.observe(node, {
+        attributes: true,
+        attributeFilter: ["disabled", "hidden", "inert"],
+      });
+    }
+    return () => observer.disconnect();
   }, [anchor]);
-  const boundary = panel ?? undefined;
+  const boundary = owner?.matches("[data-chat-panel]") ? owner : undefined;
   const {
     refs,
     floatingStyles,
@@ -87,9 +133,16 @@ export function ChatAnchoredPopup({
     setReference(anchor.current);
     setFloating(surface.current);
     if (surface.current) ready.current?.(surface.current);
-  }, [anchor, panel, setReference, setFloating]);
+  }, [anchor, owner, blocked, setReference, setFloating]);
   useOutsideDismiss(true, [anchor, surface], onDismiss);
-  if (panel === undefined) return null;
+  if (!owner || blocked) return null;
+  function guardEvent(event: SyntheticEvent) {
+    if (!triggerIsInactive(anchor.current)) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    onDismiss();
+    return true;
+  }
   const content = (
     <div
       {...props}
@@ -101,6 +154,15 @@ export function ChatAnchoredPopup({
         "uikit-overlay-enter z-[200] min-w-0 rounded-lg bg-uikit-panel text-uikit-ink shadow-uikit-soft",
         className,
       )}
+      onPointerDownCapture={(event) => {
+        if (!guardEvent(event)) props.onPointerDownCapture?.(event);
+      }}
+      onKeyDownCapture={(event) => {
+        if (!guardEvent(event)) props.onKeyDownCapture?.(event);
+      }}
+      onClickCapture={(event) => {
+        if (!guardEvent(event)) props.onClickCapture?.(event);
+      }}
       onKeyDown={(event) => {
         props.onKeyDown?.(event);
         if (event.defaultPrevented) return;
@@ -136,5 +198,5 @@ export function ChatAnchoredPopup({
       {showArrow && <OverlayArrow arrowRef={arrowRef} context={context} />}
     </div>
   );
-  return panel ? createPortal(content, panel) : content;
+  return createPortal(content, owner);
 }

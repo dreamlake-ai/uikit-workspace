@@ -170,9 +170,10 @@ export function ChatComposer({
     (saved ? "Saved conversation · read only" : "Write a message…");
   return (
     <fieldset
+      data-chat-composer-root=""
       disabled={inactive}
       aria-label={saved || readOnly ? "Read-only composer" : "Message composer"}
-      className={cn("m-0 min-w-0 border-0 p-0", className)}
+      className={cn("relative m-0 min-w-0 border-0 p-0", className)}
       {...props}
     >
       {custom ? (

@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  AgentChatToolbar,
+  ChatComposer,
   ChatComposerChoice,
   ChatHistory,
   ChatPanel,
@@ -185,4 +187,52 @@ it("shares one travelling hover fill between history rows and clears it for sele
   expect(slider?.hasAttribute("data-ready")).toBe(false);
   await hover(rows[0], "touch");
   expect(slider?.hasAttribute("data-ready")).toBe(false);
+});
+
+it("mounts a standalone option above the editor and enforces a disabled ancestor before the next event", async () => {
+  const choose = vi.fn();
+  await act(() =>
+    root.render(
+      <fieldset>
+        <ChatComposer
+          value="Summarize the failing job."
+          toolbar={
+            <AgentChatToolbar>
+              <ChatComposerChoice
+                label="Access"
+                value="read"
+                onValueChange={choose}
+                options={[
+                  { value: "read", label: "Read only" },
+                  { value: "full", label: "Full access" },
+                ]}
+              />
+            </AgentChatToolbar>
+          }
+        />
+      </fieldset>,
+    ),
+  );
+  const trigger = button("Access, Read only");
+  await act(() => trigger.click());
+  const popup = container.querySelector("[data-chat-popup]")!;
+  expect(popup.parentElement).toBe(
+    container.querySelector("[data-chat-composer-root]"),
+  );
+  expect(popup.closest("[data-agent-toolbar]")).toBeNull();
+  const option = button("Full access");
+  await act(() => {
+    container.querySelector("fieldset")!.inert = true;
+    container.querySelector("fieldset")!.setAttribute("inert", "");
+    option.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    option.click();
+  });
+  expect(choose).not.toHaveBeenCalled();
+  expect(container.querySelector("[data-chat-popup]")).toBeNull();
 });

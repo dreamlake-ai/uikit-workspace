@@ -111,6 +111,7 @@ export function ChatComposerChoice({
   return (
     <div
       aria-label={label}
+      data-chat-choice=""
       className="relative inline-flex min-w-0"
       onKeyDown={(event) => {
         if (visible && !event.defaultPrevented && event.key === "Escape") {
