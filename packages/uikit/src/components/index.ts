@@ -6,6 +6,8 @@ export * from "./Button";
 export * from "./SplitButton";
 export * from "./Card";
 export * from "./Chat";
+// Earlier consumers can migrate one view at a time.
+export * from "./Chat/legacy";
 export * from "./Checkbox";
 export * from "./CodeBlock";
 export * from "./Collapsible";

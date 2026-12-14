@@ -8,7 +8,7 @@ import {
   ChatDecision,
   ChatMessage,
   ChatResource,
-} from "./index";
+} from "./legacy";
 import { chatResourceHref } from "./chatResourceHref";
 
 let host: HTMLDivElement;
@@ -155,7 +155,7 @@ it("shows a user attachment before the bubble, attribution and time below, and c
   const footer = bubble.nextElementSibling!;
   const sender = footer.querySelector("[data-chat-message-signature]")!;
   expect(sender.textContent).toBe("River");
-  expect(sender.nextElementSibling).toBe(
+  expect(sender.parentElement?.querySelector("button:first-child")).toBe(
     footer.querySelector("[data-chat-copy]"),
   );
   expect(sender.parentElement?.querySelector("time")).toBeNull();
@@ -430,7 +430,7 @@ it("gives an attention item one named destination with its description", async (
   expect(host.textContent).toContain("Queued tests");
 });
 
-it("keeps a host's portaled playback trigger in its action group before the sender and Copy", async () => {
+it("keeps a host's portaled playback trigger in the assistant footer with a leading Copy action", async () => {
   function Playback() {
     const marker = useRef<HTMLSpanElement>(null);
     const [actions, setActions] = useState<HTMLElement | null>(null);
@@ -460,7 +460,7 @@ it("keeps a host's portaled playback trigger in its action group before the send
   const actions = host.querySelector('[aria-label="Message actions"]')!;
   expect(actions.querySelector("button")?.textContent).toBe("Read reply aloud");
   const sender = host.querySelector("[data-chat-message-signature]")!;
-  expect(sender.nextElementSibling).toBe(
+  expect(sender.parentElement?.querySelector("button:first-child")).toBe(
     host.querySelector("[data-chat-copy]"),
   );
   expect(sender.parentElement).toBe(actions.nextElementSibling);

@@ -10,7 +10,7 @@ import {
   ChatPanel,
   ChatPanelHeader,
   ChatPlayback,
-} from "./index";
+} from "./legacy";
 
 let container: HTMLDivElement;
 let root: Root;

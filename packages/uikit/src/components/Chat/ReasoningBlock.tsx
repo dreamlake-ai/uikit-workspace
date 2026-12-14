@@ -57,7 +57,7 @@ export function ReasoningBlock({
       <Collapsible
         {...props}
         className={cn(
-          "min-w-0 shrink-0 text-uikit-12 text-uikit-muted",
+          "min-w-0 shrink-0 text-uikit-12 leading-normal text-uikit-muted",
           className,
         )}
         onKeyDown={(event) => {
@@ -81,15 +81,12 @@ export function ReasoningBlock({
         }}
       >
         {canToggle && toggleLabels ? (
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-h-6 min-w-0 items-baseline gap-2">
             {excerpt}
             <CollapsibleTrigger
               ref={button}
               aria-label={expanded ? toggleLabels.hide : toggleLabels.show}
-              className={cn(
-                "min-h-6 shrink-0 px-1 py-0.5 text-[10px] leading-[18px] underline underline-offset-[3px]",
-                chatItemStyle,
-              )}
+              className="shrink-0 whitespace-nowrap py-[3px] text-[10px] leading-[18px] underline underline-offset-[3px] hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
             >
               {expanded ? toggleLabels.hide : toggleLabels.show}
             </CollapsibleTrigger>
@@ -121,7 +118,7 @@ export function ReasoningBlock({
                 role="region"
                 aria-label={detailLabel}
                 tabIndex={0}
-                className="mt-1 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap border-l border-uikit-tree-guide pl-3 [overflow-wrap:anywhere] focus-visible:outline-1 focus-visible:outline-uikit-ink-50"
+                className="mt-1 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap [overflow-wrap:anywhere] focus-visible:outline-1 focus-visible:outline-uikit-ink-50"
               >
                 {children}
               </div>

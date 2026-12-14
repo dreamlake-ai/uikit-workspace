@@ -95,7 +95,8 @@ export function ActivityRow({
       <span
         className={cn(
           "min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
-          (selected || expanded) && "font-medium text-uikit-ink",
+          item.kind === "tool" && tone,
+          (selected || expanded) && "font-medium",
         )}
       >
         {item.label}
@@ -265,7 +266,7 @@ export function ActivityDisclosure({
             role="region"
             aria-label="Selected activity"
             data-chat-detail=""
-            className="ms-3 min-w-0 border-s border-uikit-tree-guide py-1 ps-3 pe-1 text-uikit-12 [overflow-wrap:anywhere]"
+            className="min-w-0 py-1 ps-3 pe-1 text-uikit-12 [overflow-wrap:anywhere]"
           >
             {content}
           </div>

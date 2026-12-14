@@ -1,7 +1,7 @@
 {
   "name": "@dreamlake/uikit",
-  "version": "0.3.46",
-  "description": "DreamLake UI kit \u2014 primitives + tokens",
+  "version": "0.3.47",
+  "description": "DreamLake UI kit — primitives + tokens",
   "license": "MIT",
   "type": "module",
   "sideEffects": [
@@ -15,7 +15,8 @@
     "./styles.css": "./src/styles.css",
     "./list": "./src/list.ts",
     "./chat-sources": "./src/chat-sources.ts",
-    "./outline": "./src/outline.ts"
+    "./outline": "./src/outline.ts",
+    "./chat": "./src/chat.ts"
   },
   "files": [
     "dist",
@@ -44,6 +45,10 @@
       "./outline": {
         "types": "./dist/outline.d.ts",
         "import": "./dist/outline.js"
+      },
+      "./chat": {
+        "types": "./dist/chat.d.ts",
+        "import": "./dist/chat.js"
       }
     }
   },

@@ -237,8 +237,10 @@ export function ChatPanel<Item = unknown>({
       aria-label="Agent chat"
       data-chat-panel={appearance}
       className={cn(
-        "relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-uikit-bg font-uikit-ui text-uikit-ink",
-        appearance === "window" && "rounded-[14px] shadow-uikit-soft",
+        "relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden font-uikit-ui text-uikit-ink",
+        appearance === "window"
+          ? "uikit-chat-window rounded-[14px]"
+          : "bg-uikit-bg",
         className,
       )}
       {...props}

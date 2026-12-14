@@ -51,7 +51,7 @@ export interface ChatMessageProps extends Omit<
 
 const actionStyle = cn(
   chatItemStyle,
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink aria-pressed:text-uikit-ink pointer-coarse:size-9 [&_svg]:size-3 [&_svg]:stroke-[1.75]",
+  "inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink aria-pressed:text-uikit-ink pointer-coarse:size-9 [&_svg]:size-3 [&_svg]:stroke-[1.75]",
 );
 function MessageAction({
   label,
@@ -240,7 +240,7 @@ function UserBubble({
             type="button"
             aria-expanded={expanded}
             aria-controls={id}
-            className="min-h-7 rounded px-1 font-uikit-mono text-uikit-11 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
+            className="min-h-7 pointer-coarse:min-h-9 rounded px-1 font-uikit-mono text-uikit-11 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
             onClick={() => setExpanded(!expanded)}
           >
             {expanded ? "Show less" : "Show all"}
@@ -340,15 +340,19 @@ export function ChatMessage({
         <ChatHoverSurface>
           <div
             data-chat-message-footer=""
-            className="mt-1 flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0.5"
+            className={cn(
+              "mt-1 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5",
+              user ? "justify-end" : "justify-start",
+            )}
           >
             {timestamp && (
               <time
                 dateTime={dateTime}
                 className={cn(
-                  "min-w-0 text-end font-uikit-mono text-uikit-11 text-uikit-muted",
+                  "min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted",
+                  !user && "order-last",
                   showControls &&
-                    "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-100 pointer-fine:group-focus-within/chat-message:opacity-100",
+                    "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-75 pointer-fine:group-focus-within/chat-message:opacity-75",
                 )}
               >
                 {timestamp}
@@ -358,7 +362,10 @@ export function ChatMessage({
               <div
                 role="group"
                 aria-label="Message actions"
-                className="flex min-w-0 flex-wrap items-center justify-end gap-0.5"
+                className={cn(
+                  "flex min-w-0 flex-wrap items-center gap-0.5",
+                  user && "justify-end",
+                )}
               >
                 {!readOnly && onReply && (
                   <MessageAction
@@ -405,8 +412,14 @@ export function ChatMessage({
                 aria-label={
                   !otherActions && source ? "Message actions" : undefined
                 }
-                className="inline-flex min-w-0 max-w-full items-center justify-end gap-0.5"
+                className={cn(
+                  "inline-flex min-w-0 max-w-full items-center gap-0.5",
+                  user ? "justify-end" : "order-first",
+                )}
               >
+                {!!source && (
+                  <MessageCopy source={source} onCopyText={onCopyText} />
+                )}
                 {signature && (
                   <span
                     data-chat-message-signature=""
@@ -419,9 +432,6 @@ export function ChatMessage({
                   >
                     {signature}
                   </span>
-                )}
-                {!!source && (
-                  <MessageCopy source={source} onCopyText={onCopyText} />
                 )}
               </div>
             )}

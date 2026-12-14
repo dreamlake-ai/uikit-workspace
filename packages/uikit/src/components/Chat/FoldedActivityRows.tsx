@@ -94,11 +94,11 @@ function FoldedRow({
 
 export function FoldedActivityRows({
   items,
-  selectedOrigin,
+  expandedIds,
   children,
 }: {
   items: readonly ChatActivityItem[];
-  selectedOrigin?: string;
+  expandedIds?: ReadonlySet<string>;
   children: (item: ChatActivityItem) => ReactNode;
 }) {
   const [focused, setFocused] = useState<string>();
@@ -128,7 +128,7 @@ export function FoldedActivityRows({
   );
   return items.map((item) => {
     const visible =
-      staysVisible(item) || selectedOrigin === item.id || focused === item.id;
+      staysVisible(item) || expandedIds?.has(item.id) || focused === item.id;
     if (!visible && !recent.has(item.id)) return null;
     return (
       <FoldedRow

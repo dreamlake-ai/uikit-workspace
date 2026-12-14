@@ -197,66 +197,9 @@ export function ChatHistory({
   );
 }
 
-export interface ChatPrompt {
-  id: string;
-  label: string;
-  icon?: ReactNode;
-}
-export interface ChatEmptyProps extends Omit<
-  ComponentProps<"section">,
-  "title"
-> {
-  title?: string;
-  description?: string;
-  prompts?: readonly ChatPrompt[];
-  onPrompt?: (id: string) => void;
-  children?: ReactNode;
-}
-export function ChatEmpty({
-  title,
-  description,
-  prompts = [],
-  onPrompt,
-  children,
-  className,
-  ...props
-}: ChatEmptyProps) {
-  return (
-    <ChatHoverSurface>
-      <section
-        aria-label={title ?? "Suggestions"}
-        className={cn("min-w-0 px-2 py-2", className)}
-        {...props}
-      >
-        {title && (
-          <h3 className="m-0 px-3.5 py-2 text-uikit-14 font-medium">{title}</h3>
-        )}
-        {description && (
-          <p className="m-0 px-3.5 pb-2 text-uikit-13 text-uikit-muted">
-            {description}
-          </p>
-        )}
-        {children}
-        {prompts.map((prompt) => (
-          <button
-            key={prompt.id}
-            type="button"
-            disabled={!onPrompt}
-            onClick={() => onPrompt?.(prompt.id)}
-            className={cn(
-              "flex min-h-8 w-full items-center gap-2 px-3.5 py-1 text-uikit-13 text-uikit-muted enabled:hover:text-uikit-ink pointer-coarse:min-h-9",
-              chatItemStyle,
-            )}
-          >
-            {prompt.icon != null && (
-              <span className="mt-0.5 inline-flex shrink-0" aria-hidden="true">
-                {prompt.icon}
-              </span>
-            )}
-            <span className="min-w-0">{prompt.label}</span>
-          </button>
-        ))}
-      </section>
-    </ChatHoverSurface>
-  );
-}
+/** @deprecated Use ChatPrompts for starters and follow-up suggestions. */
+export {
+  ChatPrompts as ChatEmpty,
+  type ChatPromptsProps as ChatEmptyProps,
+  type ChatPrompt,
+} from "./ChatPrompts";

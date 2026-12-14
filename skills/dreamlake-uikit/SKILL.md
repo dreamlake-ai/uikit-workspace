@@ -1,6 +1,6 @@
 ---
 name: dreamlake-uikit
-description: DreamLake uikit is the React component library and design contract — surfaces, ink, semantic color, type, geometry, and the zebra-list patterns shared by every DreamLake page. Use when answering questions about DreamLake (Overview, Style guide, LLM-Readable Docs, Color, Typography, Spacing & layout, Iconography, Elevation & depth, Border & radius, Motion, Loading & progress, Zebra lists, Tab surfaces, Button, Split Button, Toggle, Toolbar, Form Layout, Field, Label, Input, TextField, Number Inputs, Select, Checkbox, Switch, Slider, Dial, Chat, ChatPanel, ChatPanelHeader, ChatPanelAction, ChatEmpty, ChatAttentionSummary, ChatHistory, ChatViewport, ChatTranscript, AgentChatTurn, ChatContent, ChatMessage, ActivityTimeline, ReasoningBlock, ToolCall, AgentTree, AgentDetails, ChatQuote, ChatAttachment, ChatOutput, ChatPlayback, ChatResource, ChatDecision, ChatInputRequest, ChatComposer, ChatComposerChoice, ChatCommandList, ChatUsage, Chat sources, FilterBar, ListSearchInput, CollectionList, ListDivider, Tree View, AgentChatToolbar, Compact tree list, VirtualList, VirtualListFlow, SideNav, BreadcrumbTree, OutlineRail, Tabs, Tab Row, Panel tabs, Layout, ResizableLayout, PanelLayout, Layout controller, TabbedContainer, ProfileLayout, Collapsible, Sync Scroll, Menu, Dropdown Menu, Context Menu, Popover, Tooltip, Dialog, Alert Dialog, Modal, Drawer, File Drop Overlay, Card, ProfileCard, PreviewStack, Avatar, Badge, Tag, UIKit Badge, Toast, Spinner, Skeleton, ProgressRail, StatusStackIcon, PdfView, Media Viewer, Media Transport, VideoAnnotator, CodeBlock, LogViewer, Waterfall, Version history, Theme, useIsMobile, Mouse Cursor Icons, Pipeline Graph, Anatomy, Pipeline Graph JSON, Architecture & Roadmap, Subtask Annotation, Workflow Canvas, Node Types).
+description: DreamLake uikit is the React component library and design contract — surfaces, ink, semantic color, type, geometry, and the zebra-list patterns shared by every DreamLake page. Use when answering questions about DreamLake (Overview, Style guide, LLM-Readable Docs, Color, Typography, Spacing & layout, Iconography, Elevation & depth, Border & radius, Motion, Loading & progress, Zebra lists, Tab surfaces, Button, Split Button, Toggle, Toolbar, Form Layout, Field, Label, Input, TextField, Number Inputs, Select, Checkbox, Switch, Slider, Dial, Chat, ChatPanel, ChatBubble, ChatReply, ChatThink, ChatThoughtChain, ChatPrompts, ChatComposer, ChatQuestions, ChatApproval, Chat sources, FilterBar, ListSearchInput, CollectionList, ListDivider, Tree View, Compact tree list, VirtualList, VirtualListFlow, SideNav, BreadcrumbTree, OutlineRail, Tabs, Tab Row, Panel tabs, Layout, ResizableLayout, PanelLayout, Layout controller, TabbedContainer, ProfileLayout, Collapsible, Sync Scroll, Menu, Dropdown Menu, Context Menu, Popover, Tooltip, Dialog, Alert Dialog, Modal, Drawer, File Drop Overlay, Card, ProfileCard, PreviewStack, Avatar, Badge, Tag, UIKit Badge, Toast, Spinner, Skeleton, ProgressRail, StatusStackIcon, PdfView, Media Viewer, Media Transport, VideoAnnotator, CodeBlock, LogViewer, Waterfall, Version history, Theme, useIsMobile, Mouse Cursor Icons, Pipeline Graph, Anatomy, Pipeline Graph JSON, Architecture & Roadmap, Subtask Annotation, Workflow Canvas, Node Types).
 ---
 # DreamLake
 
@@ -60,56 +60,19 @@ file that matches the question; each is a self-contained markdown page.
 - `reference/components-slider.md` — Slider: Horizontal range slider with single or multiple thumbs, optional step ticks, and controlled/uncontrolled state.
 - `reference/components-dial.md` — Dial: Schema-driven control panel that renders typed inputs (numbers, vectors, colors, booleans, buttons) from a single schema array.
 
-**Chat / Overview**
-
-- `reference/components-chat.md` — Chat: Assemble a Built-in Agent panel for live work, recent conversations and saved results.
-- `reference/components-chat-chat-sources.md` — Chat sources: Read an authorized DSH turn or a direct vendor log and pass display data to UIKit Chat.
-
-**Chat / Panel and history**
-
-- `reference/components-chat-chat-panel.md` — ChatPanel: Place an agent conversation in a window or existing app panel.
-- `reference/components-chat-chat-panel-header.md` — ChatPanelHeader: Use the panel header for the current conversation title or a row of open tabs.
-- `reference/components-chat-chat-panel-action.md` — ChatPanelAction: Use this compact icon button for a panel or composer action.
-- `reference/components-chat-chat-empty.md` — ChatEmpty: Give a new conversation a useful starting point.
-- `reference/components-chat-chat-history.md` — ChatHistory: Show recent conversations in groups.
-- `reference/components-chat-chat-viewport.md` — ChatViewport: Follow new output and keep the reading position when loading earlier messages.
-
-**Chat / Questions and approvals**
-
-- `reference/components-chat-chat-attention-summary.md` — ChatAttentionSummary: Group recorded items that need a reply or review.
-- `reference/components-chat-chat-decision.md` — ChatDecision: Show a manual approval request or its confirmed outcome beside the conversation.
-- `reference/components-chat-chat-input-request.md` — ChatInputRequest: Ask for missing information or show the recorded state of a question.
-
-**Chat / Messages and results**
-
-- `reference/components-chat-chat-transcript.md` — ChatTranscript: Give a conversation an accessible name.
-- `reference/components-chat-agent-chat-turn.md` — AgentChatTurn: Present the request, work, produced files and reply for one Built-in Agent turn.
-- `reference/components-chat-chat-content.md` — ChatContent: Render Markdown, DreamLake references and layout directives in a chat message.
-- `reference/components-chat-chat-message.md` — ChatMessage: Use ChatMessage to show one author’s message.
-- `reference/components-chat-chat-attachment.md` — ChatAttachment: Show attached context and open its preview inside the conversation.
-- `reference/components-chat-chat-output.md` — ChatOutput: Inspect a result and its recorded source in place.
-- `reference/components-chat-chat-resource.md` — ChatResource: Show a file, Memo or report that belongs to the conversation.
-
-**Chat / Work and agents**
-
-- `reference/components-chat-activity-timeline.md` — ActivityTimeline: Group the work for one turn.
-- `reference/components-chat-reasoning-block.md` — ReasoningBlock: Use ReasoningBlock for a short progress summary the provider released for display.
-- `reference/components-chat-tool-call.md` — ToolCall: Use ToolCall to show one tool attempt.
-- `reference/components-chat-agent-tree.md` — AgentTree: Show who worked on a task.
-- `reference/components-chat-agent-details.md` — AgentDetails: Use AgentDetails to explain a selected agent or tool beside its conversation.
-
-**Chat / Composer and controls**
-
-- `reference/components-chat-chat-quote.md` — ChatQuote: Keep selected source lines attached to a conversation draft.
-- `reference/components-chat-chat-playback.md` — ChatPlayback: Control reply playback and its settings inside the conversation.
-- `reference/components-chat-chat-composer-choice.md` — ChatComposerChoice: Let the reader choose an available composer setting in place, such as a model or permission level.
-- `reference/components-chat-chat-command-list.md` — ChatCommandList: Offer commands, people or resources beside the message input.
-- `reference/components-chat-chat-usage.md` — ChatUsage: Show recorded usage and an optional breakdown.
-- `reference/components-chat-agent-chat-toolbar.md` — AgentChatToolbar: Show the Built-in Agent's resource namespace and the controls available in this conversation.
-
 **Chat**
 
+- `reference/components-chat.md` — Chat: Build the Built-in Agent conversation from nine components.
+- `reference/components-chat-chat-panel.md` — ChatPanel: Keep a conversation, recent sessions and a draft in one bounded panel.
+- `reference/components-chat-chat-bubble.md` — ChatBubble: Use ChatBubble for a message the user sent.
+- `reference/components-chat-chat-reply.md` — ChatReply: Use ChatReply for an agent answer.
+- `reference/components-chat-chat-think.md` — ChatThink: Use ChatThink for a summary the source explicitly shared.
+- `reference/components-chat-chat-thought-chain.md` — ChatThoughtChain: Use ChatThoughtChain for the recorded work in one turn.
+- `reference/components-chat-chat-prompts.md` — ChatPrompts: Use ChatPrompts to offer a starting question or a follow-up after a reply.
 - `reference/components-chat-chat-composer.md` — ChatComposer: Place a multiline composer at the foot of a conversation.
+- `reference/components-chat-chat-questions.md` — ChatQuestions: Ask one question or switch among related questions from the same call.
+- `reference/components-chat-chat-approval.md` — ChatApproval: Use ChatApproval when a person must authorize a specific action.
+- `reference/components-chat-chat-sources.md` — Chat sources: Read an authorized DSH turn or a direct vendor log and pass display data to UIKit Chat.
 
 **Lists & search**
 

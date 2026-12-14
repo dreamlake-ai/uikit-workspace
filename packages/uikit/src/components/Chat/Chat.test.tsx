@@ -11,7 +11,7 @@ import {
   ReasoningBlock,
   ToolCall,
   type ChatActivityItem,
-} from "./index";
+} from "./legacy";
 
 let host: HTMLDivElement;
 let root: Root;
