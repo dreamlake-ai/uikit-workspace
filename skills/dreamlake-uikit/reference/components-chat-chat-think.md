@@ -2,9 +2,9 @@
 
 [See where the summary arrives in a stream](/components/chat/#follow-one-stream).
 
-Use ChatThink for a summary the source explicitly shared. It keeps a short excerpt on one line and opens the full available text in place.
+Use a single **Thinking** disclosure for the summary the provider shared. Append new fragments to the same record so the reader can leave it open while the answer arrives.
 
-Open a summary with Enter or Space. Escape returns focus to its disclosure. The other examples show a pending, interrupted or withheld summary.
+Press Enter or Space to read the comparison. Escape returns focus to **Thinking**. [See it alongside tool calls](/components/chat/#follow-one-stream).
 
 ## Smallest example
 

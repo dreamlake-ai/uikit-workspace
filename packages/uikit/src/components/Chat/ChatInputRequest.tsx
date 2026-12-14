@@ -164,12 +164,12 @@ function AnswerForm({
           className="m-0 min-w-0 border-0 p-0 [color-scheme:light_dark] [[data-theme$=light]_&]:[color-scheme:light] [[data-theme$=dark]_&]:[color-scheme:dark]"
         >
           <legend className="sr-only">{request.title}</legend>
-          {choices.map((choice) => (
+          {choices.map((choice, index) => (
             <label
               key={choice.id}
               className={cn(
                 !disabled && !busy && chatItemStyle,
-                "flex w-fit max-w-full items-start gap-2 px-1.5 py-1 text-uikit-12",
+                "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-uikit-13 has-checked:bg-uikit-ink-5 has-focus-visible:outline-2 has-focus-visible:outline-uikit-accent",
               )}
             >
               <input
@@ -177,7 +177,11 @@ function AnswerForm({
                 name={fieldId}
                 value={choice.id}
                 checked={selected.includes(choice.id)}
-                className="mt-0.5 accent-[var(--uikit-accent)]"
+                aria-labelledby={fieldId + "-option-" + index}
+                aria-describedby={
+                  choice.description ? fieldId + "-hint-" + index : undefined
+                }
+                className="mt-[3px] shrink-0 accent-[var(--uikit-accent)]"
                 onChange={(event) => {
                   const checked = event.currentTarget.checked;
                   const ids = multiple
@@ -196,14 +200,29 @@ function AnswerForm({
                   );
                 }}
               />
-              <span>{choice.label}</span>
+              <span className="min-w-0">
+                <span id={fieldId + "-option-" + index}>{choice.label}</span>
+                {choice.description && (
+                  <span
+                    id={fieldId + "-hint-" + index}
+                    className="mt-0.5 block text-uikit-12 leading-4 text-uikit-muted"
+                  >
+                    {choice.description}
+                  </span>
+                )}
+              </span>
             </label>
           ))}
           {freeText && (
-            <label className="mt-1 block text-uikit-12 text-uikit-muted">
+            <label className="mt-2 block text-uikit-12 text-uikit-muted">
               {choices.length ? "Other answer" : "Your answer"}
               <textarea
-                rows={2}
+                rows={choices.length ? 1 : 2}
+                placeholder={
+                  choices.length
+                    ? "Type a different answer…"
+                    : "Write your answer…"
+                }
                 value={text}
                 onChange={(event) => {
                   const value = event.currentTarget.value;
@@ -215,7 +234,7 @@ function AnswerForm({
                     false,
                   );
                 }}
-                className="mt-1 block w-full resize-y rounded-md border border-uikit-faint bg-transparent px-2 py-1 text-uikit-13 text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
+                className="mt-1 block w-full resize-y rounded-md border border-uikit-faint bg-transparent px-2 py-2 text-uikit-13 text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
               />
             </label>
           )}
@@ -224,7 +243,7 @@ function AnswerForm({
             size="sm"
             variant="secondary"
             disabled={!choiceIds.length && !answerText}
-            className={cn("mt-2", chatHoverItem)}
+            className={cn("mt-3 ms-auto flex", chatHoverItem)}
           >
             {submitLabel ?? "Submit answer"}
           </Button>

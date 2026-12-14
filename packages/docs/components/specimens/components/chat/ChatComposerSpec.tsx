@@ -1,4 +1,5 @@
-import { useState, type ComponentProps } from "react";
+import { Command } from "lucide-react";
+import { useRef, useState, type ComponentProps } from "react";
 import {
   ChatBubble,
   ChatComposer,
@@ -47,21 +48,29 @@ const resources = {
 
 export function ChatComposerSpec() {
   const [draft, setDraft] = useState("Compare **PR #42** with :memo");
-  const [sent, setSent] = useState("");
+  const [sent, setSent] = useState<string[]>([]);
+  const [model, setModel] = useState("default");
   const [preview, setPreview] = useState(false);
   const [permission, setPermission] = useState<Permission>("read-only");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [commandsOpen, setCommandsOpen] = useState(false);
   return (
     <ChatPanel
       aria-label="Release review"
-      appearance="embedded"
-      followOutput={false}
-      className="mx-auto h-[min(29rem,78svh)] w-full max-w-xl"
+      heading={{ title: "Release review" }}
+      followOutput
+      className="mx-auto h-[min(26rem,80svh)] w-full max-w-xl"
       composer={
         <ChatComposer
+          inputRef={input}
+          maxLength={4000}
           value={draft}
-          onValueChange={setDraft}
+          onValueChange={(text) => {
+            setCommandsOpen(false);
+            setDraft(text);
+          }}
           onSend={() => {
-            setSent(draft);
+            setSent([...sent, draft]);
             setDraft("");
             setPreview(false);
           }}
@@ -77,6 +86,8 @@ export function ChatComposerSpec() {
             </button>
           }
           commands={{
+            open: commandsOpen,
+            onOpenChange: setCommandsOpen,
             scopeKey: resources.scopeKey,
             options: [
               {
@@ -85,35 +96,85 @@ export function ChatComposerSpec() {
               },
               { name: "tests", description: "Compare unit and browser checks" },
             ],
-            onSelect(name) {
-              setDraft(
+            onSelect(name, args) {
+              const task =
                 name === "review"
-                  ? "Review **PR #42** against :memo[release-checklist]."
-                  : "Compare the unit and browser checks in :memo[test-results].",
+                  ? "Review **" +
+                    (args?.trim() || "PR #42") +
+                    "** against :memo[release-checklist]."
+                  : "Compare the unit and browser checks in :memo[test-results].";
+              setDraft(
+                commandsOpen && draft && !draft.startsWith("/")
+                  ? task + "\n" + draft
+                  : task,
               );
               setPreview(true);
+              input.current?.focus({ preventScroll: true });
             },
           }}
           context="@release"
           contextPlacement="gutter"
-          permissions={{ value: permission, onChange: setPermission }}
+          toolbar={
+            <ChatComposer.Toolbar namespace="release">
+              <button
+                type="button"
+                className={ChatComposer.toolbarButtonClass(commandsOpen)}
+                aria-label="Open in-chat slash commands"
+                aria-expanded={commandsOpen}
+                title="Slash commands in this chat"
+                onClick={() => {
+                  setCommandsOpen(true);
+                }}
+              >
+                <Command size={13} aria-hidden />
+              </button>
+              <ChatComposer.Permissions
+                value={permission}
+                onChange={setPermission}
+              />
+              <ChatComposer.Choice
+                label="Model"
+                value={model}
+                onValueChange={setModel}
+                options={[
+                  {
+                    value: "default",
+                    label: "Default",
+                    description: "Use the workspace model.",
+                  },
+                  {
+                    value: "fast",
+                    label: "Fast",
+                    description: "Summarize short reports.",
+                  },
+                  {
+                    value: "reasoning",
+                    label: "Reasoning",
+                    description: "Compare changes across test runs.",
+                  },
+                ]}
+              />
+            </ChatComposer.Toolbar>
+          }
           resources={resources}
           placeholder="Write a message or type / for commands…"
         />
       }
     >
       <ChatReply
+        className="px-[25px]"
         sender="PR reviewer"
-        source="PR #42 is open. Use the release Memos to check the test results."
+        source="I found two release Memos. Should I compare PR #42 with the checklist or the test results?"
       />
-      {sent && (
+      {sent.map((text, index) => (
         <ChatBubble
-          source={sent}
+          key={index}
+          source={text}
           format="markdown"
           sender="You"
           status="Sent"
         />
-      )}
+      ))}
       {preview && draft && (
         <ChatBubble source={draft} format="markdown" sender="Draft" readOnly />
       )}

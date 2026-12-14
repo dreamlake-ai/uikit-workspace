@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
+import { chatResourceHref } from "../chatResourceHref";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm";
@@ -45,6 +47,8 @@ function CodeFrame({
 
 export interface ChatContentProps {
   text: string;
+  /** Authorized destinations keyed by the exact directive, including attributes. */
+  references?: Readonly<Record<string, { title: string; href: string }>>;
   mode?: "read-only" | "live";
   /** Called only in live mode. Return undefined to keep the built-in display. */
   renderDirective?: (
@@ -69,7 +73,11 @@ function safeLink(value: string): string {
   return defaultUrlTransform(value);
 }
 
-function showDirective(directive: ChatContentDirective, children: ReactNode) {
+function showDirective(
+  directive: ChatContentDirective,
+  children: ReactNode,
+  references: ChatContentProps["references"],
+) {
   const { name, form, label, attributes } = directive;
   if (form === "container") {
     if (name === "row" || name === "grid")
@@ -115,15 +123,45 @@ function showDirective(directive: ChatContentDirective, children: ReactNode) {
     case "placeholder":
       content = label;
       break;
-    default:
-      content = (
-        <span className="box-decoration-clone rounded-[4px] border border-uikit-faint bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] px-[5px] py-[2px] align-baseline font-uikit-ui text-uikit-11 font-normal leading-4 text-uikit-ink [overflow-wrap:anywhere]">
-          <span className="relative -top-[.036em] mr-1 font-uikit-mono text-[10px] text-uikit-muted">
-            {name === "note" ? "memo" : name}
-          </span>
-          {label}
+    default: {
+      const target =
+        references && Object.hasOwn(references, directive.source)
+          ? references[directive.source]
+          : undefined;
+      const href = chatResourceHref(target?.href);
+      const chip =
+        "box-decoration-clone rounded-[4px] border border-uikit-faint bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] px-[5px] py-[2px] align-baseline font-uikit-ui text-uikit-11 font-normal leading-4 text-uikit-ink [overflow-wrap:anywhere]";
+      const tag = (
+        <span className="relative -top-[.036em] mr-1 font-uikit-mono text-[10px] text-uikit-muted">
+          {name === "note" ? "memo" : name}
         </span>
       );
+      content =
+        href && target?.title.trim() ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={
+              chip +
+              " inline-block max-w-full no-underline! hover:border-uikit-muted focus-visible:outline-2 focus-visible:outline-uikit-accent"
+            }
+          >
+            {tag}
+            {target.title}
+            <ExternalLink
+              aria-hidden
+              size={13}
+              className="ms-1 inline-block align-[-2px] text-uikit-muted"
+            />
+          </a>
+        ) : (
+          <span className={chip}>
+            {tag}
+            {label}
+          </span>
+        );
+    }
   }
   return form === "inline" ? (
     <span data-chat-directive={name}>{content}</span>
@@ -136,6 +174,7 @@ function showDirective(directive: ChatContentDirective, children: ReactNode) {
 export function ChatContent({
   text,
   mode = "read-only",
+  references,
   renderDirective,
 }: ChatContentProps) {
   const found = new Map<string, ChatContentDirective>();
@@ -146,7 +185,7 @@ export function ChatContent({
     const replacement =
       mode === "live" ? renderDirective?.(directive, children) : undefined;
     return replacement === undefined
-      ? showDirective(directive, children)
+      ? showDirective(directive, children, references)
       : replacement;
   };
   return (

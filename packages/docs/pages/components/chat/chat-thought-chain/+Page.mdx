@@ -5,6 +5,8 @@ order: 95
 description: Use ChatThoughtChain for the recorded work in one turn.
 ---
 
+import { ToolCallsSpec } from '../../../../components/specimens/components/chat/ToolCallsSpec'
+import calls from '../../../../components/specimens/components/chat/ToolCallsSpec.tsx?raw'
 import { ChatThoughtChainSpec } from '../../../../components/specimens/components/chat/ChatThoughtChainSpec'
 import source from '../../../../components/specimens/components/chat/ChatThoughtChainSpec.tsx?raw'
 
@@ -12,7 +14,17 @@ import source from '../../../../components/specimens/components/chat/ChatThought
 
 [Step through a running call and its receipt](/components/chat/#follow-one-stream). Each new attempt gets its own ID.
 
-Use ChatThoughtChain for the recorded work in one turn. Active tools and failures stay visible while the reader inspects an answer.
+ChatThoughtChain groups observable work in one turn. A chain can contain only tool calls. [ChatThink](/components/chat/chat-think/) displays a shared reasoning summary when one exists.
+
+## Inspect tool calls
+
+Open **Read sign-in trace** to inspect the input, duration and returned data. The tool read the file successfully. The test recorded inside it timed out.
+
+<Preview source={calls} filename="ToolCallsSpec.tsx"><ToolCallsSpec /></Preview>
+
+## Parallel agents and a retry
+
+Active tools and failures stay visible while the reader inspects an answer.
 
 <Preview source={source} filename="ChatThoughtChainSpec.tsx">
   <ChatThoughtChainSpec />

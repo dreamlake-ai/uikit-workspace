@@ -41,6 +41,8 @@ export function CombinedSpec() {
   const [permissions, setPermissions] = useState<
     Record<string, "read-only" | "full-access">
   >({});
+
+  const [commandsOpen, setCommandsOpen] = useState(false);
   return (
     <ChatPanel
       data-chat-specimen=""
@@ -52,27 +54,37 @@ export function CombinedSpec() {
             {
               value: "pr-review",
               label: "PR and test review",
+              labelContent: "PR #42",
               closable: false,
             },
             { value: "handoff", label: "Release notes", closable: false },
           ],
           value: tab,
-          onValueChange: setTab,
+          onValueChange: (value) => {
+            setCommandsOpen(false);
+            setTab(value);
+          },
           "aria-label": "Agent conversations",
         },
       }}
-      className="mx-auto h-[min(39rem,88svh)] w-full max-w-xl"
-      followOutput={false}
+      className="mx-auto h-[min(33rem,85svh)] w-full max-w-xl"
+      followOutput
       composer={
         <ChatComposer
+          maxLength={4000}
           value={draft}
-          onValueChange={setDraft}
+          onValueChange={(text) => {
+            setCommandsOpen(false);
+            setDraft(text);
+          }}
           onSend={() => {
             setSent({ ...sent, [tab]: [...(sent[tab] ?? []), draft] });
             setDraft("");
           }}
           placeholder="Write a message…"
           commands={{
+            open: commandsOpen,
+            onOpenChange: setCommandsOpen,
             scopeKey: tab,
             options: [
               {
@@ -81,7 +93,11 @@ export function CombinedSpec() {
               },
             ],
             onSelect: () =>
-              setDraft("Summarize the release risks for **PR #42**."),
+              setDraft(
+                commandsOpen && draft
+                  ? "Summarize the release risks. " + draft
+                  : "Summarize the release risks for **PR #42**.",
+              ),
           }}
           context="@release"
           contextPlacement="gutter"
@@ -89,15 +105,12 @@ export function CombinedSpec() {
             <ChatComposer.Toolbar namespace="release">
               <button
                 type="button"
-                className={ChatComposer.toolbarButtonClass()}
+                className={ChatComposer.toolbarButtonClass(commandsOpen)}
                 aria-label="Open in-chat slash commands"
+                aria-expanded={commandsOpen}
                 title="Slash commands in this chat"
-                onClick={(event) => {
-                  setDraft("/");
-                  const input = event.currentTarget
-                    .closest("fieldset")
-                    ?.querySelector("textarea");
-                  requestAnimationFrame(() => input?.focus());
+                onClick={() => {
+                  setCommandsOpen(true);
                 }}
               >
                 <Command size={13} aria-hidden />
@@ -113,11 +126,11 @@ export function CombinedSpec() {
         />
       }
     >
-      <div className="mx-auto grid w-full max-w-xl gap-2 px-3 py-2">
+      <div className="mx-auto grid w-full max-w-xl gap-2 px-[25px] py-2">
         {tab === "handoff" ? (
           <ChatReply
             sender="Release editor"
-            source="I’ve drafted :memo[release-notes]. Which checks should I include before the handoff?"
+            source="The release note covers the sign-in fix. Should I include the browser rerun and the unit test totals?"
           />
         ) : (
           <>
@@ -126,24 +139,14 @@ export function CombinedSpec() {
               sender="You"
               className="px-0"
             />
-            <ChatThoughtChain items={checks} />
+            <ChatThoughtChain
+              label="2 reviewers · 1 failed tool call"
+              items={checks}
+            />
             <ChatReply
               sender="PR reviewer"
               className="px-0"
-              blocks={[
-                {
-                  id: "answer",
-                  kind: "markdown",
-                  text: "**PR #42 is open.** All 18 unit tests passed. The integration result is still unknown.",
-                },
-                {
-                  id: "unit",
-                  kind: "result",
-                  title: "Unit test report",
-                  text: "18 passed · 0 failed",
-                  source: "18 passed in 2.4 seconds",
-                },
-              ]}
+              source="**PR #42 is open.** All 18 unit tests passed. The integration report expired, so rerun sign-in before merging."
             />
           </>
         )}

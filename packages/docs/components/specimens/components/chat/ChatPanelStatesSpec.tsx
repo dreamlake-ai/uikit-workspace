@@ -1,36 +1,45 @@
 import { useState } from "react";
-import { ChatComposer, ChatReply, ChatPanel } from "@dreamlake/uikit/chat";
+import {
+  ChatBubble,
+  ChatComposer,
+  ChatReply,
+  ChatPanel,
+} from "@dreamlake/uikit/chat";
 
 const sessions = [
-  { id: "release", title: "Release checks" },
-  { id: "report", title: "Report review" },
-];
-
-const builds = Array.from({ length: 240 }, (_, index) => ({
-  id: `build-${index + 1}`,
-  text: `Build ${index + 1} · Unit checks passed.`,
-}));
-
-const report = [
-  { id: "report-1", text: "The browser report is ready for review." },
+  {
+    id: "release",
+    title: "Release checks",
+    question: "Can we merge PR #42?",
+    reply:
+      "**Wait for the sign-in check.** The unit tests passed, but the browser never reached the dashboard.",
+  },
+  {
+    id: "report",
+    title: "Report review",
+    question: "How far did the browser get?",
+    reply:
+      "The callback returned a redirect. The next request went back to the login page. Check the cookie path in build 421.",
+  },
 ];
 
 export function ChatPanelStatesSpec() {
   const [selected, setSelected] = useState("release");
   const [drafts, setDrafts] = useState<Record<string, string>>({
-    release: "Which check failed?",
+    release: "Compare the cookies in builds 420 and 421.",
   });
+  const [sent, setSent] = useState<Record<string, string[]>>({});
+  const session = sessions.find((item) => item.id === selected)!;
+  const draft = drafts[selected] ?? "";
+  const update = (text: string) => setDrafts({ ...drafts, [selected]: text });
   return (
     <ChatPanel
       aria-label="Release conversation"
-      className="mx-auto h-80 w-full max-w-xl"
+      className="mx-auto h-[26rem] w-full max-w-xl"
       sessionKey={selected}
       heading={{
         tabs: {
-          tabs: sessions.map((session) => ({
-            value: session.id,
-            label: session.title,
-          })),
+          tabs: sessions.map(({ id, title }) => ({ value: id, label: title })),
           value: selected,
           onValueChange: setSelected,
         },
@@ -41,23 +50,33 @@ export function ChatPanelStatesSpec() {
         selectedId: selected,
         onSelect: setSelected,
       }}
-      transcript={{
-        label: "Build conversation",
-        items: selected === "release" ? builds : report,
-        getKey: (row) => row.id,
-        renderItem: (row) => (
-          <ChatReply sender="Assistant" className="px-3" source={row.text} />
-        ),
-      }}
-      composerInHistory
       composer={
         <ChatComposer
-          value={drafts[selected] ?? ""}
-          onValueChange={(text) =>
-            setDrafts((previous) => ({ ...previous, [selected]: text }))
-          }
+          key={selected}
+          value={draft}
+          onValueChange={update}
+          onSend={() => {
+            setSent({
+              ...sent,
+              [selected]: [...(sent[selected] ?? []), draft],
+            });
+            update("");
+          }}
         />
       }
-    />
+    >
+      <div className="px-[13px] pt-2">
+        <ChatBubble sender="You" source={session.question} />
+        <ChatReply sender="Release reviewer" source={session.reply} />
+        {sent[selected]?.map((text, index) => (
+          <ChatBubble
+            key={index}
+            sender="You"
+            source={text}
+            format="markdown"
+          />
+        ))}
+      </div>
+    </ChatPanel>
   );
 }

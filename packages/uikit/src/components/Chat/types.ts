@@ -47,6 +47,7 @@ export interface ChatApprovalRequest extends ChatRequestIdentity {
   status: ChatDecisionStatus;
 }
 export interface ChatRequestChoice {
+  description?: string;
   id: string;
   label: string;
 }

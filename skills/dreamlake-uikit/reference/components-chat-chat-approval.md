@@ -2,7 +2,7 @@
 
 Use ChatApproval when a person must authorize a specific action. Show the proposed scope and only the decisions the live host permits.
 
-Allow once or deny the first proposal. The two saved receipts show a grant and an expired request. The host confirms the next status.
+Allow one read of the sign-in trace or deny the request. The two saved receipts show a grant and an expired request. The host confirms the next status.
 
 ## Smallest example
 

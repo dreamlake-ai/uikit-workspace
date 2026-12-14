@@ -5,7 +5,7 @@ export function ChatBubbleSpec() {
   const [sent, setSent] = useState(false);
   const [reply, setReply] = useState(false);
   return (
-    <div className="grid w-full max-w-xl gap-2">
+    <div className="mx-auto grid w-full max-w-xl gap-3">
       <ChatBubble
         sender="You"
         timestamp="10:41"
@@ -14,18 +14,32 @@ export function ChatBubbleSpec() {
       <ChatBubble
         sender="You"
         timestamp="10:42"
+        references={{
+          ":memo[release-checklist]": {
+            title: "Release checklist",
+            href: "/components/chat/chat-reply/#release-checklist",
+          },
+        }}
         format="markdown"
         toggleFormat
         source={
-          "Compare **PR #42** with :memo[release-checklist].\n\n- Confirm the `unit` suite passed.\n- Flag any missing browser checks."
+          "Compare **PR #42** with :memo[release-checklist].\n\n- Confirm the `unit` suite passed.\n- Identify the first browser failure."
         }
         attachments={
           <>
             <ChatBubble.Attachment kind="CSV" label="unit-tests.csv">
-              18 passed · 0 failed · 32 s
+              <pre className="m-0 whitespace-pre-wrap font-uikit-mono text-uikit-11">
+                {
+                  "suite,passed,failed,seconds\nauth,8,0,14\nsession,6,0,10\nredirect,4,0,8"
+                }
+              </pre>
             </ChatBubble.Attachment>
             <ChatBubble.Attachment kind="Log" label="browser.log">
-              Sign-in timed out after 30 seconds.
+              <pre className="m-0 whitespace-pre-wrap font-uikit-mono text-uikit-11">
+                {
+                  "10:40:02 GET /callback → 302\n10:40:32 Timeout waiting for /dashboard"
+                }
+              </pre>
             </ChatBubble.Attachment>
           </>
         }

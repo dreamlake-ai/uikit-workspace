@@ -39,6 +39,7 @@ export interface ChatMessageProps extends Omit<
   status?: string;
   attachments?: ReactNode;
   actions?: ReactNode;
+  references?: ChatContentProps["references"];
   renderDirective?: ChatContentProps["renderDirective"];
   onCopyText?: (text: string) => void | Promise<void>;
   onReply?: () => void;
@@ -263,6 +264,7 @@ export function ChatMessage({
   appearance,
   attachments,
   actions,
+  references,
   renderDirective,
   onCopyText,
   onReply,
@@ -292,6 +294,7 @@ export function ChatMessage({
       <ChatContent
         text={source}
         mode={!readOnly && renderDirective ? "live" : "read-only"}
+        references={references}
         renderDirective={renderDirective}
       />
     ) : null);
@@ -300,7 +303,7 @@ export function ChatMessage({
       data-chat-message-attachments=""
       className={cn(
         "flex min-w-0 flex-wrap gap-1.5",
-        user && "mb-1.5 justify-end",
+        user && "mb-1.5 justify-end ps-4 [&_[data-chat-attachment]]:items-end",
       )}
     >
       {attachments}

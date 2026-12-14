@@ -15,7 +15,7 @@ export function ChatQuestionsRetrySpec() {
       scope={{
         sourceId: "local-review",
         sessionId: "release",
-        turnId: "pr-26",
+        turnId: "pr-42",
       }}
       questions={[
         {
@@ -27,7 +27,7 @@ export function ChatQuestionsRetrySpec() {
           request: {
             kind: "input",
             requestId: "follow-up",
-            title: "Which release branch should I check?",
+            title: "Which branch contains the session cookie fix?",
             status: state === "answered" ? "answered" : "continued",
             input: { kind: "text" },
           },

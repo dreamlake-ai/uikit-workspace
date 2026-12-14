@@ -1,22 +1,19 @@
-import { ChatThink } from "@dreamlake/uikit/chat";
+import { ChatThink, ChatReply } from "@dreamlake/uikit/chat";
+
 export function ChatThinkSpec() {
   return (
-    <div className="grid max-w-xl gap-3">
+    <div className="mx-auto grid w-full max-w-xl gap-1 px-3">
       <ChatThink
         record={{
-          text: "The unit report covers PR #42, but the browser trace belongs to the previous build. I’ll check the run IDs before recommending a merge.",
+          text: "I compared the commit IDs on both reports. The unit tests ran on the latest commit, but the last passing browser run predates the sign-in change.",
           status: "complete",
         }}
       />
-      <ChatThink record={{ text: "", status: "streaming" }} />
-      <ChatThink
-        record={{
-          text: "I found the unit report. The browser run stopped before sign-in.",
-          status: "interrupted",
-          truncated: true,
-        }}
+      <ChatReply
+        className="px-0"
+        sender="Release reviewer"
+        source="**Rerun sign-in on build 421.** The last passing report is from build 420."
       />
-      <ChatThink record={{ text: "", status: "complete", redacted: true }} />
     </div>
   );
 }

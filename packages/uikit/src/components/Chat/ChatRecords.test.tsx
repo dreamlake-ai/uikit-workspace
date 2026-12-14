@@ -150,3 +150,74 @@ it("renders authored Markdown, local Memo badges, file previews and delivery act
   );
   expect(copy).toHaveBeenCalledWith(source);
 });
+
+it("links only exact authorized references while preserving raw copy and inert history by default", async () => {
+  const source = "See :memo[release] and :artifact[trace].";
+  const references = {
+    ":memo[release]": { title: "Release checklist", href: "/release" },
+    ":artifact[trace]": { title: "Untrusted", href: "javascript:alert(1)" },
+  };
+  const copy = vi.fn();
+  await act(() =>
+    root.render(
+      <chat.ChatReply
+        blocks={[{ id: "1", kind: "markdown", text: source }]}
+        references={references}
+        onCopyText={copy}
+      />,
+    ),
+  );
+  const links = host.querySelectorAll("a");
+  expect(links).toHaveLength(1);
+  expect(links[0].getAttribute("href")).toBe("/release");
+  expect(links[0].target).toBe("_blank");
+  expect(links[0].querySelector("svg")).toBeTruthy();
+  await act(() =>
+    host
+      .querySelector<HTMLButtonElement>('[aria-label="Copy message"]')!
+      .click(),
+  );
+  expect(copy).toHaveBeenCalledWith(source);
+  await act(() =>
+    root.render(<chat.ChatBubble format="markdown" source={source} readOnly />),
+  );
+  expect(host.querySelector("a")).toBeNull();
+});
+it("keeps the provider summary behind one Thinking disclosure", async () => {
+  await act(() =>
+    root.render(
+      <chat.ChatThink
+        record={{ text: "I compared build IDs.", status: "complete" }}
+      />,
+    ),
+  );
+  const toggle = host.querySelector("button")!;
+  expect(toggle.textContent).toBe("Thinking");
+  expect(host.textContent).not.toContain("compared");
+  await act(() => toggle.click());
+  expect(host.textContent).toContain("compared");
+});
+it("disables permission changes inside custom toolbars during a run", async () => {
+  await act(() =>
+    root.render(
+      <chat.ChatComposer
+        status="streaming"
+        value=""
+        onValueChange={() => {}}
+        toolbar={
+          <chat.ChatComposer.Toolbar>
+            <chat.ChatComposer.Permissions
+              value="read-only"
+              onChange={() => {}}
+            />
+          </chat.ChatComposer.Toolbar>
+        }
+      />,
+    ),
+  );
+  expect(
+    host.querySelector<HTMLButtonElement>(
+      '[aria-label="Permissions: Read only"]',
+    )!.disabled,
+  ).toBe(true);
+});

@@ -4,11 +4,11 @@ Use ChatComposer for a multiline draft beneath a conversation. Supply the draft 
 
 ## Write a message or choose a command
 
-Place the caret after `:memo`, select a Memo and try **Preview**. Send the formatted draft locally. In an empty input type `/` and choose `/review` or `/tests`. The host fills the draft. You decide when to send.
+Place the caret after `:memo`, select a Memo and try **Preview**. Open the command button over your draft and press Escape to keep writing. Try `/review PR #43` in an empty input. Selecting a command fills the draft. Only Send adds a message.
 
 ## Read a running turn or a saved conversation
 
-The first editor shows a running turn. Stop changes only the local example. The saved conversation has a disabled input.
+Type a follow-up while the comparison is running. Queue it, stop the run and edit the returned draft. Send it to start a new local run. The saved editor stays read-only.
 
 ## Smallest example
 
@@ -36,13 +36,14 @@ export function Draft() {
 | `canSend` | `boolean` | Nonblank trimmed value | Override when an attachment alone can be sent. |
 | `disabled` | `boolean` | `false` | Disable the fieldset and its actions. |
 | `readOnly` | `boolean` | `false` | Make the editor and its action slots inert. |
+| `inputRef` | `React.Ref<HTMLTextAreaElement>` | None | Focus the built-in editor or restore a selection. |
 | `maxLength` | `number` | 8000 | Maximum draft length in the built-in textarea. |
 | `sendLabel` | `string` | `"Send message"` | Accessible name for the idle submit action. |
 | `placeholder` | `string` | Depends on view | “Write a message…” while idle, “Steer the agent…” during a response, or “Saved conversation · read only” for a saved input. |
 | `context` | `ReactNode` | None | Context prefix inside the editor. |
 | `contextPlacement` | `"first-line" \| "gutter"` | `"first-line"` | Reserve space on the first line or on every line. |
 | `permissions` | `ChatComposerPermissionsProps` | None | Show the Built-in Agent permission control. Disable it while a turn is submitting or streaming. |
-| `commands` | `ChatComposerCommands` | Unset | Supply `scopeKey`, `options` with a name (without slash) and description, and `onSelect(name)`. The host owns effects and authorization. Change the scope when switching sessions. |
+| `commands` | `ChatComposerCommands` | Unset | Supply `scopeKey`, `options` with a name (without slash) and description, and `onSelect(name, args?)`. The host owns effects and authorization. Change the scope when switching sessions. |
 | `resources` | `ChatComposerResources` | None | Search the options supplied for the current access scope. Choosing a row replaces the reference at the caret. |
 | `toolbar` | `ReactNode` | None | Resource and capability controls above the input. |
 | `attachments` | `ReactNode` | None | Chips and quotes above the draft. |
@@ -58,6 +59,12 @@ Standard React `fieldset` attributes pass through, including `id`, `className`, 
 ## Interaction
 
 In the built-in textarea, Enter sends or queues through the available callback. Shift+Enter inserts a newline. Enter during input method composition leaves text entry to the input method. A busy turn allows Stop when a follow-up cannot be queued.
+
+### Slash commands and the host
+
+Use `commands.open` and `onOpenChange` to open the picker from the toolbar without modifying the draft. The picker also recognizes a single line beginning with a slash command. Enter or Tab selects the highlighted row. While a command is pending, Send, Queue and modified Enter cannot submit the command as chat text. Escape closes the picker. Set `loading` or `error` to replace stale choices while the host updates the catalog.
+
+UIKit handles editing, selection, menus, focus and submission controls. The host owns access checks, command execution, argument validation, session drafts, model availability, streaming and cancellation. The example uses local state throughout.
 
 ## Permissions
 
@@ -105,6 +112,10 @@ export function ProjectDraft({ openCommands }: { openCommands: () => void }) {
 | `hideControls` | `boolean` | `false` | Hide the capability group while keeping the namespace and status visible. |
 
 `ChatComposer.toolbarButtonClass(active?: boolean)` returns the Built-in Agent’s compact icon-button classes. The default is inactive. The host supplies a button or link, its accessible name and the permitted action.
+
+## Model and capability choices
+
+Use `ChatComposer.Choice` for a single selection. Supply a `label`, current `value`, `onValueChange` and `options` with a stable `value`, visible `label` and optional `description`, `disabled` and `icon`. The host can pass `loading`, `error` and `valueLabel` while refreshing available models.
 
 ## Resource insertion
 

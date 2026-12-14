@@ -246,3 +246,37 @@ it("keeps slashes in prose and paths literal", async () => {
   await key(input, "Enter");
   expect(send).toHaveBeenCalledOnce();
 });
+
+it.each(["/re", "/unknown", "/review login"])(
+  "never sends %s on blur or modified Enter",
+  async (value) => {
+    const commands = {
+      scopeKey: "release",
+      options: [{ name: "review", description: "Review a PR" }],
+      onSelect: vi.fn(),
+      onOpenChange: vi.fn(),
+    };
+    const inputRef = { current: null };
+    const input = await open(value, value.length, value.length, {
+      commands,
+      inputRef,
+    });
+    expect(inputRef.current).toBe(input);
+    await key(input, "Enter", { ctrlKey: true });
+    await key(input, "Enter", { metaKey: true });
+    if (value.includes(" ")) {
+      await key(input, "Enter");
+      expect(commands.onSelect).toHaveBeenCalledWith("review", "login");
+    } else {
+      await key(input, "Escape");
+      expect(commands.onOpenChange).toHaveBeenCalledOnce();
+    }
+    await act(() => input.blur());
+    await act(() =>
+      host
+        .querySelector<HTMLButtonElement>('[aria-label="Send message"]')!
+        .click(),
+    );
+    expect(send).not.toHaveBeenCalled();
+  },
+);

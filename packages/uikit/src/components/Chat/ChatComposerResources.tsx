@@ -27,7 +27,13 @@ export interface ChatComposerResources {
 export interface ChatComposerCommands {
   scopeKey: string;
   options: readonly { name: string; description: string }[];
-  onSelect: (name: string) => void;
+  /** Arguments are returned verbatim for the host to interpret. */
+  onSelect: (name: string, args?: string) => void;
+  /** Open the command list over an existing draft without editing it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  loading?: boolean;
+  error?: string;
 }
 
 interface Range {
@@ -117,13 +123,16 @@ export function useComposerPicker(
         ),
       ]
     : [];
+  // Submission must stay blocked after a pointer down blurs the editor.
+  // Keep paths, multiline Markdown and slashes inside sentences literal.
+  const command =
+    commands && /^\/([\p{L}\p{N}_-]*)(?:[ \t]+([^\r\n]*))?$/u.exec(value);
   const slash =
     matches &&
     commands &&
-    selection.start === value.length &&
-    /^\/[\p{L}\p{N}_-]*$/u.test(value);
+    (commands.open || (command && selection.start === value.length));
   const range = slash
-    ? { kind: "/", query: value.slice(1), start: 0, end: value.length }
+    ? { kind: "/", query: command?.[1] ?? "", start: 0, end: value.length }
     : matches && resources
       ? matchResource(value, selection.start, selection.end, kinds)
       : null;
@@ -131,7 +140,7 @@ export function useComposerPicker(
   const rows = !range
     ? []
     : range.kind === "/" && commands
-      ? commands.options
+      ? (commands.loading || commands.error ? [] : commands.options)
           .filter(({ name }) => name.toLowerCase().startsWith(query))
           .map(({ name, description }) => ({
             id: name,
@@ -183,6 +192,7 @@ export function useComposerPicker(
     setActive(0);
   }
   function close() {
+    if (slash) commands?.onOpenChange?.(false);
     dismissed.current = selection;
     setSelection(undefined);
   }
@@ -191,6 +201,12 @@ export function useComposerPicker(
     dismissed.current = undefined;
     caret.current = undefined;
   }, [scope]);
+  useLayoutEffect(() => {
+    if (!commands?.open || !input.current) return;
+    dismissed.current = undefined;
+    input.current.focus({ preventScroll: true });
+    sync(input.current);
+  }, [commands?.open, scope]);
   useLayoutEffect(() => {
     const pending = caret.current;
     const node = input.current;
@@ -251,7 +267,8 @@ export function useComposerPicker(
       return;
     if (!("insertText" in row)) {
       close();
-      commands?.onSelect(row.id);
+      if (command?.[2] !== undefined) commands?.onSelect(row.id, command[2]);
+      else commands?.onSelect(row.id);
       return;
     }
     const next =
@@ -283,6 +300,7 @@ export function useComposerPicker(
     switch (event.key) {
       case "Escape":
         close();
+
         break;
       case "ArrowDown":
         if (rows.length) setActive((selected + 1) % rows.length);
@@ -362,7 +380,11 @@ export function useComposerPicker(
             role="status"
             className="m-0 px-2 py-1.5 text-uikit-12 text-uikit-muted"
           >
-            {slash ? "No matching commands" : "No accessible matches"}
+            {slash
+              ? commands?.loading
+                ? "Loading commands…"
+                : commands?.error || "No matching commands"
+              : "No accessible matches"}
           </p>
         )}
         <div
@@ -392,6 +414,7 @@ export function useComposerPicker(
     close,
     keyDown,
     menu,
+    command: !!command || !!commands?.open,
     listId: range ? id : undefined,
     activeId: range && rows.length ? id + "-" + selected : undefined,
   };

@@ -4,7 +4,7 @@
 
 Use ChatReply for an agent answer. Pass the authorized Markdown or the ordered blocks from the message. Copy and other actions start on the left.
 
-Open Source for the recorded browser trace. Reply selects the message locally. A saved answer still allows Copy.
+Open either reference to read the example checklist or sign-in trace in another tab. Copy preserves the original Markdown.
 
 ## Smallest example
 
@@ -28,6 +28,7 @@ import { ChatReply } from "@dreamlake/uikit/chat";
 | `children` | `ReactNode` | Body from source | Override the rendered body and keep the original source for Copy. |
 | `attachments` | `ReactNode` | Omitted | Place authorized attachments with the message. |
 | `actions` | `ReactNode` | Omitted | Extra actions supplied by the host. Pass only actions allowed in this view. |
+| `references` | `Record<string, { title: string, href: string }>` | Omitted | Map exact directive text to a title and a link this viewer may open. Omit the map for inert previews. |
 | `renderDirective` | `ChatContentProps["renderDirective"]` | Omitted | Render DreamLake directives through a live, authorized renderer. |
 | `onCopyText` | `(source: string) => void \| Promise<void>` | Browser clipboard | Copy the original string. Success and failure are announced. |
 | `onReply` | `() => void` | Omitted | Enable the live Reply action. |
@@ -41,8 +42,26 @@ import { ChatReply } from "@dreamlake/uikit/chat";
 | `blocks` | `readonly ChatReplyBlock[]` | Omitted | Show authorized blocks in source order. |
 | `playback` | `ChatPlaybackProps` | Omitted | Place speech controls in the live footer. The host owns playback and volume. |
 
-Each block has a stable `id` and a `kind`. Text and Markdown take `text`. A resource takes `title` and optional `href` and `description`. A result takes `title`, readable `text` and optional literal `source`. A tool's lifecycle belongs in ChatThoughtChain; its published deliverable can appear in the reply. Copy uses the original source when supplied. With blocks alone, it copies their visible text and resource titles.
+Each block has a stable `id` and a `kind`. Text and Markdown take `text`. A resource takes `title` and optional `href` and `description`. A result takes `title`, readable `text` and optional literal `source`. Supply a distinct raw `source` only when readers need to compare a rendered result with its original data. Omit it for a single view. Keep the tool history in ChatThoughtChain. Copy uses the original source when supplied. With blocks alone, it copies their visible text and resource titles.
 
-DreamLake inline references and supported block directives render in place. Unknown directives keep their literal text and line breaks. Saved replies use inert directive previews. A live host can supply an authorized directive renderer. The host owns resource access and passes only facts available to the viewer.
+DreamLake inline references and supported block directives render in place. Unknown directives keep their literal text and line breaks. References stay inert until the host supplies an exact match. A live host can supply an authorized directive renderer. The host owns resource access and passes only facts available to the viewer.
+
+## Release checklist
+
+Example Memo for PR #42 · Session cookie scope
+
+- Run the auth, session and redirect suites against the same commit.
+- Confirm that signing in takes the browser to the dashboard within 30 seconds.
+- Block the merge if the browser report is missing or the redirect fails.
+
+## Sign-in trace
+
+Example Artifact from the recovered browser log for build 421
+
+| Time | Browser event |
+| --- | --- |
+| 10:40:02 | The callback returns a 302 redirect and sets a session cookie scoped to `/auth`. |
+| 10:40:03 | The browser requests `/dashboard` without a session cookie and returns to `/login`. |
+| 10:40:32 | The test times out waiting for the dashboard. |
 
 [See the assembled chat.](/components/chat/#assembled-chat)
