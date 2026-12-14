@@ -190,7 +190,11 @@ export function ChatComposer({
     : sendLabel;
   const inputPlaceholder =
     placeholder ??
-    (saved ? "Saved conversation · read only" : "Write a message…");
+    (saved
+      ? "Saved conversation · read only"
+      : pending
+        ? "Steer the agent…"
+        : "Write a message…");
   return (
     <fieldset
       data-chat-composer-root=""
@@ -231,7 +235,7 @@ export function ChatComposer({
             )}
             <div
               data-chat-editor-surface=""
-              className="relative min-w-0 rounded-xl bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
+              className="relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
             >
               {(permissions || toolbar != null) && (
                 <div
@@ -276,7 +280,7 @@ export function ChatComposer({
                         alignContextWithScroll();
                       }}
                       className={cn(
-                        "pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted",
+                        "pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate font-uikit-ui text-uikit-14 leading-5 max-[860px]:text-[16px] max-[860px]:leading-[22px] text-uikit-muted",
                         contextPlacement === "first-line" &&
                           "rounded bg-uikit-faint px-0.5",
                       )}
@@ -339,7 +343,7 @@ export function ChatComposer({
                     event.preventDefault();
                     if (submit) submit();
                   }}
-                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-none"
+                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-14 leading-5 max-[860px]:text-[16px] max-[860px]:leading-[22px] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-none"
                 />
               </div>
               {picker.menu}

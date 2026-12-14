@@ -27,13 +27,30 @@ test("insert an authorized resource at the caret and choose native permissions",
   await input.fill("Compare :memo[tes] first");
   await input.evaluate((node) => {
     const text = node as HTMLTextAreaElement;
-    text.setSelectionRange(17, 17);
+    text.setSelectionRange(15, 15);
     text.dispatchEvent(new Event("select", { bubbles: true }));
   });
   // Move the caret with a real keyboard event to refresh the list in each engine.
-  await input.press("ArrowLeft");
+  await input.press("ArrowRight");
   const row = page.getByRole("option", { name: /Test results/ });
   await expect(row).toBeVisible();
+  const last = page.getByRole("listbox", { name: "Insert a resource" });
+  const keyHint = last.getByText("Close", { exact: false });
+  for (const target of [row, keyHint]) {
+    // A clipped popup can have a full bounding rectangle and still hide a row.
+    await expect
+      .poll(() =>
+        target.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          const hit = document.elementFromPoint(
+            r.left + r.width / 2,
+            r.top + r.height / 2,
+          );
+          return !!hit && (node.contains(hit) || hit.contains(node));
+        }),
+      )
+      .toBe(true);
+  }
   await row.click();
   await expect(input).toHaveValue("Compare :memo[test-results] first");
   await expect(input).toBeFocused();

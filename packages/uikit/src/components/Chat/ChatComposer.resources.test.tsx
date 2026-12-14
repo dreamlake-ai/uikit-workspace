@@ -197,3 +197,17 @@ it("opens native permissions and only calls the host when the user chooses a dif
   expect(trigger.disabled).toBe(true);
   expect(input.readOnly).toBe(false);
 });
+
+it("uses the native waiting hint and keeps an explicit host placeholder and length", async () => {
+  const input = await open("", 0, 0, { status: "streaming" });
+  expect(input.placeholder).toBe("Steer the agent…");
+  await act(() =>
+    root.render(
+      <Draft initial="" status="submitting" maxLength={4000} placeholder="" />,
+    ),
+  );
+  expect(input.placeholder).toBe("");
+  expect(input.maxLength).toBe(4000);
+  await act(() => root.render(<Draft initial="" status="idle" />));
+  expect(input.placeholder).toBe("Write a message…");
+});

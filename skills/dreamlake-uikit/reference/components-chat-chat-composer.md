@@ -4,7 +4,7 @@ Use ChatComposer for a multiline draft beneath a conversation. Supply the draft 
 
 ## Write with an accessible resource
 
-Place the caret after `:memo` to see two local Memos. Choose one to insert its reference. Type `@` for a context or `:` to choose a resource kind. The eye button opens the Built-in Agent’s permission menu. Changing the level updates this local draft’s setting.
+Place the caret after `:memo` to see two local Memos. Choose one to insert its reference. Type `@` for a context or `:` to choose a resource kind. The panel keeps the search heading, options and keyboard guide together above the input. The eye button opens the Built-in Agent’s permission menu. Changing the level updates this local draft’s setting.
 
 ## Read a running turn or a saved conversation
 
@@ -38,7 +38,7 @@ export function Draft() {
 | `readOnly` | `boolean` | `false` | Make the editor and its action slots inert. |
 | `maxLength` | `number` | 8000 | Maximum draft length in the built-in textarea. |
 | `sendLabel` | `string` | `"Send message"` | Accessible name for the idle submit action. |
-| `placeholder` | `string` | Depends on view | “Write a message…” or “Saved conversation · read only”. |
+| `placeholder` | `string` | Depends on view | “Write a message…” while idle, “Steer the agent…” during a response, or “Saved conversation · read only” for a saved input. |
 | `context` | `ReactNode` | None | Context prefix inside the editor. |
 | `contextPlacement` | `"first-line" \| "gutter"` | `"first-line"` | Reserve space on the first line or on every line. |
 | `permissions` | `ChatComposerPermissionsProps` | None | Show the Built-in Agent permission control. Disable it while a turn is submitting or streaming. |
@@ -59,6 +59,8 @@ Standard React `fieldset` attributes pass through, including `id`, `className`, 
 In the built-in textarea, Enter sends or queues through the available callback. Shift+Enter inserts a newline. Enter during input method composition leaves text entry to the input method. A busy turn allows Stop when a follow-up cannot be queued.
 
 ## Permissions
+
+The live editor uses the Built-in Agent’s 10px corners. Text uses a 14px font and 20px line height on desktop, and a 16px font and 22px line height below 860px.
 
 The host owns `permissions.value`, either `"read-only"` or `"full-access"`. Opening the menu or moving between rows leaves the level unchanged. Enter or a tap on the other row calls `onChange(value)` once. Escape returns focus to the trigger. `disabled` prevents changes. The compact eye or shield button opens upward. Set `compact={false}` for the labeled settings button. In a custom toolbar, place `<ChatComposer.Permissions {...permissions} />` among its controls. App authorizations, project grants and host permissions still apply.
 
