@@ -23,6 +23,13 @@ export interface ChatComposerResources {
   options: readonly ChatComposerResource[];
 }
 
+/** The host supplies the commands available in this conversation and handles selection. */
+export interface ChatComposerCommands {
+  scopeKey: string;
+  options: readonly { name: string; description: string }[];
+  onSelect: (name: string) => void;
+}
+
 interface Range {
   start: number;
   end: number;
@@ -74,12 +81,13 @@ function matchResource(
 }
 
 /** Keep keyboard focus in the editor and replace only the active reference. */
-export function useChatComposerResources(
+export function useComposerPicker(
   input: RefObject<HTMLTextAreaElement | null>,
   resources: ChatComposerResources | undefined,
   value: string,
   change: ((next: string) => void) | undefined,
   maxLength: number,
+  commands?: ChatComposerCommands,
 ) {
   const id = useId();
   const [selection, setSelection] = useState<{
@@ -91,14 +99,13 @@ export function useChatComposerResources(
   const [active, setActive] = useState(0);
   const dismissed = useRef<typeof selection>(undefined);
   const caret = useRef<
-    { scope: string; text: string; position: number } | undefined
+    | { scope: string; text: string; position: number; pickKind: boolean }
+    | undefined
   >(undefined);
+  const scope = JSON.stringify([resources?.scopeKey, commands?.scopeKey]);
   const options = resources?.options ?? [];
   const matches =
-    selection &&
-    resources &&
-    selection.scope === resources.scopeKey &&
-    selection.text === value;
+    selection && selection.scope === scope && selection.text === value;
   const kinds = matches
     ? [
         ...new Set(
@@ -110,40 +117,56 @@ export function useChatComposerResources(
         ),
       ]
     : [];
-  const range = matches
-    ? matchResource(value, selection.start, selection.end, kinds)
-    : null;
+  const slash =
+    matches &&
+    commands &&
+    selection.start === value.length &&
+    /^\/[\p{L}\p{N}_-]*$/u.test(value);
+  const range = slash
+    ? { kind: "/", query: value.slice(1), start: 0, end: value.length }
+    : matches && resources
+      ? matchResource(value, selection.start, selection.end, kinds)
+      : null;
   const query = range?.query.toLowerCase() ?? "";
   const rows = !range
     ? []
-    : range.kind === ":"
-      ? kinds
-          .filter((kind) => kind.startsWith(query))
-          .map((kind) => ({
-            id: kind,
-            kind,
-            label: kind === "memo" ? "Memo" : kind,
-            description: "Search accessible " + kind + "s",
-            insertText: ":" + kind + "[",
+    : range.kind === "/" && commands
+      ? commands.options
+          .filter(({ name }) => name.toLowerCase().startsWith(query))
+          .map(({ name, description }) => ({
+            id: name,
+            label: "/" + name,
+            description,
+            kind: "/",
           }))
-      : options.filter(
-          (row) =>
-            row.kind === range.kind &&
-            (row.label + " " + row.id + " " + (row.description ?? ""))
-              .toLowerCase()
-              .includes(query),
-        );
+      : range.kind === ":"
+        ? kinds
+            .filter((kind) => kind.startsWith(query))
+            .map((kind) => ({
+              id: kind,
+              kind,
+              label: kind === "memo" ? "Memo" : kind,
+              description: "Search accessible " + kind + "s",
+              insertText: ":" + kind + "[",
+            }))
+        : options.filter(
+            (row) =>
+              row.kind === range.kind &&
+              (row.label + " " + row.id + " " + (row.description ?? ""))
+                .toLowerCase()
+                .includes(query),
+          );
   const selected = Math.min(active, Math.max(0, rows.length - 1));
   function sync(node: HTMLTextAreaElement) {
     if (
-      !resources ||
+      (!resources && !commands) ||
       !change ||
       node !== node.ownerDocument.activeElement ||
       node.matches(":disabled, [readonly]")
     )
       return;
     const next = {
-      scope: resources.scopeKey,
+      scope,
       text: node.value,
       start: node.selectionStart,
       end: node.selectionEnd,
@@ -167,7 +190,7 @@ export function useChatComposerResources(
     setSelection(undefined);
     dismissed.current = undefined;
     caret.current = undefined;
-  }, [resources?.scopeKey]);
+  }, [scope]);
   useLayoutEffect(() => {
     const pending = caret.current;
     const node = input.current;
@@ -175,14 +198,23 @@ export function useChatComposerResources(
     caret.current = undefined;
     if (
       pending.text !== value ||
-      pending.scope !== resources?.scopeKey ||
+      pending.scope !== scope ||
       node.matches(":disabled,[readonly]")
     )
       return;
     node.focus({ preventScroll: true });
     node.setSelectionRange(pending.position, pending.position);
-    sync(node);
-  }, [value, resources?.scopeKey]);
+    // Only a kind selection (":memo[") needs a second menu. A completed
+    // @mention would otherwise reopen itself and consume the next Enter.
+    if (pending.pickKind) sync(node);
+    else
+      dismissed.current = {
+        scope,
+        text: value,
+        start: pending.position,
+        end: pending.position,
+      };
+  }, [value, scope]);
   useLayoutEffect(() => {
     const option =
       range && input.current?.ownerDocument.getElementById(id + "-" + selected);
@@ -203,7 +235,7 @@ export function useChatComposerResources(
     const node = input.current;
     if (
       !node ||
-      !resources ||
+      (!resources && !commands) ||
       !range ||
       !change ||
       !selection ||
@@ -217,6 +249,11 @@ export function useChatComposerResources(
       node.selectionEnd !== selection.end
     )
       return;
+    if (!("insertText" in row)) {
+      close();
+      commands?.onSelect(row.id);
+      return;
+    }
     const next =
       value.slice(0, range.start) + row.insertText + value.slice(range.end);
     if (next.length > maxLength) return;
@@ -224,7 +261,12 @@ export function useChatComposerResources(
     close();
     if (next === value) node.setSelectionRange(position, position);
     else {
-      caret.current = { scope: resources.scopeKey, text: next, position };
+      caret.current = {
+        scope,
+        text: next,
+        position,
+        pickKind: range.kind === ":",
+      };
       change(next);
     }
   }
@@ -250,7 +292,9 @@ export function useChatComposerResources(
         break;
       case "Enter":
       case "Tab":
-        if (rows[selected]) choose(rows[selected]);
+        if (!rows[selected]) {
+          if (event.key === "Tab") return false;
+        } else choose(rows[selected]);
         break;
       default:
         return false;
@@ -271,7 +315,7 @@ export function useChatComposerResources(
       <div
         id={id}
         role="listbox"
-        aria-label="Insert a resource"
+        aria-label={slash ? "Chat commands" : "Insert a resource"}
         className="max-h-[min(26rem,60vh)] overflow-auto overscroll-contain font-uikit-ui [scrollbar-width:thin]"
       >
         <div
@@ -279,11 +323,13 @@ export function useChatComposerResources(
           className="sticky top-0 z-1 mb-1 flex flex-col gap-[3px] border-b border-uikit-faint bg-uikit-bg px-2.5 pb-[11px] pt-[9px]"
         >
           <strong className="text-[12.5px] font-medium leading-[17px]">
-            {range.kind === ":"
-              ? "Insert a reference"
-              : range.kind === "context"
-                ? "Choose a context"
-                : `Choose ${/^[aeiou]/.test(range.kind) ? "an" : "a"} ${range.kind}`}
+            {slash
+              ? "Chat commands"
+              : range.kind === ":"
+                ? "Insert a reference"
+                : range.kind === "context"
+                  ? "Choose a context"
+                  : `Choose ${/^[aeiou]/.test(range.kind) ? "an" : "a"} ${range.kind}`}
           </strong>
           <span className="text-uikit-11 leading-[15px] text-uikit-muted">
             {range.kind === ":"
@@ -316,7 +362,7 @@ export function useChatComposerResources(
             role="status"
             className="m-0 px-2 py-1.5 text-uikit-12 text-uikit-muted"
           >
-            No accessible matches
+            {slash ? "No matching commands" : "No accessible matches"}
           </p>
         )}
         <div

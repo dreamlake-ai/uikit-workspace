@@ -2,10 +2,14 @@ import { useState } from "react";
 import { FileText, ListChecks } from "lucide-react";
 import { ChatComposer, ChatPrompts, ChatReply } from "@dreamlake/uikit/chat";
 const prompts = [
-  { id: "summary", label: "Summarize this page", icon: <FileText size={14} /> },
+  {
+    id: "summary",
+    label: "Summarize the release checklist",
+    icon: <FileText size={14} />,
+  },
   {
     id: "checks",
-    label: "Check the integration result",
+    label: "Find the first failed browser check",
     icon: <ListChecks size={14} />,
   },
 ];

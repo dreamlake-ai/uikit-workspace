@@ -1,67 +1,84 @@
 import { useState } from "react";
-import {
-  ChatQuestions,
-  type ChatQuestionItem,
-  type ChatQuestionScope,
-} from "@dreamlake/uikit/chat";
+import { ChatQuestions, type ChatQuestionItem } from "@dreamlake/uikit/chat";
 
-const scope: ChatQuestionScope = {
+const scope = {
   sourceId: "local-review",
   sessionId: "release",
-  turnId: "pr-24",
-  callId: "review-settings",
+  turnId: "pr-42",
+  callId: "compare",
 };
 const questions: ChatQuestionItem[] = [
   {
-    tabLabel: "Reports",
+    tabLabel: "Baseline",
     request: {
       kind: "input",
-      requestId: "review-scope",
-      questionId: "reports",
+      requestId: "review",
+      questionId: "base",
       callId: scope.callId,
-      title: "Which reports should I compare?",
+      title: "Which baseline should I compare PR #42 against?",
       status: "pending",
       input: {
         kind: "choice",
         choices: [
-          { id: "unit", label: "Unit tests" },
-          { id: "browser", label: "Browser checks" },
+          { id: "main", label: "Latest main build" },
+          { id: "stable", label: "Last production release" },
         ],
-        multiple: true,
-        allowText: true,
       },
     },
   },
   {
-    tabLabel: "Branch",
+    tabLabel: "Checks",
     request: {
       kind: "input",
-      requestId: "review-branch",
-      questionId: "branch",
+      requestId: "review",
+      questionId: "checks",
       callId: scope.callId,
-      title: "Which branch should I use?",
+      title: "Which checks should I include?",
+      status: "pending",
+      input: {
+        kind: "choice",
+        multiple: true,
+        choices: [
+          { id: "unit", label: "Unit tests" },
+          { id: "browser", label: "Browser sign-in" },
+          { id: "mobile", label: "Mobile layout" },
+        ],
+      },
+    },
+  },
+  {
+    tabLabel: "Report",
+    request: {
+      kind: "input",
+      requestId: "review",
+      questionId: "report",
+      callId: scope.callId,
+      title: "What should the release note highlight?",
       status: "pending",
       input: { kind: "text" },
     },
   },
 ];
-
 export function ChatQuestionsSpec() {
-  const [items, setItems] = useState(questions);
+  const [submitted, setSubmitted] = useState(false);
+  if (submitted)
+    return (
+      <div className="flex items-center justify-between gap-3 text-uikit-13">
+        <span role="status">All three answers submitted together.</span>
+        <button
+          type="button"
+          className="text-uikit-muted hover:underline"
+          onClick={() => setSubmitted(false)}
+        >
+          Start again
+        </button>
+      </div>
+    );
   return (
     <ChatQuestions
       scope={scope}
-      questions={items}
-      onAnswer={(target) => {
-        setItems((current) =>
-          current.map((item) =>
-            item.request.requestId === target.requestId &&
-            item.request.questionId === target.questionId
-              ? { request: { ...item.request, status: "answered" } }
-              : item,
-          ),
-        );
-      }}
+      questions={questions}
+      onSubmitAnswers={() => setSubmitted(true)}
     />
   );
 }

@@ -53,7 +53,7 @@ const actionStyle = cn(
   chatItemStyle,
   "inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink aria-pressed:text-uikit-ink pointer-coarse:size-9 [&_svg]:size-3 [&_svg]:stroke-[1.75]",
 );
-function MessageAction({
+export function MessageAction({
   label,
   children,
   ...props
@@ -206,7 +206,7 @@ function UserBubble({
       data-chat-user-bubble=""
       className={cn(
         "msg-user-bubble ml-auto max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start",
-        block ? "w-full" : "w-fit",
+        block && !source ? "w-full" : "w-fit",
       )}
     >
       <div
@@ -298,7 +298,10 @@ export function ChatMessage({
   const files = attachments != null && (
     <div
       data-chat-message-attachments=""
-      className={cn("flex min-w-0 flex-wrap gap-1.5", user && "justify-end")}
+      className={cn(
+        "flex min-w-0 flex-wrap gap-1.5",
+        user && "mb-1.5 justify-end",
+      )}
     >
       {attachments}
     </div>

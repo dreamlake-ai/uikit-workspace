@@ -12,7 +12,7 @@ export function ChatReplySpec() {
           {
             id: "text",
             kind: "markdown",
-            text: "**18 tests passed.**\n\nSee :memo[release-checklist].\n\n::artifact[release/test-report]",
+            text: "**18 unit tests passed.** Hold the merge until sign-in passes.\n\nSee :memo[release-checklist].\n\n::artifact[release/test-report]",
           },
           {
             id: "trace",
@@ -32,7 +32,7 @@ export function ChatReplySpec() {
       <ChatReply
         readOnly
         sender="Saved reviewer"
-        source="The retry was cancelled."
+        source="The reviewer cancelled the retry. The browser check is still unresolved."
       />
     </div>
   );

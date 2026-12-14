@@ -2,9 +2,9 @@
 
 Use ChatComposer for a multiline draft beneath a conversation. Supply the draft and the actions that the user can perform.
 
-## Write with an accessible resource
+## Write a message or choose a command
 
-Place the caret after `:memo` to see two local Memos. Choose one to insert its reference. Type `@` for a context or `:` to choose a resource kind. The panel keeps the search heading, options and keyboard guide together above the input. The eye button opens the Built-in Agent’s permission menu. Changing the level updates this local draft’s setting.
+Place the caret after `:memo`, select a Memo and try **Preview**. Send the formatted draft locally. In an empty input type `/` and choose `/review` or `/tests`. The host fills the draft. You decide when to send.
 
 ## Read a running turn or a saved conversation
 
@@ -42,6 +42,7 @@ export function Draft() {
 | `context` | `ReactNode` | None | Context prefix inside the editor. |
 | `contextPlacement` | `"first-line" \| "gutter"` | `"first-line"` | Reserve space on the first line or on every line. |
 | `permissions` | `ChatComposerPermissionsProps` | None | Show the Built-in Agent permission control. Disable it while a turn is submitting or streaming. |
+| `commands` | `ChatComposerCommands` | Unset | Supply `scopeKey`, `options` with a name (without slash) and description, and `onSelect(name)`. The host owns effects and authorization. Change the scope when switching sessions. |
 | `resources` | `ChatComposerResources` | None | Search the options supplied for the current access scope. Choosing a row replaces the reference at the caret. |
 | `toolbar` | `ReactNode` | None | Resource and capability controls above the input. |
 | `attachments` | `ReactNode` | None | Chips and quotes above the draft. |

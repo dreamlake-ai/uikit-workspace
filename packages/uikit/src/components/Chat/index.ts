@@ -27,6 +27,7 @@ export type { ChatPlaybackProps } from "./ChatPlayback";
 export type * from "./types";
 export type { ChatComposerPermissionsProps } from "./ChatComposerPermissions";
 export type {
+  ChatComposerCommands,
   ChatComposerResource,
   ChatComposerResources,
 } from "./ChatComposerResources";

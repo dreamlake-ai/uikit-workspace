@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpenText, ChevronDown, Command, Mic } from "lucide-react";
+import { Command } from "lucide-react";
 import {
   ChatBubble,
   ChatComposer,
@@ -32,14 +32,20 @@ const checks: ChatActivityItem[] = [
 ];
 export function CombinedSpec() {
   const [tab, setTab] = useState("pr-review");
-  const [draft, setDraft] = useState("");
-  const [permission, setPermission] = useState<"read-only" | "full-access">(
-    "read-only",
-  );
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [sent, setSent] = useState<Record<string, string[]>>({});
+  const draft = drafts[tab] ?? "";
+  function setDraft(value: string) {
+    setDrafts({ ...drafts, [tab]: value });
+  }
+  const [permissions, setPermissions] = useState<
+    Record<string, "read-only" | "full-access">
+  >({});
   return (
     <ChatPanel
       data-chat-specimen=""
       aria-label="PR review panel"
+      sessionKey={tab}
       heading={{
         tabs: {
           tabs: [
@@ -48,6 +54,7 @@ export function CombinedSpec() {
               label: "PR and test review",
               closable: false,
             },
+            { value: "handoff", label: "Release notes", closable: false },
           ],
           value: tab,
           onValueChange: setTab,
@@ -60,7 +67,22 @@ export function CombinedSpec() {
         <ChatComposer
           value={draft}
           onValueChange={setDraft}
+          onSend={() => {
+            setSent({ ...sent, [tab]: [...(sent[tab] ?? []), draft] });
+            setDraft("");
+          }}
           placeholder="Write a message…"
+          commands={{
+            scopeKey: tab,
+            options: [
+              {
+                name: "summary",
+                description: "Draft a request for a release summary",
+              },
+            ],
+            onSelect: () =>
+              setDraft("Summarize the release risks for **PR #42**."),
+          }}
           context="@release"
           contextPlacement="gutter"
           toolbar={
@@ -70,72 +92,69 @@ export function CombinedSpec() {
                 className={ChatComposer.toolbarButtonClass()}
                 aria-label="Open in-chat slash commands"
                 title="Slash commands in this chat"
-                disabled
+                onClick={(event) => {
+                  setDraft("/");
+                  const input = event.currentTarget
+                    .closest("fieldset")
+                    ?.querySelector("textarea");
+                  requestAnimationFrame(() => input?.focus());
+                }}
               >
                 <Command size={13} aria-hidden />
               </button>
-              <button
-                type="button"
-                className={ChatComposer.toolbarButtonClass()}
-                aria-label="Agent instructions"
-                title="Agent instructions"
-                disabled
-              >
-                <BookOpenText size={13} aria-hidden />
-              </button>
               <ChatComposer.Permissions
-                value={permission}
-                onChange={setPermission}
+                value={permissions[tab] ?? "read-only"}
+                onChange={(value) =>
+                  setPermissions({ ...permissions, [tab]: value })
+                }
               />
-              <button
-                type="button"
-                className={ChatComposer.toolbarButtonClass()}
-                aria-label="Voice input"
-                title="Voice input"
-                disabled
-              >
-                <Mic size={13} aria-hidden />
-              </button>
-              <button
-                type="button"
-                aria-label="Agent model: Default"
-                title="Model for this conversation. Applies to future turns."
-                disabled
-                className="flex h-7 min-w-0 max-w-[140px] items-center gap-1 rounded px-1.5 text-xs text-uikit-muted"
-              >
-                <span className="truncate">Default</span>
-                <ChevronDown size={12} className="shrink-0" aria-hidden />
-              </button>
             </ChatComposer.Toolbar>
           }
         />
       }
     >
       <div className="mx-auto grid w-full max-w-xl gap-2 px-3 py-2">
-        <ChatBubble
-          source="Which PRs are open, and did the tests pass?"
-          sender="You"
-          className="px-0"
-        />
-        <ChatThoughtChain items={checks} />
-        <ChatReply
-          sender="PR reviewer"
-          className="px-0"
-          blocks={[
-            {
-              id: "answer",
-              kind: "markdown",
-              text: "**PR #42 is open.** All 18 unit tests passed. The integration result is still unknown.",
-            },
-            {
-              id: "unit",
-              kind: "result",
-              title: "Unit test report",
-              text: "18 passed · 0 failed",
-              source: "18 passed in 2.4 seconds",
-            },
-          ]}
-        />
+        {tab === "handoff" ? (
+          <ChatReply
+            sender="Release editor"
+            source="I’ve drafted :memo[release-notes]. Which checks should I include before the handoff?"
+          />
+        ) : (
+          <>
+            <ChatBubble
+              source="Which PRs are open, and did the tests pass?"
+              sender="You"
+              className="px-0"
+            />
+            <ChatThoughtChain items={checks} />
+            <ChatReply
+              sender="PR reviewer"
+              className="px-0"
+              blocks={[
+                {
+                  id: "answer",
+                  kind: "markdown",
+                  text: "**PR #42 is open.** All 18 unit tests passed. The integration result is still unknown.",
+                },
+                {
+                  id: "unit",
+                  kind: "result",
+                  title: "Unit test report",
+                  text: "18 passed · 0 failed",
+                  source: "18 passed in 2.4 seconds",
+                },
+              ]}
+            />
+          </>
+        )}
+        {sent[tab]?.map((source, index) => (
+          <ChatBubble
+            key={index}
+            sender="You"
+            source={source}
+            format="markdown"
+          />
+        ))}
       </div>
     </ChatPanel>
   );

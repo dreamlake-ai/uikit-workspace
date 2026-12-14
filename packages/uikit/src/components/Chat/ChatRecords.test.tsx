@@ -102,3 +102,51 @@ it("keeps separately opened tool details visible across an update", async () => 
     host.querySelectorAll('[role="region"][aria-label="Selected activity"]'),
   ).toHaveLength(2);
 });
+
+it("renders authored Markdown, local Memo badges, file previews and delivery actions with exact Copy", async () => {
+  const source =
+    "Read **PR #42** in :memo[checklist].\n\n- Keep `:memo[literal]` as code";
+  const copy = vi.fn(),
+    retry = vi.fn();
+  await act(() =>
+    root.render(
+      <chat.ChatBubble
+        format="markdown"
+        source={source}
+        status="Failed"
+        actions={<button onClick={retry}>Retry</button>}
+        onCopyText={copy}
+        attachments={
+          <chat.ChatBubble.Attachment label="results.csv">
+            18 passed
+          </chat.ChatBubble.Attachment>
+        }
+      />,
+    ),
+  );
+  expect(host.querySelector("strong")?.textContent).toBe("PR #42");
+  expect(host.querySelectorAll('[data-chat-directive="note"]')).toHaveLength(1);
+  expect(host.querySelector("li code")?.textContent).toBe(":memo[literal]");
+  expect(host.querySelector("a")).toBeNull();
+  expect(host.textContent).toContain("Failed");
+  await act(() =>
+    host
+      .querySelector<HTMLButtonElement>(
+        "[data-chat-message-attachments] button",
+      )!
+      .click(),
+  );
+  expect(host.textContent).toContain("18 passed");
+  await act(() =>
+    host
+      .querySelector<HTMLButtonElement>(
+        '[aria-label="Message actions"] button',
+      )!
+      .click(),
+  );
+  expect(retry).toHaveBeenCalledOnce();
+  await act(() =>
+    host.querySelector<HTMLButtonElement>("[data-chat-copy]")!.click(),
+  );
+  expect(copy).toHaveBeenCalledWith(source);
+});

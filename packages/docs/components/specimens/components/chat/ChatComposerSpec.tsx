@@ -1,5 +1,10 @@
 import { useState, type ComponentProps } from "react";
-import { ChatComposer, ChatPanel, ChatReply } from "@dreamlake/uikit/chat";
+import {
+  ChatBubble,
+  ChatComposer,
+  ChatPanel,
+  ChatReply,
+} from "@dreamlake/uikit/chat";
 
 type Permission = NonNullable<
   ComponentProps<typeof ChatComposer>["permissions"]
@@ -41,7 +46,9 @@ const resources = {
 };
 
 export function ChatComposerSpec() {
-  const [draft, setDraft] = useState("Compare the test results in :memo");
+  const [draft, setDraft] = useState("Compare **PR #42** with :memo");
+  const [sent, setSent] = useState("");
+  const [preview, setPreview] = useState(false);
   const [permission, setPermission] = useState<Permission>("read-only");
   return (
     <ChatPanel
@@ -53,11 +60,45 @@ export function ChatComposerSpec() {
         <ChatComposer
           value={draft}
           onValueChange={setDraft}
+          onSend={() => {
+            setSent(draft);
+            setDraft("");
+            setPreview(false);
+          }}
+          actions={
+            <button
+              type="button"
+              className="text-uikit-12 text-uikit-muted hover:underline disabled:opacity-50"
+              disabled={!draft}
+              aria-pressed={preview}
+              onClick={() => setPreview(!preview)}
+            >
+              {preview ? "Hide preview" : "Preview"}
+            </button>
+          }
+          commands={{
+            scopeKey: resources.scopeKey,
+            options: [
+              {
+                name: "review",
+                description: "Draft a release review for PR #42",
+              },
+              { name: "tests", description: "Compare unit and browser checks" },
+            ],
+            onSelect(name) {
+              setDraft(
+                name === "review"
+                  ? "Review **PR #42** against :memo[release-checklist]."
+                  : "Compare the unit and browser checks in :memo[test-results].",
+              );
+              setPreview(true);
+            },
+          }}
           context="@release"
           contextPlacement="gutter"
           permissions={{ value: permission, onChange: setPermission }}
           resources={resources}
-          placeholder="Write a message…"
+          placeholder="Write a message or type / for commands…"
         />
       }
     >
@@ -65,6 +106,17 @@ export function ChatComposerSpec() {
         sender="PR reviewer"
         source="PR #42 is open. Use the release Memos to check the test results."
       />
+      {sent && (
+        <ChatBubble
+          source={sent}
+          format="markdown"
+          sender="You"
+          status="Sent"
+        />
+      )}
+      {preview && draft && (
+        <ChatBubble source={draft} format="markdown" sender="Draft" readOnly />
+      )}
     </ChatPanel>
   );
 }

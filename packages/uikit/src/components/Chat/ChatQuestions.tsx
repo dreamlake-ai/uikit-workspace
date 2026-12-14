@@ -1,4 +1,11 @@
-import { useId, useState, type ComponentProps } from "react";
+import {
+  useId,
+  useState,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+} from "react";
+import { Check } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { TabRow } from "../TabRow";
 import { ChatInputRequest } from "./ChatInputRequest";
@@ -34,6 +41,10 @@ export interface ChatQuestionsProps extends Omit<
   questions: readonly ChatQuestionItem[];
   readOnly?: boolean;
   disabled?: boolean;
+  /** Collect one call locally. The host confirms the complete set in one action. */
+  onSubmitAnswers?: (
+    answers: readonly { target: ChatQuestionTarget; answer: ChatInputAnswer }[],
+  ) => void;
   onAnswer?: (target: ChatQuestionTarget, answer: ChatInputAnswer) => void;
 }
 
@@ -52,7 +63,16 @@ export function ChatQuestions(props: ChatQuestionsProps) {
   const { sourceId, sessionId, turnId, callId } = props.scope;
   return (
     <QuestionGroup
-      key={JSON.stringify([sourceId, sessionId, turnId, callId])}
+      key={JSON.stringify([
+        sourceId,
+        sessionId,
+        turnId,
+        callId,
+        props.onSubmitAnswers && [
+          props.readOnly,
+          props.questions.map((q) => JSON.stringify(q.request)).sort(),
+        ],
+      ])}
       {...props}
     />
   );
@@ -62,12 +82,16 @@ function QuestionGroup({
   scope,
   questions,
   onAnswer,
-  readOnly = !onAnswer,
+  onSubmitAnswers,
+  readOnly = !onAnswer && !onSubmitAnswers,
   disabled,
   className,
   ...section
 }: ChatQuestionsProps) {
   const groupId = useId();
+  const [drafts, setDrafts] = useState<Record<string, ChatInputAnswer>>({});
+  const moveFocus = useRef(false);
+  const awaiting = useRef<string | undefined>(undefined);
   const [selection, setSelection] = useState<string>();
   const visible = questions.filter(
     ({ request }) =>
@@ -117,13 +141,68 @@ function QuestionGroup({
     });
   }
 
-  if (!questions.length) return null;
   const active =
     linked.find(({ key }) => key === selection)?.key ?? linked[0]?.key;
+  const batch = !!onSubmitAnswers && !readOnly;
+  const open = linked.filter(
+    ({ item }) =>
+      item.request.status === "pending" || item.request.status === "continued",
+  );
+  const blocked =
+    batch &&
+    (open.length !== questions.length ||
+      open.some(({ item }) => item.disabled || item.busy));
+  function answered(key: string) {
+    return !!(drafts[key]?.choiceIds.length || drafts[key]?.text?.trim());
+  }
+  const next = open.find(
+    ({ key, item }) =>
+      key !== active && !item.busy && !item.disabled && !answered(key),
+  );
+  function advance() {
+    if (!next) return;
+    moveFocus.current = true;
+    setSelection(next.key);
+  }
+  useLayoutEffect(() => {
+    if (moveFocus.current) {
+      moveFocus.current = false;
+      const index = linked.findIndex(({ key }) => key === active);
+      document
+        .getElementById(groupId + "-tab-" + index)
+        ?.focus({ preventScroll: true });
+    }
+    if (awaiting.current !== undefined) {
+      const item = linked.find(({ key }) => key === awaiting.current)?.item;
+      if (item?.request.status === "answered" && active === awaiting.current)
+        advance();
+      if (
+        item?.error ||
+        (item?.request.status !== "pending" &&
+          item?.request.status !== "continued") ||
+        active !== awaiting.current
+      )
+        awaiting.current = undefined;
+    }
+  });
+  if (!questions.length) return null;
   const tabs = linked.map(({ item, key }, index) => ({
     value: key,
-    label: item.request.title,
-    labelContent: item.tabLabel?.trim() || undefined,
+    label:
+      batch && answered(key)
+        ? item.request.title + " (ready)"
+        : item.request.title,
+    labelContent:
+      batch && answered(key) ? (
+        <span className="inline-flex max-w-full items-center gap-1">
+          <span className="truncate">
+            {item.tabLabel?.trim() || item.request.title}
+          </span>
+          <Check aria-hidden size={12} className="shrink-0" />
+        </span>
+      ) : (
+        item.tabLabel?.trim() || undefined
+      ),
     title: item.request.title,
     id: groupId + "-tab-" + index,
     panelId: groupId + "-panel-" + index,
@@ -164,13 +243,54 @@ function QuestionGroup({
             error={item.error}
             busy={item.busy}
             readOnly={readOnly}
-            disabled={disabled || item.disabled}
+            disabled={disabled || item.disabled || blocked}
+            draft={batch ? (drafts[key] ?? { choiceIds: [] }) : undefined}
+            onDraft={
+              batch
+                ? (answer, single) => {
+                    if (key !== active || blocked || disabled) return;
+                    setDrafts({ ...drafts, [key]: answer });
+                    if (single) advance();
+                  }
+                : undefined
+            }
+            submitLabel={
+              batch && linked.length > 1
+                ? next
+                  ? "Next question"
+                  : "Submit answers"
+                : undefined
+            }
             onAnswer={
-              onAnswer &&
-              ((requestId, answer) => {
-                if (key === active && target.requestId === requestId)
-                  onAnswer(target, answer);
-              })
+              onAnswer || batch
+                ? (requestId, answer) => {
+                    if (
+                      key !== active ||
+                      target.requestId !== requestId ||
+                      blocked ||
+                      disabled
+                    )
+                      return;
+                    if (onSubmitAnswers) {
+                      if (next) return advance();
+                      onSubmitAnswers(
+                        open.map((row) => {
+                          const value =
+                            row.key === key ? answer : drafts[row.key];
+                          return {
+                            target: row.target,
+                            answer: value.text?.trim()
+                              ? value
+                              : { choiceIds: value.choiceIds },
+                          };
+                        }),
+                      );
+                    } else {
+                      awaiting.current = key;
+                      onAnswer?.(target, answer);
+                    }
+                  }
+                : undefined
             }
           />
         </div>

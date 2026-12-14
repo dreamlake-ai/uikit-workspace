@@ -27,7 +27,8 @@ const items: ChatActivityItem[] = [
     parentId: "browser",
     label: "Read integration report",
     status: "failed",
-    detail: "The first report link expired.",
+    detail:
+      "The report for build 420 expired. The replacement is attached to build 421.",
   },
   {
     id: "retry",
@@ -35,7 +36,7 @@ const items: ChatActivityItem[] = [
     parentId: "browser",
     label: "Read replacement report",
     status: "running",
-    progress: "Reading check 3 of 5",
+    progress: "Check 3 of 5 · Sign-in redirect",
   },
   {
     id: "note",

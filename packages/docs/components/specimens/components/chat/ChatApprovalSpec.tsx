@@ -24,7 +24,7 @@ export function ChatApprovalSpec() {
           title: "May I open the browser trace for PR 24?",
           status,
         }}
-        description="This decision covers one trace."
+        description="Read the sign-in trace from build 421 once. No other build or file will be opened."
         allowLabel="Allow once"
         busy={Boolean(submitting)}
         statusLabel={submitting ? "Submitting your decision" : undefined}
@@ -38,7 +38,7 @@ export function ChatApprovalSpec() {
           title: "Open the browser trace for PR 19",
           status: "allowed-once",
         }}
-        description="The saved receipt records permission for that trace."
+        description="Access was granted for this trace only."
         readOnly
       />
       <ChatApproval
