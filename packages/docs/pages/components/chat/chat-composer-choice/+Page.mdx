@@ -62,6 +62,6 @@ export function PermissionLevel() {
 | `loading` | `boolean \| ReactNode` | Off | Show “Loading choices…” or a supplied status. |
 | `error` | `ReactNode` | Empty | Explain why available choices could not be loaded. |
 
-Arrow Up or Down opens the menu. Arrow keys wrap through enabled options. Home and End reach the ends. The current option has a check and `aria-checked`. Enter or Space selects it. Escape returns focus to the trigger. Tab continues from the trigger to the next control. Pressing outside closes the menu.
+Arrow Up or Down opens the menu. Arrow keys wrap through enabled options. Home and End reach the ends. In a standalone composer, the menu opens above the editor surface. Disabling or hiding its original control dismisses it. The current option has a check and `aria-checked`. Enter or Space selects it. Escape returns focus to the trigger. Tab continues from the trigger to the next control. Pressing outside closes the menu.
 
 [See the permission control in the assembled chat.](/components/chat/#assembled-chat)

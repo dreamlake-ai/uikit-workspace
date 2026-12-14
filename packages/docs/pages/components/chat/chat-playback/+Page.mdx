@@ -62,6 +62,6 @@ export function ReplyAudio({play, stop}: {play: () => void, stop: () => void}) {
 | `disabled` | `boolean` | `false` | Lock all playback controls. |
 | `renderTrigger` | `(trigger: ReactElement) => ReactNode` | Show here | Place the speech button in the existing reply footer. Settings stay with the reply. |
 
-Use `ChatMessage.actions` for the reply controls. Enter or Space requests playback. Arrow keys adjust the focused volume slider. Escape closes the volume menu and returns focus to its speaker. Pressing outside also closes the menu. Escape in the playback settings stops active audio, closes the settings and returns focus to the reply. The Stop button ends audio while keeping the settings available.
+Use `ChatMessage.actions` for the reply controls. Enter or Space requests playback. Arrow keys adjust the focused volume slider. Escape closes the volume menu and returns focus to its speaker. Pressing outside also closes the menu. In a standalone reply, the volume control stays in the reply’s local surface. Escape in the playback settings stops active audio, closes the settings and returns focus to the reply. The Stop button ends audio while keeping the settings available.
 
 [See the reply footer in the assembled chat.](/components/chat/#assembled-chat)
