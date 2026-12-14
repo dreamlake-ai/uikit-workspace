@@ -7,7 +7,7 @@ import {
   ChatOutput,
   ChatPlayback,
   type ChatPlaybackProps,
-} from "./index";
+} from "./legacy";
 
 let root: Root, host: HTMLDivElement;
 beforeEach(() => {

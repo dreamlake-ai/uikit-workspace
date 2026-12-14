@@ -1,4 +1,16 @@
+import {
+  AgentChatToolbar,
+  agentChatToolbarButtonClass,
+} from "./AgentChatToolbar";
 import { chatHoverItem } from "./chatItemStyles";
+import {
+  ChatComposerPermissions,
+  type ChatComposerPermissionsProps,
+} from "./ChatComposerPermissions";
+import {
+  useChatComposerResources,
+  type ChatComposerResources,
+} from "./ChatComposerResources";
 import { ChatHoverSurface } from "./ChatHoverSurface";
 import { CornerDownLeft, ListPlus, Square } from "lucide-react";
 import {
@@ -36,6 +48,8 @@ export interface ChatComposerProps extends Omit<
   contextPlacement?: "first-line" | "gutter";
   attachments?: ReactNode;
   toolbar?: ReactNode;
+  permissions?: ChatComposerPermissionsProps;
+  resources?: ChatComposerResources;
   actions?: ReactNode;
 }
 export function ChatComposer({
@@ -58,6 +72,8 @@ export function ChatComposer({
   canSend = !!value?.trim(),
   placeholder,
   toolbar,
+  permissions,
+  resources,
   actions,
   attachments,
   context,
@@ -157,6 +173,13 @@ export function ChatComposer({
   }, [hasEditor, value]);
   const inactive = disabled || readOnly || saved;
   const editable = !inactive && !!onValueChange;
+  const picker = useChatComposerResources(
+    input,
+    hasEditor && editable ? resources : undefined,
+    value ?? "",
+    onValueChange,
+    maxLength,
+  );
   const pending = status !== "idle";
   const submit = !inactive && canSend && (pending ? onQueue : onSend);
   const click = submit || (!inactive && pending ? onStop : undefined);
@@ -167,7 +190,11 @@ export function ChatComposer({
     : sendLabel;
   const inputPlaceholder =
     placeholder ??
-    (saved ? "Saved conversation · read only" : "Write a message…");
+    (saved
+      ? "Saved conversation · read only"
+      : pending
+        ? "Steer the agent…"
+        : "Write a message…");
   return (
     <fieldset
       data-chat-composer-root=""
@@ -208,9 +235,9 @@ export function ChatComposer({
             )}
             <div
               data-chat-editor-surface=""
-              className="relative min-w-0 rounded-xl bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
+              className="relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
             >
-              {toolbar != null && (
+              {(permissions || toolbar != null) && (
                 <div
                   role="group"
                   aria-label="Composer tools"
@@ -218,6 +245,12 @@ export function ChatComposer({
                   className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5"
                 >
                   {toolbar}
+                  {permissions && (
+                    <ChatComposerPermissions
+                      {...permissions}
+                      disabled={inactive || pending || permissions.disabled}
+                    />
+                  )}
                 </div>
               )}
               {attachments != null && (
@@ -247,7 +280,7 @@ export function ChatComposer({
                         alignContextWithScroll();
                       }}
                       className={cn(
-                        "pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-muted",
+                        "pointer-events-auto absolute start-0 top-0 max-w-[45%] truncate font-uikit-ui text-uikit-14 leading-5 max-[860px]:text-[16px] max-[860px]:leading-[22px] text-uikit-muted",
                         contextPlacement === "first-line" &&
                           "rounded bg-uikit-faint px-0.5",
                       )}
@@ -261,6 +294,16 @@ export function ChatComposer({
                   aria-label="Message"
                   data-composer=""
                   aria-describedby={context != null ? contextId : undefined}
+                  aria-autocomplete={resources && editable ? "list" : undefined}
+                  aria-controls={picker.listId}
+                  aria-activedescendant={picker.activeId}
+                  onFocus={(event) => {
+                    if (!composing.current) picker.sync(event.currentTarget);
+                  }}
+                  onSelect={(event) => {
+                    if (!composing.current) picker.sync(event.currentTarget);
+                  }}
+                  onBlur={picker.close}
                   onScroll={alignContextWithScroll}
                   rows={4}
                   value={value ?? ""}
@@ -269,18 +312,21 @@ export function ChatComposer({
                   readOnly={!editable}
                   maxLength={maxLength}
                   onChange={(event) => {
-                    if (editable) onValueChange(event.currentTarget.value);
+                    if (editable) {
+                      onValueChange(event.currentTarget.value);
+                      if (!composing.current) picker.sync(event.currentTarget);
+                    }
                   }}
                   onCompositionStart={() => {
                     composing.current = true;
+                    picker.close();
                   }}
-                  onCompositionEnd={() => {
+                  onCompositionEnd={(event) => {
                     composing.current = false;
+                    picker.sync(event.currentTarget);
                   }}
                   onKeyDown={(event) => {
                     if (
-                      event.key !== "Enter" ||
-                      event.shiftKey ||
                       event.defaultPrevented ||
                       composing.current ||
                       event.nativeEvent.isComposing ||
@@ -288,12 +334,19 @@ export function ChatComposer({
                       !editable
                     )
                       return;
+                    if (
+                      picker.keyDown(event) ||
+                      event.key !== "Enter" ||
+                      event.shiftKey
+                    )
+                      return;
                     event.preventDefault();
                     if (submit) submit();
                   }}
-                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-13 leading-[1.55] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-none"
+                  className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-14 leading-5 max-[860px]:text-[16px] max-[860px]:leading-[22px] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-none"
                 />
               </div>
+              {picker.menu}
               {menus && (
                 <div className="contents" inert={inactive}>
                   {menus}
@@ -357,3 +410,7 @@ export function ChatComposer({
     </fieldset>
   );
 }
+
+ChatComposer.Permissions = ChatComposerPermissions;
+ChatComposer.Toolbar = AgentChatToolbar;
+ChatComposer.toolbarButtonClass = agentChatToolbarButtonClass;

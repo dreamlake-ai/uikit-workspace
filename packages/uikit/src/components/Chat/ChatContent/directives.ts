@@ -159,6 +159,13 @@ function readDirective(
   return { name, form, label, attributes, source: raw };
 }
 
+function textLines(value: string): Node[] {
+  return value.split("\n").flatMap((line, index) => {
+    const text = { type: "text", value: line };
+    return index ? [{ type: "break" }, text] : [text];
+  });
+}
+
 /** Convert only recognized nodes. Code, escapes and link ancestry come from the Markdown parser. */
 export function dreamlakeDirectives(
   source: string,
@@ -171,10 +178,7 @@ export function dreamlakeDirectives(
         if (node.type === "text" && node.value?.includes("\n")) {
           // The chat composer preserves a soft newline inside a reply. Code
           // and block boundaries have their own Markdown nodes.
-          return node.value.split("\n").flatMap((line, index) => {
-            const text = { type: "text", value: line };
-            return index ? [{ type: "break" }, text] : [text];
-          });
+          return textLines(node.value);
         }
         if (!Object.hasOwn(names, node.type)) {
           visit(
@@ -187,8 +191,7 @@ export function dreamlakeDirectives(
         const directive = !insideLink && readDirective(node, source, container);
         const start = node.position!.start.offset!;
         const end = node.position!.end.offset!;
-        if (!directive)
-          return { type: "text", value: source.slice(start, end) };
+        if (!directive) return textLines(source.slice(start, end));
         const key = String(start);
         found.set(key, directive);
         node.data = {

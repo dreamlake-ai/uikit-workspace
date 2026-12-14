@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  ChatComposer,
-  ChatEmpty,
-  ChatPanel,
-  ChatPanelHeader,
-} from "@dreamlake/uikit";
+import { ChatComposer, ChatPrompts, ChatPanel } from "@dreamlake/uikit/chat";
 
 export function ChatPanelSpec() {
   const [draft, setDraft] = useState("");
@@ -12,7 +7,7 @@ export function ChatPanelSpec() {
     <ChatPanel
       aria-label="New agent conversation"
       className="mx-auto h-80 w-full max-w-xl"
-      header={<ChatPanelHeader title="New conversation" />}
+      heading={{ title: "New conversation" }}
       composer={
         <ChatComposer
           value={draft}
@@ -21,7 +16,7 @@ export function ChatPanelSpec() {
         />
       }
     >
-      <ChatEmpty
+      <ChatPrompts
         title="What can I help with?"
         description="Start a conversation about your workspace."
         prompts={[

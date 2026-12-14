@@ -1,261 +1,142 @@
 import { useState } from "react";
+import { BookOpenText, ChevronDown, Command, Mic } from "lucide-react";
 import {
-  BookOpenText,
-  Command,
-  History,
-  Eye,
-  ShieldAlert,
-  Mic,
-  PanelLeft,
-  Plus,
-  SquareArrowOutUpRight,
-  X,
-} from "lucide-react";
-import {
-  AgentChatTurn,
-  AgentChatToolbar,
-  agentChatToolbarButtonClass,
+  ChatBubble,
   ChatComposer,
-  ChatComposerChoice,
-  ChatHistory,
   ChatPanel,
-  ChatPanelAction,
-  ChatPanelHeader,
-  ChatPlayback,
-  type ChatPlaybackProps,
-  ChatResource,
-  ChatTranscript,
-  ChatUsage,
+  ChatReply,
+  ChatThoughtChain,
   type ChatActivityItem,
-} from "@dreamlake/uikit";
+} from "@dreamlake/uikit/chat";
 
-const work: ChatActivityItem[] = [
+const checks: ChatActivityItem[] = [
+  { id: "prs", kind: "agent", label: "PR reviewer", status: "complete" },
   {
-    id: "list",
+    id: "open",
+    parentId: "prs",
     kind: "tool",
-    label: "List open PRs",
+    label: "Check open PRs",
     status: "complete",
-    detail: "PR #42 is open. Its unit test report is available.",
+    detail: "PR #42 is open.",
   },
+  { id: "tests", kind: "agent", label: "Test reviewer", status: "complete" },
   {
     id: "report",
+    parentId: "tests",
     kind: "tool",
     label: "Read integration report",
     status: "failed",
-    detail: "The integration report expired before it could be read.",
+    detail:
+      "The integration report expired. The unit test report is still available.",
   },
 ];
-
 export function CombinedSpec() {
-  const [history, setHistory] = useState(false);
-  const [playback, setPlayback] = useState<ChatPlaybackProps["status"]>("idle");
-  const [permission, setPermission] = useState("read-only");
-  const [volume, setVolume] = useState(0.7);
+  const [tab, setTab] = useState("pr-review");
   const [draft, setDraft] = useState("");
+  const [permission, setPermission] = useState<"read-only" | "full-access">(
+    "read-only",
+  );
   return (
     <ChatPanel
       data-chat-specimen=""
-      followOutput={false}
       aria-label="PR review panel"
-      className="mx-auto h-[min(41rem,90svh)] w-full max-w-xl sm:h-[min(38rem,85svh)]"
-      view={history ? "history" : "conversation"}
-      header={
-        <ChatPanelHeader
-          actions={
-            <>
-              <ChatPanelAction
-                label="Share conversation"
-                icon={<SquareArrowOutUpRight size={15} />}
-                disabled
-              />
-              <ChatPanelAction
-                label="Dock conversation"
-                icon={<PanelLeft size={15} />}
-                disabled
-              />
-              <ChatPanelAction
-                label="Close conversation"
-                icon={<X size={15} />}
-                disabled
-              />
-            </>
-          }
-          leading={
-            <>
-              <ChatPanelAction
-                label="Recent conversations"
-                aria-expanded={history}
-                icon={<History size={15} />}
-                onClick={() => setHistory(!history)}
-              />
-              <ChatPanelAction
-                label="New conversation unavailable in this example"
-                icon={<Plus size={15} />}
-                disabled
-              />
-            </>
-          }
-          tabs={{
-            tabs: [
-              {
-                value: "review",
-                label: "PR and test review",
-                fitContent: true,
-              },
-            ],
-            value: "review",
-            onValueChange: () => setHistory(false),
-          }}
-        />
-      }
-      composerInHistory
-      history={
-        <ChatHistory
-          groups={[
+      heading={{
+        tabs: {
+          tabs: [
             {
-              id: "today",
-              label: "Today",
-              items: [
-                {
-                  id: "review",
-                  title: "PR and test review",
-                  description: "Which PRs are open, and did the tests pass?",
-                },
-              ],
+              value: "pr-review",
+              label: "PR and test review",
+              closable: false,
             },
-          ]}
-          selectedId="review"
-          onSelect={() => setHistory(false)}
-          onBack={() => setHistory(false)}
-        />
-      }
+          ],
+          value: tab,
+          onValueChange: setTab,
+          "aria-label": "Agent conversations",
+        },
+      }}
+      className="mx-auto h-[min(39rem,88svh)] w-full max-w-xl"
+      followOutput={false}
       composer={
-        <>
-          <ChatUsage summary="This conversation · 1.0k in · 238 out · 2 calls">
-            1,010 input tokens and 238 output tokens were recorded for two
-            calls.
-          </ChatUsage>
-          <ChatComposer
-            value={draft}
-            onValueChange={setDraft}
-            disabled={history}
-            placeholder="Write a message…"
-            context="@release"
-            contextPlacement="gutter"
-            toolbar={
-              <AgentChatToolbar namespace="release">
-                <button
-                  type="button"
-                  aria-label="Open in-chat slash commands"
-                  className={agentChatToolbarButtonClass()}
-                  disabled
-                >
-                  <Command size={13} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Agent instructions"
-                  className={agentChatToolbarButtonClass()}
-                  disabled
-                >
-                  <BookOpenText size={13} />
-                </button>
-                <ChatComposerChoice
-                  compact
-                  label="Permission level"
-                  value={permission}
-                  disabled={history}
-                  icon={
-                    permission === "full" ? (
-                      <ShieldAlert size={13} />
-                    ) : (
-                      <Eye size={13} />
-                    )
-                  }
-                  triggerLabel={`Permissions: ${permission === "full" ? "Full access" : "Read only"}`}
-                  triggerClassName={agentChatToolbarButtonClass(
-                    permission === "full",
-                  )}
-                  options={[
-                    {
-                      value: "read-only",
-                      label: "Read only",
-                      icon: <Eye size={15} />,
-                      description:
-                        "Read DreamLake resources and connected accounts. Draft replies in this chat.",
-                    },
-                    {
-                      value: "full",
-                      label: "Full access",
-                      icon: <ShieldAlert size={15} />,
-                      description:
-                        "Allow changes, commands on authorized hosts, and actions in connected accounts.",
-                    },
-                  ]}
-                  footer="Applies to your next message. App authorizations, project grants and host permissions still apply."
-                  onValueChange={setPermission}
-                />
-                <button
-                  type="button"
-                  aria-label="Voice input"
-                  className={agentChatToolbarButtonClass()}
-                  disabled
-                >
-                  <Mic size={13} />
-                </button>
-                <ChatComposerChoice
-                  label="Model for this conversation"
-                  value="default"
-                  options={[{ value: "default", label: "Default" }]}
-                  disabled
-                />
-              </AgentChatToolbar>
-            }
-          />
-        </>
+        <ChatComposer
+          value={draft}
+          onValueChange={setDraft}
+          placeholder="Write a message…"
+          context="@release"
+          contextPlacement="gutter"
+          toolbar={
+            <ChatComposer.Toolbar namespace="release">
+              <button
+                type="button"
+                className={ChatComposer.toolbarButtonClass()}
+                aria-label="Open in-chat slash commands"
+                title="Slash commands in this chat"
+                disabled
+              >
+                <Command size={13} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className={ChatComposer.toolbarButtonClass()}
+                aria-label="Agent instructions"
+                title="Agent instructions"
+                disabled
+              >
+                <BookOpenText size={13} aria-hidden />
+              </button>
+              <ChatComposer.Permissions
+                value={permission}
+                onChange={setPermission}
+              />
+              <button
+                type="button"
+                className={ChatComposer.toolbarButtonClass()}
+                aria-label="Voice input"
+                title="Voice input"
+                disabled
+              >
+                <Mic size={13} aria-hidden />
+              </button>
+              <button
+                type="button"
+                aria-label="Agent model: Default"
+                title="Model for this conversation. Applies to future turns."
+                disabled
+                className="flex h-7 min-w-0 max-w-[140px] items-center gap-1 rounded px-1.5 text-xs text-uikit-muted"
+              >
+                <span className="truncate">Default</span>
+                <ChevronDown size={12} className="shrink-0" aria-hidden />
+              </button>
+            </ChatComposer.Toolbar>
+          }
+        />
       }
     >
-      <ChatTranscript label="PR and test review" className="px-[25px] py-3">
-        <AgentChatTurn
-          request={{
-            sender: "You",
-            timestamp: "10:41 AM",
-            dateTime: "2026-12-11T10:41:00Z",
-            source: "Which PRs are open, and did the tests pass?",
-          }}
-          activity={{
-            items: work,
-            label: "Worked · 2 tool calls · 1 failed or uncertain",
-          }}
-          results={
-            <ChatResource
-              title="Unit test report"
-              description="PR #42 · 18 passed"
-              collapsible
-            >
-              18 unit tests passed. The integration job has a separate report.
-            </ChatResource>
-          }
-          answer={{
-            actions: (
-              <ChatPlayback
-                status={playback}
-                onPlay={() => setPlayback("playing")}
-                onPause={() => setPlayback("paused")}
-                onResume={() => setPlayback("playing")}
-                onStop={() => setPlayback("idle")}
-                volume={volume}
-                onVolumeChange={setVolume}
-              />
-            ),
-            sender: "Assistant",
-            timestamp: "10:42 AM",
-            dateTime: "2026-12-11T10:42:00Z",
-            source:
-              "PR #42 is open. All 18 unit tests passed. The integration report expired, so I could not verify that run.",
-          }}
+      <div className="mx-auto grid w-full max-w-xl gap-2 px-3 py-2">
+        <ChatBubble
+          source="Which PRs are open, and did the tests pass?"
+          sender="You"
+          className="px-0"
         />
-      </ChatTranscript>
+        <ChatThoughtChain items={checks} />
+        <ChatReply
+          sender="PR reviewer"
+          className="px-0"
+          blocks={[
+            {
+              id: "answer",
+              kind: "markdown",
+              text: "**PR #42 is open.** All 18 unit tests passed. The integration result is still unknown.",
+            },
+            {
+              id: "unit",
+              kind: "result",
+              title: "Unit test report",
+              text: "18 passed · 0 failed",
+              source: "18 passed in 2.4 seconds",
+            },
+          ]}
+        />
+      </div>
     </ChatPanel>
   );
 }

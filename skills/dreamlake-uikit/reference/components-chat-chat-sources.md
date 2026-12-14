@@ -7,7 +7,7 @@ Use `readChatSource` to show one authorized turn in UIKit. Select `dshSource` wh
 The host assigns a source ID to this import and binds it to a session and turn. A tool call and its result share a call ID. The example reads the original sequence even though the result arrived first. It renders one completed **read_report** row.
 
 ```tsx
-import { ToolCall } from '@dreamlake/uikit'
+import { ChatThoughtChain } from '@dreamlake/uikit/chat'
 import { dshSource, readChatSource } from '@dreamlake/uikit/chat-sources'
 
 export function ReportTool() {
@@ -28,11 +28,11 @@ export function ReportTool() {
   }
   const records = [result, call].map(value => ({ ...scope, seq: value.seq, value }))
   const { activities } = readChatSource(dshSource, scope, records)
-  return <>{activities.map(item => <ToolCall key={item.id} item={item} />)}</>
+  return <ChatThoughtChain items={activities} />
 }
 ```
 
-The same row can go in an activity timeline. The Chat page has working examples for a native tool and for separate direct logs. [Native tool example](/components/chat/#one-tool-call-two-updates) · [Direct log examples](/components/chat/#source-plugins-and-threads)
+Open the failed receipt in the [assembled chat](/components/chat/#assembled-chat) to see a recorded outcome.
 
 ## Choose a reader
 
@@ -57,20 +57,20 @@ A `ChatSourcePlugin` has an `id` for its format and a synchronous `read(record)`
 Use the public `ChatRequestView` type when the source identifies a request for information or a decision. A tool call alone supplies no request. Keep the request ID separate from the optional tool call ID. Bind both to the original conversation before supplying a callback.
 
 ```tsx
-import { ChatDecision, ChatInputRequest, type ChatRequestView } from '@dreamlake/uikit'
+import { ChatApproval, ChatQuestions, type ChatQuestionScope, type ChatRequestView } from '@dreamlake/uikit/chat'
 
-export function SavedRequest({ request }: { request: ChatRequestView }) {
+export function SavedRequest({ request, scope }: { request: ChatRequestView; scope: ChatQuestionScope }) {
   return request.kind === 'input'
-    ? <ChatInputRequest request={request} readOnly />
-    : <ChatDecision request={request} readOnly />
+    ? <ChatQuestions scope={scope} questions={[{ request }]} readOnly />
+    : <ChatApproval request={request} readOnly />
 }
 ```
 
 | Observation | Display |
 | --- | --- |
 | A question names its prompt and allowed answers | Choose text, a single choice, or several choices. Offer another text answer only if the source allows it. |
-| An authorized live question is pending or continued | Give `ChatInputRequest` the host's `onAnswer` callback. It returns the request ID and a transient response. The host confirms the new status. |
-| A pending approval identifies an action and its scope | Give `ChatDecision` the live callbacks the viewer may use. A recorded grant for one use has status `allowed-once`. |
+| An authorized live question is pending or continued | Give `ChatQuestions` the host's `onAnswer` callback. It returns the request ID and a transient response. The host confirms the new status. |
+| A pending approval identifies an action and its scope | Give `ChatApproval` the live callbacks the viewer may use. A recorded grant for one use has status `allowed-once`. |
 | A request has a final or unknown outcome | Show that status. A saved request can say that its last observation was pending. An ended DreamLake turn with no outcome shows an unknown status. Neither view offers a response. |
 | The prompt was withdrawn or the record lacks a stable ID | Omit the request. Do not recover its text from previous activity. |
 

@@ -8,7 +8,7 @@ import {
   type ChatApprovalRequest,
   type ChatInformationRequest,
   type ChatDecisionStatus,
-} from "./index";
+} from "./legacy";
 
 let host: HTMLDivElement, root: Root;
 beforeEach(() => {
@@ -180,7 +180,9 @@ it("keeps unknown and closed decisions distinct from a pending or completed tool
   await render("pending", { readOnly: true });
   expect(host.querySelector("button")).toBeNull();
   await render("pending", { allowDisabled: true, error: "Not confirmed" });
-  const [deny, allow] = host.querySelectorAll("button");
+  const [allow, deny] = host.querySelectorAll("button");
+  expect(allow.textContent).toBe("Allow");
+  expect(deny.textContent).toBe("Deny");
   expect(allow.disabled).toBe(true);
   await act(() => deny.click());
   expect(onDeny).toHaveBeenCalledOnce();

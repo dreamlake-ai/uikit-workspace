@@ -1,91 +1,92 @@
 import { useState } from "react";
 import {
-  AgentChatTurn,
-  ChatDecision,
-  ChatInputRequest,
-  ChatTranscript,
-  type ChatRequestView,
-} from "@dreamlake/uikit";
-
-const initial: ChatRequestView[] = [
+  ChatApproval,
+  ChatPanel,
+  ChatQuestions,
+  ChatReply,
+  type ChatQuestionItem,
+  type ChatDecisionStatus,
+} from "@dreamlake/uikit/chat";
+const scope = {
+  sourceId: "local",
+  sessionId: "release",
+  turnId: "review",
+  callId: "report-scope",
+};
+const initial: ChatQuestionItem[] = [
   {
-    kind: "input",
-    requestId: "reports/target",
-    callId: "reports",
-    title: "Which test report should I compare?",
-    status: "pending",
-    input: {
-      kind: "choice",
-      choices: [
-        { id: "unit", label: "Unit tests" },
-        { id: "browser", label: "Browser tests" },
-      ],
+    tabLabel: "Reports",
+    request: {
+      kind: "input",
+      requestId: "reports",
+      questionId: "reports",
+      callId: scope.callId,
+      title: "Which checks should I include?",
+      status: "pending",
+      input: {
+        kind: "choice",
+        choices: [
+          { id: "unit", label: "Unit tests" },
+          { id: "browser", label: "Browser checks" },
+        ],
+        multiple: true,
+        allowText: true,
+      },
     },
   },
   {
-    kind: "approval",
-    requestId: "report-access",
-    title: "Allow the reviewer to read the release project?",
-    status: "pending",
+    tabLabel: "Branch",
+    request: {
+      kind: "input",
+      requestId: "branch",
+      questionId: "branch",
+      callId: scope.callId,
+      title: "Which branch should I compare?",
+      status: "pending",
+      input: { kind: "text" },
+    },
   },
 ];
-
 export function RequestTurnSpec() {
-  const [requests, setRequests] = useState(initial);
+  const [items, setItems] = useState(initial);
+  const [status, setStatus] = useState<ChatDecisionStatus>("pending");
   return (
-    <ChatTranscript label="Report review" className="w-full">
-      <AgentChatTurn
-        request={{
-          sender: "Morgan",
-          source: "Help me review the test reports.",
-        }}
-        results={
-          <div className="grid min-w-0 gap-3">
-            {requests.map((request) =>
-              request.kind === "input" ? (
-                <ChatInputRequest
-                  key={request.requestId}
-                  request={request}
-                  onAnswer={(id) =>
-                    setRequests((current) =>
-                      current.map((row) =>
-                        row.kind === "input" && row.requestId === id
-                          ? { ...row, status: "answered" }
-                          : row,
-                      ),
-                    )
-                  }
-                />
-              ) : (
-                <ChatDecision
-                  key={request.requestId}
-                  request={request}
-                  onAllow={() =>
-                    setRequests((current) =>
-                      current.map((row) =>
-                        row.requestId === request.requestId &&
-                        row.kind === "approval"
-                          ? { ...row, status: "allowed" }
-                          : row,
-                      ),
-                    )
-                  }
-                  onDeny={() =>
-                    setRequests((current) =>
-                      current.map((row) =>
-                        row.requestId === request.requestId &&
-                        row.kind === "approval"
-                          ? { ...row, status: "denied" }
-                          : row,
-                      ),
-                    )
-                  }
-                />
+    <ChatPanel
+      heading={{ title: "Review settings" }}
+      appearance="embedded"
+      className="h-96"
+      followOutput={false}
+    >
+      <div className="grid gap-3 px-3">
+        <ChatReply source="Choose the reports and branch for this comparison." />
+        <ChatQuestions
+          scope={scope}
+          questions={items}
+          onAnswer={(target) =>
+            setItems((prev) =>
+              prev.map((item) =>
+                item.request.requestId === target.requestId
+                  ? {
+                      ...item,
+                      request: { ...item.request, status: "answered" },
+                    }
+                  : item,
               ),
-            )}
-          </div>
-        }
-      />
-    </ChatTranscript>
+            )
+          }
+        />
+        <ChatApproval
+          request={{
+            kind: "approval",
+            requestId: "trace",
+            title: "Allow access to the test trace?",
+            status,
+          }}
+          description="This decision covers one trace for PR #42."
+          onAllow={() => setStatus("allowed-once")}
+          onDeny={() => setStatus("denied")}
+        />
+      </div>
+    </ChatPanel>
   );
 }

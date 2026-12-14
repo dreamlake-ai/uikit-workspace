@@ -10,7 +10,7 @@ test('component sections remember folds and open the current page on a direct vi
     timeout: 30000,
   })
   const sidebar = page.getByRole('complementary', { name: 'Sections' })
-  const chat = sidebar.getByRole('button', { name: /Chat \/ Composer and controls/i })
+  const chat = sidebar.getByRole('button', { name: /^Chat\s/i })
   const lists = sidebar.getByRole('button', { name: /Lists & search/i })
   const composer = sidebar.getByRole('link', { name: 'ChatComposer', exact: true })
   await expect(chat).toHaveAttribute('aria-expanded', 'true')

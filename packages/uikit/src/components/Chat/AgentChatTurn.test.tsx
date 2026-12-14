@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { AgentChatTurn } from "./index";
+import { AgentChatTurn } from "./legacy";
 
 it("keeps produced files and the answer outside an opened tool receipt", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

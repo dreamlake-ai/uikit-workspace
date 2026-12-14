@@ -38,6 +38,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@dreamlake/uikit/chat-sources': new URL('../uikit/src/chat-sources.ts', import.meta.url).pathname,
+      '@dreamlake/uikit/chat': new URL('../uikit/src/chat.ts', import.meta.url).pathname,
       '@dreamlake/uikit': new URL('../uikit/src/index.ts', import.meta.url).pathname,
     },
   },

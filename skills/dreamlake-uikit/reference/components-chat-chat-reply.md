@@ -1,0 +1,46 @@
+# ChatReply
+
+Use ChatReply for an agent answer. Pass the authorized Markdown or the ordered blocks from the message. Copy and other actions start on the left.
+
+Open Source for the recorded browser trace. Reply selects the message locally. A saved answer still allows Copy.
+
+## Smallest example
+
+```tsx
+import { ChatReply } from "@dreamlake/uikit/chat";
+
+<ChatReply sender="Test reviewer" source="All **18 tests** passed." />
+```
+
+## Props
+
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `source` | `string` | Omitted | Render the original permitted text and use it for Copy. |
+| `format` | `"text" \| "markdown"` | "markdown" | Set explicitly for known rich user content. |
+| `sender` | `string` | Omitted | Show recorded attribution beside Copy. |
+| `label` | `string` | Accessible name falls back to sender or role | Name the article; it can also supply the signature in conversation appearance. |
+| `timestamp` | `string` | Omitted | Display a formatted recorded time without moving Copy. |
+| `dateTime` | `string` | Omitted | Machine-readable value for the time element. |
+| `status` | `string` | Omitted | Display the host’s status for this message. |
+| `children` | `ReactNode` | Body from source | Override the rendered body and keep the original source for Copy. |
+| `attachments` | `ReactNode` | Omitted | Place authorized attachments with the message. |
+| `actions` | `ReactNode` | Omitted | Extra actions supplied by the host. Pass only actions allowed in this view. |
+| `renderDirective` | `ChatContentProps["renderDirective"]` | Omitted | Render DreamLake directives through a live, authorized renderer. |
+| `onCopyText` | `(source: string) => void \| Promise<void>` | Browser clipboard | Copy the original string. Success and failure are announced. |
+| `onReply` | `() => void` | Omitted | Enable the live Reply action. |
+| `onSpeak` | `() => void` | Omitted | Handle Read aloud or Stop reading. |
+| `speaking` | `boolean` | false | Show the active playback action. |
+| `onFork` | `() => void` | Omitted | Handle Fork in the live host. |
+| `onRewind` | `() => void` | Omitted | Handle Rewind in the live host. |
+| `readOnly` | `boolean` | false | Suppress the built-in live actions and live directive renderer. |
+| `className` | `string` | Omitted | Add classes to the article. |
+| `role` | `"assistant" \| "system" \| "tool"` | `"assistant"` | Identify the recorded origin. |
+| `blocks` | `readonly ChatReplyBlock[]` | Omitted | Show authorized blocks in source order. |
+| `playback` | `ChatPlaybackProps` | Omitted | Place speech controls in the live footer. The host owns playback and volume. |
+
+Each block has a stable `id` and a `kind`. Text and Markdown take `text`. A resource takes `title` and optional `href` and `description`. A result takes `title`, readable `text` and optional literal `source`. A tool's lifecycle belongs in ChatThoughtChain; its published deliverable can appear in the reply. Copy uses the original source when supplied. With blocks alone, it copies their visible text and resource titles.
+
+DreamLake inline references and supported block directives render in place. Unknown directives keep their literal text and line breaks. Saved replies use inert directive previews. A live host can supply an authorized directive renderer. The host owns resource access and passes only facts available to the viewer.
+
+[See the assembled chat.](/components/chat/#assembled-chat)

@@ -42,3 +42,7 @@ Keep the well transparent and unclipped. In collection tiles, use
 `uikit-collection-icon--preview-stack`. Keep the menu above the pages. Touch input
 and reduced motion keep the covers still. A single cover stays flat. One
 surrounding link or button owns navigation and the accessible name.
+
+## Floating agent window
+
+ChatPanel’s window appearance uses the same surface as the floating Built-in Agent. Three neutral shadow layers lift its 14 px corners off the page. The background mixes 80% of the light page color with transparency over an 18 px blur. In dark mode a lighter tint separates the window from the page. A reduced-transparency preference gives it a solid surface. Use the embedded appearance for a panel inside an existing workspace. [See the ChatPanel examples.](/components/chat/chat-panel/)
