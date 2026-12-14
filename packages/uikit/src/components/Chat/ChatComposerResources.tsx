@@ -190,9 +190,14 @@ export function useChatComposerResources(
     if (!option || !list) return;
     const row = option.getBoundingClientRect();
     const bounds = list.getBoundingClientRect();
-    if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top;
-    else if (row.bottom > bounds.bottom)
-      list.scrollTop += row.bottom - bounds.bottom;
+    const top =
+      bounds.top +
+      (list.firstElementChild?.getBoundingClientRect().height ?? 0);
+    const bottom =
+      bounds.bottom -
+      (list.lastElementChild?.getBoundingClientRect().height ?? 0);
+    if (row.top < top) list.scrollTop -= top - row.top;
+    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
   }, [id, selected, selection]);
   function choose(row: (typeof rows)[number]) {
     const node = input.current;
@@ -260,14 +265,32 @@ export function useChatComposerResources(
       placement="top-start"
       showArrow
       className="w-80"
+      contentClassName="p-1"
       onDismiss={close}
     >
       <div
         id={id}
         role="listbox"
         aria-label="Insert a resource"
-        className="max-h-60 overflow-auto overscroll-contain p-1"
+        className="max-h-[min(26rem,60vh)] overflow-auto overscroll-contain font-uikit-ui [scrollbar-width:thin]"
       >
+        <div
+          role="presentation"
+          className="sticky top-0 z-1 mb-1 flex flex-col gap-[3px] border-b border-uikit-faint bg-uikit-bg px-2.5 pb-[11px] pt-[9px]"
+        >
+          <strong className="text-[12.5px] font-medium leading-[17px]">
+            {range.kind === ":"
+              ? "Insert a reference"
+              : range.kind === "context"
+                ? "Choose a context"
+                : `Choose ${/^[aeiou]/.test(range.kind) ? "an" : "a"} ${range.kind}`}
+          </strong>
+          <span className="text-uikit-11 leading-[15px] text-uikit-muted">
+            {range.kind === ":"
+              ? "Keep typing to filter"
+              : "Keep typing to search"}
+          </span>
+        </div>
         {rows.map((row, index) => (
           <button
             type="button"
@@ -296,6 +319,25 @@ export function useChatComposerResources(
             No accessible matches
           </p>
         )}
+        <div
+          role="presentation"
+          className="sticky bottom-0 z-1 mt-[5px] flex gap-3.5 border-t border-uikit-faint bg-uikit-bg px-2.5 pb-[3px] pt-[9px] text-[10px] leading-4 text-uikit-muted"
+        >
+          {[
+            ["↑↓", "Navigate"],
+            ["↵", "Select"],
+            ["esc", "Close"],
+          ].map(([key, label]) => {
+            return (
+              <span key={key}>
+                <kbd className="rounded-[3px] border border-uikit-faint px-[3px] py-px [font:inherit]">
+                  {key}
+                </kbd>{" "}
+                {label}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </ChatAnchoredPopup>
   );

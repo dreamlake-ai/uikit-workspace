@@ -66,7 +66,7 @@ The host owns `permissions.value`, either `"read-only"` or `"full-access"`. Open
 
 Supply `resources.scopeKey` and an `options` array. Change the key when the account, conversation, project or access scope changes. Each row has a stable `id`, a `kind`, its visible `label`, the complete `insertText` and an optional `description`. Use `"context"` for an @ mention or a directive name such as `"memo"`. The host supplies the exact reference text and the permitted rows. UIKit searches this list locally.
 
-`@` shows contexts. `:` lists the resource kinds available in this scope. `:memo`, `:memo test` and `:memo[test` find Memo rows. Up and Down choose a row. Enter or Tab inserts the highlighted reference and keeps the rest of the draft intact. Escape dismisses the list. A selected suffix is replaced with the active reference. Completion leaves a composing input method alone and respects `maxLength`. Empty results stay visible without submitting the draft.
+`@` shows contexts. `:` lists the resource kinds available in this scope. `:memo`, `:memo test` and `:memo[test` find Memo rows. The search heading stays above the choices, and a short key guide stays below them. Up and Down choose a row. Enter or Tab inserts the highlighted reference and keeps the rest of the draft intact. Escape dismisses the list. A selected suffix is replaced with the active reference. Completion leaves a composing input method alone and respects `maxLength`. Empty results stay visible without submitting the draft.
 
 The Built-in Agent supplies its own paged Memo and directive search and its account and agent command pickers. Omit `resources` when a host already owns that interaction. The `menus` and `toolbar` slots accept those existing controls.
 
