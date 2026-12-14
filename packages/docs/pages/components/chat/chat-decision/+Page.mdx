@@ -2,7 +2,7 @@
 title: ChatDecision
 section: Chat / Questions and approvals
 order: 111
-description: Show a pending request or its recorded decision beside the conversation.
+description: Show a manual approval request or its confirmed outcome beside the conversation.
 ---
 
 import { ChatDecisionSpec } from '../../../../components/specimens/components/chat/ChatDecisionSpec'
@@ -10,20 +10,36 @@ import source from '../../../../components/specimens/components/chat/ChatDecisio
 
 # ChatDecision
 
-Show a pending request or its recorded decision beside the conversation.
+Use ChatDecision when a person must approve or deny an action. Show the scope they are deciding and update the receipt after the host confirms the result.
 
 <Preview source={source} filename="ChatDecisionSpec.tsx">
   <ChatDecisionSpec />
 </Preview>
 
-## Using the component
-
-A live host can handle an authorized response. A saved record can display its status without installing an action. Keep the original decision text with its owning turn.
+The first example changes local state. The second shows a saved request whose outcome is unknown. Place each decision in its originating turn.
 
 ## Props
 
-title names the request. description supplies its context. status describes its state. Optional onAllow and onDeny belong only to an authorized live host.
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `request` | `ChatApprovalRequest` | Optional | Supplies `kind: "approval"`, `requestId`, `title`, `status` and optional `callId`. Use it in place of separate title and status props. |
+| `title` | `string` | Required without `request` | Names the action the reader is deciding. |
+| `status` | `ChatDecisionStatus` | `"pending"` | Sets the recorded state when using a separate title. |
+| `description` | `string` | Absent | Explains the proposed scope. |
+| `statusLabel` | `string` | Status-specific label | Shows the host's exact public status. |
+| `error` | `string` | Absent | Announces a submission error alongside the last confirmed status. |
+| `children` | `ReactNode` | Absent | Adds authorized details after the description. |
+| `onAllow` | `() => void` | Absent | Runs the live host’s positive action when the person chooses it. |
+| `onDeny` | `() => void` | Absent | Runs the live host’s negative action when the person chooses it. |
+| `allowLabel` | `string` | `"Allow"` | Names the positive button. |
+| `denyLabel` | `string` | `"Deny"` | Names the negative button. |
+| `allowDisabled` | `boolean` | `false` | Disables only the positive action, such as when a project requires an administrator. |
+| `denyDisabled` | `boolean` | `false` | Disables only the negative action. |
+| `disabled` | `boolean` | `false` | Disables both buttons. |
+| `busy` | `boolean` | `false` | Disables both buttons and exposes the busy state while the host submits. |
+| `readOnly` | `boolean` | `false` | Hides decision buttons, including when replaying a saved record. |
+| Section attributes | Native section props | Optional | Supply a class, ID, ref or other standard attribute. The title provides the accessible name. |
 
-status defaults to pending. It also accepts allowed, denied, expired, cancelled and unknown. A statusLabel can show the exact host-supplied status. The component shows decision buttons only for a pending, writable request with the relevant callbacks. Pass readOnly for a saved record. Optional children follow the description. allowLabel and denyLabel customize the buttons. allowDisabled and denyDisabled can disable only one action. disabled and busy default to false and prevent action while set.
+Only `pending` can offer decision buttons. A positive receipt can be `allowed` or `allowed-once`. The latter grants only the identified action. Other recorded states are `denied`, `expired`, `cancelled`, `failed`, `unavailable` and `unknown`. A tool completing does not establish any of these decisions. Tab to an available button and press Enter or Space to choose it.
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+[See the assembled chat.](/components/chat/#assembled-chat) [Ask for missing information.](/components/chat/chat-input-request/)

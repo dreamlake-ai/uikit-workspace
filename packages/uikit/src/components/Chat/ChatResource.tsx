@@ -8,7 +8,9 @@ import {
 } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../Button";
-import { chatItemStyle } from "./chatItemStyles";
+import { ChatHoverSurface } from "./ChatHoverSurface";
+import { chatItemStyle, chatHoverItem } from "./chatItemStyles";
+import type { ChatApprovalRequest, ChatDecisionStatus } from "./types";
 import { chatResourceHref } from "./chatResourceHref";
 
 export interface ChatResourceProps extends Omit<
@@ -154,42 +156,43 @@ export function ChatResource({
     </div>
   );
 }
-export interface ChatDecisionProps extends Omit<
-  ComponentProps<"section">,
-  "title"
-> {
-  title: string;
-  description?: string;
-  status?:
-    | "pending"
-    | "allowed"
-    | "denied"
-    | "expired"
-    | "cancelled"
-    | "unknown";
-  statusLabel?: string;
-  readOnly?: boolean;
-  allowLabel?: string;
-  denyLabel?: string;
-  allowDisabled?: boolean;
-  denyDisabled?: boolean;
-  disabled?: boolean;
-  busy?: boolean;
-  onAllow?: () => void;
-  onDeny?: () => void;
-}
-const decisionLabels = {
+type DecisionSource =
+  | { request: ChatApprovalRequest; title?: never; status?: never }
+  | { request?: never; title: string; status?: ChatDecisionStatus };
+
+export type ChatDecisionProps = Omit<ComponentProps<"section">, "title"> &
+  DecisionSource & {
+    description?: string;
+    /** Explain an unsuccessful submission while preserving its last confirmed status. */
+    error?: string;
+    statusLabel?: string;
+    readOnly?: boolean;
+    allowLabel?: string;
+    denyLabel?: string;
+    allowDisabled?: boolean;
+    denyDisabled?: boolean;
+    disabled?: boolean;
+    busy?: boolean;
+    onAllow?: () => void;
+    onDeny?: () => void;
+  };
+const decisionLabels: Record<ChatDecisionStatus, string> = {
   pending: "Awaiting approval",
   allowed: "Allowed",
+  "allowed-once": "Allowed once",
+  unavailable: "Decision unavailable",
+  failed: "Decision failed",
   denied: "Denied",
   expired: "Expired",
   cancelled: "Cancelled",
   unknown: "Status unavailable",
 };
 export function ChatDecision({
-  title,
+  title: legacyTitle,
+  request,
   description,
-  status = "pending",
+  error,
+  status: legacyStatus,
   statusLabel,
   allowLabel = "Allow",
   denyLabel = "Deny",
@@ -204,6 +207,8 @@ export function ChatDecision({
   className,
   ...props
 }: ChatDecisionProps) {
+  const title = request?.title ?? legacyTitle;
+  const status = request?.status ?? legacyStatus ?? "pending";
   const canDecide = status === "pending" && !readOnly;
   return (
     <section
@@ -220,33 +225,45 @@ export function ChatDecision({
         <p className="my-1 text-uikit-12 text-uikit-muted">{description}</p>
       )}
       {children}
-      <div className="mt-1 flex flex-wrap items-center gap-1">
-        <span role="status" className="mr-auto text-uikit-12 text-uikit-muted">
-          {statusLabel ?? decisionLabels[status]}
-        </span>
-        {canDecide && onDeny && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={onDeny}
-            disabled={disabled || busy || denyDisabled}
+      {error && (
+        <p role="alert" className="my-1 text-uikit-12 text-uikit-danger">
+          {error}
+        </p>
+      )}
+      <ChatHoverSurface>
+        <div className="mt-1 flex flex-wrap items-center gap-1">
+          <span
+            role="status"
+            className="mr-auto text-uikit-12 text-uikit-muted"
           >
-            {denyLabel}
-          </Button>
-        )}
-        {canDecide && onAllow && (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={onAllow}
-            disabled={disabled || busy || allowDisabled}
-          >
-            {allowLabel}
-          </Button>
-        )}
-      </div>
+            {statusLabel ?? decisionLabels[status]}
+          </span>
+          {canDecide && onDeny && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={chatHoverItem}
+              onClick={onDeny}
+              disabled={disabled || busy || denyDisabled}
+            >
+              {denyLabel}
+            </Button>
+          )}
+          {canDecide && onAllow && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className={chatHoverItem}
+              onClick={onAllow}
+              disabled={disabled || busy || allowDisabled}
+            >
+              {allowLabel}
+            </Button>
+          )}
+        </div>
+      </ChatHoverSurface>
     </section>
   );
 }
