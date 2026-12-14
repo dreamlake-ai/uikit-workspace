@@ -1,103 +1,59 @@
-import { useState } from "react";
-import { Eye, Mic, Paperclip, ShieldAlert } from "lucide-react";
-import {
-  AgentChatToolbar,
-  ChatAttachment,
-  ChatComposer,
-  ChatComposerChoice,
-  ChatPanel,
-  ChatMessage,
-  ChatPanelAction,
-  ChatQuote,
-  agentChatToolbarButtonClass,
-} from "@dreamlake/uikit";
+import { useState, type ComponentProps } from "react";
+import { ChatComposer } from "@dreamlake/uikit/chat";
+
+type Permission = NonNullable<
+  ComponentProps<typeof ChatComposer>["permissions"]
+>["value"];
+
+// The host supplied only references this reader can access.
+const resources = {
+  scopeKey: "release/review",
+  options: [
+    {
+      kind: "memo",
+      id: "release-checklist",
+      label: "Release checklist",
+      description: "Memo · Release",
+      insertText: ":memo[release-checklist]",
+    },
+    {
+      kind: "memo",
+      id: "test-results",
+      label: "Test results",
+      description: "Memo · Release",
+      insertText: ":memo[test-results]",
+    },
+    {
+      kind: "artifact",
+      id: "report",
+      label: "Browser report",
+      description: "Artifact · Release",
+      insertText: ":artifact[release/report]",
+    },
+    {
+      kind: "context",
+      id: "release",
+      label: "Release project",
+      description: "Project context",
+      insertText: "@release",
+    },
+  ],
+};
 
 export function ChatComposerSpec() {
-  const [draft, setDraft] = useState("Summarize the failing browser job.");
-  const [permission, setPermission] = useState("read-only");
-  const [quote, setQuote] = useState(true);
-  const fullAccess = permission === "full";
-  const PermissionIcon = fullAccess ? ShieldAlert : Eye;
+  const [draft, setDraft] = useState("Compare the test results in :memo");
+  const [permission, setPermission] = useState<Permission>("read-only");
   return (
-    <ChatPanel
-      aria-label="Active review"
-      appearance="embedded"
-      className="h-[min(27rem,80svh)] w-full max-w-xl"
-      followOutput={false}
-      composer={
-        <ChatComposer
-          value={draft}
-          onValueChange={setDraft}
-          context="@release"
-          contextPlacement="gutter"
-          placeholder="Write a message…"
-          toolbar={
-            <AgentChatToolbar namespace="release">
-              <ChatPanelAction
-                label="Attach a file"
-                icon={<Paperclip size={14} />}
-                disabled
-              />
-              <ChatPanelAction
-                label="Voice input"
-                icon={<Mic size={14} />}
-                disabled
-              />
-              <ChatComposerChoice
-                label="Permission level"
-                compact
-                value={permission}
-                icon={
-                  <PermissionIcon
-                    size={13}
-                    strokeWidth={fullAccess ? 2.5 : 2}
-                    aria-hidden
-                  />
-                }
-                triggerClassName={agentChatToolbarButtonClass(fullAccess)}
-                triggerLabel={
-                  permission === "read-only"
-                    ? "Permissions: Read only"
-                    : "Permissions: Full access"
-                }
-                options={[
-                  {
-                    value: "read-only",
-                    label: "Read only",
-                    icon: <Eye size={15} aria-hidden />,
-                  },
-                  {
-                    value: "full",
-                    label: "Full access",
-                    icon: <ShieldAlert size={15} aria-hidden />,
-                  },
-                ]}
-                onValueChange={setPermission}
-              />
-            </AgentChatToolbar>
-          }
-          attachments={
-            <>
-              <ChatAttachment label="Browser test report" kind="Artifact">
-                Two browser checks passed in build 301.
-              </ChatAttachment>
-              {quote && (
-                <ChatQuote
-                  title="Release notes"
-                  lines={[8, 10]}
-                  onRemove={() => setQuote(false)}
-                />
-              )}
-            </>
-          }
-        />
-      }
-    >
-      <ChatMessage
-        role="assistant"
-        sender="Assistant"
-        source="The browser check timed out. Its report is attached to your follow-up."
+    <div className="w-full max-w-xl">
+      <ChatComposer
+        value={draft}
+        onValueChange={setDraft}
+        context="@release"
+        contextPlacement="gutter"
+        permissions={{ value: permission, onChange: setPermission }}
+        resources={resources}
+        placeholder="Write a message…"
       />
-    </ChatPanel>
+    </div>
   );
 }

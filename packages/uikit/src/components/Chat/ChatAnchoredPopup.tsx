@@ -26,7 +26,7 @@ import { cn } from "../../lib/utils";
 export const ChatControlsEnabled = createContext(true);
 
 interface Props extends ComponentProps<"div"> {
-  anchor: RefObject<HTMLButtonElement | null>;
+  anchor: RefObject<HTMLElement | null>;
   placement: Placement;
   onDismiss: () => void;
   showArrow?: boolean;
@@ -34,7 +34,7 @@ interface Props extends ComponentProps<"div"> {
   onReady?: (surface: HTMLDivElement) => void;
 }
 
-function triggerIsInactive(source: HTMLButtonElement | null) {
+function triggerIsInactive(source: HTMLElement | null) {
   return (
     !source ||
     source.matches(":disabled") ||

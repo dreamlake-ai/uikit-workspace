@@ -102,11 +102,14 @@ file that matches the question; each is a self-contained markdown page.
 
 - `reference/components-chat-chat-quote.md` — ChatQuote: Keep selected source lines attached to a conversation draft.
 - `reference/components-chat-chat-playback.md` — ChatPlayback: Control reply playback and its settings inside the conversation.
-- `reference/components-chat-chat-composer.md` — ChatComposer: Place a multiline composer at the foot of a conversation.
 - `reference/components-chat-chat-composer-choice.md` — ChatComposerChoice: Let the reader choose an available composer setting in place, such as a model or permission level.
 - `reference/components-chat-chat-command-list.md` — ChatCommandList: Offer commands, people or resources beside the message input.
 - `reference/components-chat-chat-usage.md` — ChatUsage: Show recorded usage and an optional breakdown.
 - `reference/components-chat-agent-chat-toolbar.md` — AgentChatToolbar: Show the Built-in Agent's resource namespace and the controls available in this conversation.
+
+**Chat**
+
+- `reference/components-chat-chat-composer.md` — ChatComposer: Place a multiline composer at the foot of a conversation.
 
 **Lists & search**
 

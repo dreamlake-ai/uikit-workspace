@@ -2,7 +2,9 @@
 
 Use ChatComposer for a multiline draft beneath a conversation. Supply the draft and the actions that the user can perform.
 
-## Compose with context and attachments
+## Write with an accessible resource
+
+Place the caret after `:memo` to see two local Memos. Choose one to insert its reference. Type `@` for a context or `:` to choose a resource kind. The eye button opens the Built-in Agent’s permission menu. Changing the level updates this local draft’s setting.
 
 ## Read a running turn or a saved conversation
 
@@ -12,7 +14,7 @@ The first editor shows a running turn. Stop changes only the local example. The 
 
 ```tsx
 import { useState } from "react";
-import { ChatComposer } from "@dreamlake/uikit";
+import { ChatComposer } from "@dreamlake/uikit/chat";
 
 export function Draft() {
   const [text, setText] = useState("");
@@ -39,6 +41,8 @@ export function Draft() {
 | `placeholder` | `string` | Depends on view | “Write a message…” or “Saved conversation · read only”. |
 | `context` | `ReactNode` | None | Context prefix inside the editor. |
 | `contextPlacement` | `"first-line" \| "gutter"` | `"first-line"` | Reserve space on the first line or on every line. |
+| `permissions` | `ChatComposerPermissionsProps` | None | Show the Built-in Agent permission control. Disable it while a turn is submitting or streaming. |
+| `resources` | `ChatComposerResources` | None | Search the options supplied for the current access scope. Choosing a row replaces the reference at the caret. |
 | `toolbar` | `ReactNode` | None | Resource and capability controls above the input. |
 | `attachments` | `ReactNode` | None | Chips and quotes above the draft. |
 | `actions` | `ReactNode` | None | Controls beside the status and submit action. |
@@ -53,6 +57,18 @@ Standard React `fieldset` attributes pass through, including `id`, `className`, 
 ## Interaction
 
 In the built-in textarea, Enter sends or queues through the available callback. Shift+Enter inserts a newline. Enter during input method composition leaves text entry to the input method. A busy turn allows Stop when a follow-up cannot be queued.
+
+## Permissions
+
+The host owns `permissions.value`, either `"read-only"` or `"full-access"`. Opening the menu or moving between rows leaves the level unchanged. Enter or a tap on the other row calls `onChange(value)` once. Escape returns focus to the trigger. `disabled` prevents changes. The compact eye or shield button opens upward. Set `compact={false}` for the labeled settings button. In a custom toolbar, place `<ChatComposer.Permissions {...permissions} />` among its controls. App authorizations, project grants and host permissions still apply.
+
+## Resource insertion
+
+Supply `resources.scopeKey` and an `options` array. Change the key when the account, conversation, project or access scope changes. Each row has a stable `id`, a `kind`, its visible `label`, the complete `insertText` and an optional `description`. Use `"context"` for an @ mention or a directive name such as `"memo"`. The host supplies the exact reference text and the permitted rows. UIKit searches this list locally.
+
+`@` shows contexts. `:` lists the resource kinds available in this scope. `:memo`, `:memo test` and `:memo[test` find Memo rows. Up and Down choose a row. Enter or Tab inserts the highlighted reference and keeps the rest of the draft intact. Escape dismisses the list. A selected suffix is replaced with the active reference. Completion leaves a composing input method alone and respects `maxLength`. Empty results stay visible without submitting the draft.
+
+The Built-in Agent supplies its own paged Memo and directive search and its account and agent command pickers. Omit `resources` when a host already owns that interaction. The `menus` and `toolbar` slots accept those existing controls.
 
 ## Map data to the panel
 

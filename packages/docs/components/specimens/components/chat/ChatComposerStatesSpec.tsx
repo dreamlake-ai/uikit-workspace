@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChatComposer } from "@dreamlake/uikit";
+import { ChatComposer } from "@dreamlake/uikit/chat";
 
 export function ChatComposerStatesSpec() {
   const [draft, setDraft] = useState("");
