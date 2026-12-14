@@ -4,6 +4,10 @@ Use AgentChatToolbar in the composer to show which namespace supplies resources 
 
 Open Permissions to choose **Read only** or **Full access**. The local example changes the checked setting. The Built-in Agent applies the host’s permission policy to the next message. The namespace chip continues to name the resources available to this conversation.
 
+## When controls are hidden or unavailable
+
+In the compact landing composer, **Composer options** shows or hides the capability group. The quote and connection status stay visible. This offline example keeps permission and voice controls disabled when you open the group.
+
 ## Short example
 
 ```tsx

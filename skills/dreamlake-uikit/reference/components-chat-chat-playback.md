@@ -4,6 +4,10 @@ Use ChatPlayback in a message’s action row to read a reply aloud. Play, pause,
 
 The example starts with a paused reply. Open the speaker button to adjust volume without changing the message height. The slider floats above the speaker when space permits. It moves to fit narrow panels. The controls in this example use local state and produce no audio.
 
+## When speech is pending or unavailable
+
+The first reply is preparing audio. The second is waiting for another paragraph. The third keeps its text visible after a speech error. Choose **Retry options** to restore the local voice list. The speech error and voice catalog have separate states.
+
 ## Short example
 
 ```tsx

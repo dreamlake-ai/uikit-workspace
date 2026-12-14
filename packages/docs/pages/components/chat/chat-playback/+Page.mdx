@@ -8,6 +8,9 @@ description: Control reply playback and its settings inside the conversation.
 import { ChatPlaybackSpec } from '../../../../components/specimens/components/chat/ChatPlaybackSpec'
 import source from '../../../../components/specimens/components/chat/ChatPlaybackSpec.tsx?raw'
 
+import { ChatPlaybackStatesSpec } from '../../../../components/specimens/components/chat/ChatPlaybackStatesSpec'
+import statesSource from '../../../../components/specimens/components/chat/ChatPlaybackStatesSpec.tsx?raw'
+
 # ChatPlayback
 
 Use ChatPlayback in a message’s action row to read a reply aloud. Play, pause, stop and adjust settings while the message stays visible. This example uses local playback state.
@@ -17,6 +20,14 @@ Use ChatPlayback in a message’s action row to read a reply aloud. Play, pause,
 </Preview>
 
 The example starts with a paused reply. Open the speaker button to adjust volume without changing the message height. The slider floats above the speaker when space permits. It moves to fit narrow panels. The controls in this example use local state and produce no audio.
+
+## When speech is pending or unavailable
+
+The first reply is preparing audio. The second is waiting for another paragraph. The third keeps its text visible after a speech error. Choose **Retry options** to restore the local voice list. The speech error and voice catalog have separate states.
+
+<Preview source={statesSource} filename="ChatPlaybackStatesSpec.tsx">
+  <ChatPlaybackStatesSpec />
+</Preview>
 
 ## Short example
 
