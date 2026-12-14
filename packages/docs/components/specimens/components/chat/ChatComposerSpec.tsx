@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mic, Paperclip } from "lucide-react";
+import { Eye, Mic, Paperclip, ShieldAlert } from "lucide-react";
 import {
   AgentChatToolbar,
   ChatAttachment,
@@ -7,12 +7,15 @@ import {
   ChatComposerChoice,
   ChatPanelAction,
   ChatQuote,
+  agentChatToolbarButtonClass,
 } from "@dreamlake/uikit";
 
 export function ChatComposerSpec() {
   const [draft, setDraft] = useState("Summarize the failing browser job.");
   const [permission, setPermission] = useState("read-only");
   const [quote, setQuote] = useState(true);
+  const fullAccess = permission === "full";
+  const PermissionIcon = fullAccess ? ShieldAlert : Eye;
   return (
     <ChatComposer
       value={draft}
@@ -36,14 +39,30 @@ export function ChatComposerSpec() {
             label="Permission level"
             compact
             value={permission}
+            icon={
+              <PermissionIcon
+                size={13}
+                strokeWidth={fullAccess ? 2.5 : 2}
+                aria-hidden
+              />
+            }
+            triggerClassName={agentChatToolbarButtonClass(fullAccess)}
             triggerLabel={
               permission === "read-only"
                 ? "Permissions: Read only"
                 : "Permissions: Full access"
             }
             options={[
-              { value: "read-only", label: "Read only" },
-              { value: "full", label: "Full access" },
+              {
+                value: "read-only",
+                label: "Read only",
+                icon: <Eye size={15} aria-hidden />,
+              },
+              {
+                value: "full",
+                label: "Full access",
+                icon: <ShieldAlert size={15} aria-hidden />,
+              },
             ]}
             onValueChange={setPermission}
           />
