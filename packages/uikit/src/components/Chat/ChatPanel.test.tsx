@@ -340,7 +340,7 @@ it("opens composer choices and rich results in place, and gates approval buttons
   expect(
     host.querySelector('[aria-label="Retry download?"] button'),
   ).toBeNull();
-  expect(host.textContent).toContain("Awaiting approval");
+  expect(host.textContent).toContain("Recorded as awaiting approval");
 });
 
 it("keeps a running tool attached to its original row through completion and nested agent selection", async () => {

@@ -1,15 +1,31 @@
 # ActivityTimeline
 
-Group the work for one turn. A running call, a failed result or a pending decision stays visible when the group folds.
+Use ActivityTimeline to keep the work for a turn beside the answer. Open a failed call to see what happened.
 
-## Using the component
+## Schema and states
 
-Pass items in source order. Reuse the call ID for progress and completion. Use a new ID for a separate attempt. An explicit parent ID places a tool under its agent. An unlinked item stays at the top level. Use Enter, Space or a tap to open the result directly below its row. Select the row again or press Escape to close it. A background update leaves a closed detail closed.
-
-When a running call completes in a folded group, its row folds away in place. The answer and updated counts appear immediately. Failed calls and pending decisions stay visible. The turn heading uses the Built-in Agent’s amber text when a record needs attention. A focused row stays until focus leaves it. An open detail stays where you opened it. Reduced motion removes the finished row immediately. A saved conversation opens with its completed rows already folded.
+Pass observations in source order. A running tool shows its progress. Failed, pending, uncertain and interrupted work stays visible when folded. A recorded agent parent adds a branch. The example pairs the work with a shareable summary and an explicit error. An empty group renders nothing.
 
 ## Props
 
-items is a readonly array of ChatActivityItem. label replaces the count text. defaultOpen starts false. renderSummary(item) supplies an allowed summary. renderDetail(item) supplies safe detail content. onSelect(item) hands selection to the host. Children follow the ordered rows. A group with only visible rows has a plain heading. Empty input without children renders nothing. Reset the group’s local choices by giving it a new key when the conversation changes.
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `items` | `readonly ChatActivityItem[]` | Required | Keep the same ID as a call or agent changes state. |
+| `label` | `string` | Derived from items | Replace the heading. By default it counts agents and tools, or reads “Activity”. |
+| `defaultOpen` | `boolean` | false | Expand the group initially. The reader controls later changes. |
+| `onSelect` | `(item: ChatActivityItem) => void` | Omitted | Handle selection in the host. Supplying this callback gives the host ownership of detail selection. |
+| `renderSummary` | `(item: ChatActivityItem) => ReactNode` | Omitted | Render a public summary inside the open group. |
+| `renderDetail` | `(item: ChatActivityItem) => ReactNode` | Omitted | Supply an authorized result for this item. Return nothing when the reader has no detail to inspect. |
+| `children` | `ReactNode` | Omitted | Append extra authorized content inside the open group. |
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+Select a row to open its detail in place. Escape closes the detail and restores focus to the original row.
+
+## Smallest example
+
+```tsx
+import { ActivityTimeline } from "@dreamlake/uikit";
+
+<ActivityTimeline items={[{ id: "ci", kind: "tool", label: "Check tests", status: "running" }]} />
+```
+
+[State guide](/components/chat/#from-a-record-to-a-view) · [Assembled chat](/components/chat/#assembled-chat)

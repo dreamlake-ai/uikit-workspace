@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import {
   AlertCircle,
   AudioLines,
@@ -334,91 +335,96 @@ export function ChatMessage({
       )}
       {!user && files}
       {(showControls || signature || timestamp || status) && (
-        <div
-          data-chat-message-footer=""
-          className="mt-1 flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0.5"
-        >
-          {timestamp && (
-            <time
-              dateTime={dateTime}
-              className={cn(
-                "min-w-0 text-end font-uikit-mono text-uikit-11 text-uikit-muted",
-                showControls &&
-                  "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-100 pointer-fine:group-focus-within/chat-message:opacity-100",
-              )}
-            >
-              {timestamp}
-            </time>
-          )}
-          {otherActions && (
-            <div
-              role="group"
-              aria-label="Message actions"
-              className="flex min-w-0 flex-wrap items-center justify-end gap-0.5"
-            >
-              {!readOnly && onReply && (
-                <MessageAction label="Reply to this message" onClick={onReply}>
-                  <Reply size={13} aria-hidden="true" />
-                </MessageAction>
-              )}
-              {!readOnly && onSpeak && (
-                <MessageAction
-                  label={speaking ? "Stop reading" : "Read aloud"}
-                  aria-pressed={speaking}
-                  onClick={onSpeak}
-                >
-                  {speaking ? (
-                    <Square size={13} aria-hidden="true" />
-                  ) : (
-                    <AudioLines size={13} aria-hidden="true" />
-                  )}
-                </MessageAction>
-              )}
-              {!readOnly && onRewind && (
-                <MessageAction label="Rewind to here" onClick={onRewind}>
-                  <RotateCcw size={13} aria-hidden="true" />
-                </MessageAction>
-              )}
-              {!readOnly && onFork && (
-                <MessageAction label="Fork from here" onClick={onFork}>
-                  <GitFork size={13} aria-hidden="true" />
-                </MessageAction>
-              )}
-              {actions}
-            </div>
-          )}
-          {status && (
-            <span className="min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted">
-              {status}
-            </span>
-          )}
-          {(signature || source) && (
-            <div
-              role={!otherActions && source ? "group" : undefined}
-              aria-label={
-                !otherActions && source ? "Message actions" : undefined
-              }
-              className="inline-flex min-w-0 max-w-full items-center justify-end gap-0.5"
-            >
-              {signature && (
-                <span
-                  data-chat-message-signature=""
-                  className={cn(
-                    "min-w-0 break-words text-end font-uikit-mono font-medium text-uikit-muted",
-                    readOnly
-                      ? "text-uikit-11"
-                      : "text-[10px] uppercase tracking-[0.06em]",
-                  )}
-                >
-                  {signature}
-                </span>
-              )}
-              {!!source && (
-                <MessageCopy source={source} onCopyText={onCopyText} />
-              )}
-            </div>
-          )}
-        </div>
+        <ChatHoverSurface>
+          <div
+            data-chat-message-footer=""
+            className="mt-1 flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0.5"
+          >
+            {timestamp && (
+              <time
+                dateTime={dateTime}
+                className={cn(
+                  "min-w-0 text-end font-uikit-mono text-uikit-11 text-uikit-muted",
+                  showControls &&
+                    "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-100 pointer-fine:group-focus-within/chat-message:opacity-100",
+                )}
+              >
+                {timestamp}
+              </time>
+            )}
+            {otherActions && (
+              <div
+                role="group"
+                aria-label="Message actions"
+                className="flex min-w-0 flex-wrap items-center justify-end gap-0.5"
+              >
+                {!readOnly && onReply && (
+                  <MessageAction
+                    label="Reply to this message"
+                    onClick={onReply}
+                  >
+                    <Reply size={13} aria-hidden="true" />
+                  </MessageAction>
+                )}
+                {!readOnly && onSpeak && (
+                  <MessageAction
+                    label={speaking ? "Stop reading" : "Read aloud"}
+                    aria-pressed={speaking}
+                    onClick={onSpeak}
+                  >
+                    {speaking ? (
+                      <Square size={13} aria-hidden="true" />
+                    ) : (
+                      <AudioLines size={13} aria-hidden="true" />
+                    )}
+                  </MessageAction>
+                )}
+                {!readOnly && onRewind && (
+                  <MessageAction label="Rewind to here" onClick={onRewind}>
+                    <RotateCcw size={13} aria-hidden="true" />
+                  </MessageAction>
+                )}
+                {!readOnly && onFork && (
+                  <MessageAction label="Fork from here" onClick={onFork}>
+                    <GitFork size={13} aria-hidden="true" />
+                  </MessageAction>
+                )}
+                {actions}
+              </div>
+            )}
+            {status && (
+              <span className="min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted">
+                {status}
+              </span>
+            )}
+            {(signature || source) && (
+              <div
+                role={!otherActions && source ? "group" : undefined}
+                aria-label={
+                  !otherActions && source ? "Message actions" : undefined
+                }
+                className="inline-flex min-w-0 max-w-full items-center justify-end gap-0.5"
+              >
+                {signature && (
+                  <span
+                    data-chat-message-signature=""
+                    className={cn(
+                      "min-w-0 break-words text-end font-uikit-mono font-medium text-uikit-muted",
+                      readOnly
+                        ? "text-uikit-11"
+                        : "text-[10px] uppercase tracking-[0.06em]",
+                    )}
+                  >
+                    {signature}
+                  </span>
+                )}
+                {!!source && (
+                  <MessageCopy source={source} onCopyText={onCopyText} />
+                )}
+              </div>
+            )}
+          </div>
+        </ChatHoverSurface>
       )}
     </article>
   );

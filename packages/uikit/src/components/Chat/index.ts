@@ -22,3 +22,4 @@ export * from "./ChatPlayback";
 export * from "./ChatQuote";
 export * from "./AgentChatTurn";
 export * from "./AgentChatToolbar";
+export * from "./ChatInputRequest";

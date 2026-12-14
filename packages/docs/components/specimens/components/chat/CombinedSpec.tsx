@@ -2,8 +2,9 @@ import { useState } from "react";
 import {
   BookOpenText,
   Command,
-  Eye,
   History,
+  Eye,
+  ShieldAlert,
   Mic,
   PanelLeft,
   Plus,
@@ -20,6 +21,8 @@ import {
   ChatPanel,
   ChatPanelAction,
   ChatPanelHeader,
+  ChatPlayback,
+  type ChatPlaybackProps,
   ChatResource,
   ChatTranscript,
   ChatUsage,
@@ -45,6 +48,9 @@ const work: ChatActivityItem[] = [
 
 export function CombinedSpec() {
   const [history, setHistory] = useState(false);
+  const [playback, setPlayback] = useState<ChatPlaybackProps["status"]>("idle");
+  const [permission, setPermission] = useState("read-only");
+  const [volume, setVolume] = useState(0.7);
   const [draft, setDraft] = useState("");
   return (
     <ChatPanel
@@ -74,6 +80,21 @@ export function CombinedSpec() {
               />
             </>
           }
+          leading={
+            <>
+              <ChatPanelAction
+                label="Recent conversations"
+                aria-expanded={history}
+                icon={<History size={15} />}
+                onClick={() => setHistory(!history)}
+              />
+              <ChatPanelAction
+                label="New conversation unavailable in this example"
+                icon={<Plus size={15} />}
+                disabled
+              />
+            </>
+          }
           tabs={{
             tabs: [
               {
@@ -84,20 +105,6 @@ export function CombinedSpec() {
             ],
             value: "review",
             onValueChange: () => setHistory(false),
-            leading: (
-              <>
-                <ChatPanelAction
-                  label="Recent conversations"
-                  icon={<History size={15} />}
-                  onClick={() => setHistory(!history)}
-                />
-                <ChatPanelAction
-                  label="New conversation unavailable in this example"
-                  icon={<Plus size={15} />}
-                  disabled
-                />
-              </>
-            ),
           }}
         />
       }
@@ -154,14 +161,39 @@ export function CombinedSpec() {
                   <BookOpenText size={13} />
                 </button>
                 <ChatComposerChoice
-                  label="Permission level"
-                  triggerLabel="Permissions: Read only"
-                  value="false"
-                  options={[{ value: "false", label: "Read only" }]}
                   compact
-                  icon={<Eye size={13} />}
-                  triggerClassName={agentChatToolbarButtonClass()}
-                  disabled
+                  label="Permission level"
+                  value={permission}
+                  disabled={history}
+                  icon={
+                    permission === "full" ? (
+                      <ShieldAlert size={13} />
+                    ) : (
+                      <Eye size={13} />
+                    )
+                  }
+                  triggerLabel={`Permissions: ${permission === "full" ? "Full access" : "Read only"}`}
+                  triggerClassName={agentChatToolbarButtonClass(
+                    permission === "full",
+                  )}
+                  options={[
+                    {
+                      value: "read-only",
+                      label: "Read only",
+                      icon: <Eye size={15} />,
+                      description:
+                        "Read DreamLake resources and connected accounts. Draft replies in this chat.",
+                    },
+                    {
+                      value: "full",
+                      label: "Full access",
+                      icon: <ShieldAlert size={15} />,
+                      description:
+                        "Allow changes, commands on authorized hosts, and actions in connected accounts.",
+                    },
+                  ]}
+                  footer="Applies to your next message. App authorizations, project grants and host permissions still apply."
+                  onValueChange={setPermission}
                 />
                 <button
                   type="button"
@@ -205,6 +237,17 @@ export function CombinedSpec() {
             </ChatResource>
           }
           answer={{
+            actions: (
+              <ChatPlayback
+                status={playback}
+                onPlay={() => setPlayback("playing")}
+                onPause={() => setPlayback("paused")}
+                onResume={() => setPlayback("playing")}
+                onStop={() => setPlayback("idle")}
+                volume={volume}
+                onVolumeChange={setVolume}
+              />
+            ),
             sender: "Assistant",
             timestamp: "10:42 AM",
             dateTime: "2026-12-11T10:42:00Z",

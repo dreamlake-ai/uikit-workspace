@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { FileText, X } from "lucide-react";
 import type { ComponentProps, MouseEvent } from "react";
 import { chatItemStyle } from "./chatItemStyles";
@@ -53,44 +54,46 @@ export function ChatQuote({
   );
   const row = "inline-flex min-w-0 items-center gap-1.5 px-2 py-1";
   return (
-    <span
-      data-chat-quote=""
-      data-agent-quote=""
-      className={cn(
-        "inline-flex max-w-full items-center rounded-md bg-uikit-ink-5 align-middle text-uikit-11 text-uikit-ink",
-        className,
-      )}
-      {...props}
-    >
-      {onOpen && !readOnly ? (
-        <button
-          type="button"
-          title="Back to these lines"
-          aria-label={`Back to these lines in ${title}${range ? ", " + range : ""}`}
-          className={cn(row, chatItemStyle, "pointer-coarse:min-h-9")}
-          onMouseDown={preserveDraftFocus}
-          onClick={onOpen}
-        >
-          {content}
-        </button>
-      ) : (
-        <span className={row}>{content}</span>
-      )}
-      {onRemove && !readOnly && (
-        <button
-          type="button"
-          aria-label="Remove quote"
-          title="Remove quote"
-          onMouseDown={preserveDraftFocus}
-          onClick={onRemove}
-          className={cn(
-            "inline-grid size-6 shrink-0 place-items-center rounded-md text-uikit-muted hover:text-uikit-ink pointer-coarse:size-9",
-            chatItemStyle,
-          )}
-        >
-          <X size={11} aria-hidden="true" />
-        </button>
-      )}
-    </span>
+    <ChatHoverSurface>
+      <span
+        data-chat-quote=""
+        data-agent-quote=""
+        className={cn(
+          "inline-flex max-w-full items-center rounded-md bg-uikit-ink-5 align-middle text-uikit-11 text-uikit-ink",
+          className,
+        )}
+        {...props}
+      >
+        {onOpen && !readOnly ? (
+          <button
+            type="button"
+            title="Back to these lines"
+            aria-label={`Back to these lines in ${title}${range ? ", " + range : ""}`}
+            className={cn(row, chatItemStyle, "pointer-coarse:min-h-9")}
+            onMouseDown={preserveDraftFocus}
+            onClick={onOpen}
+          >
+            {content}
+          </button>
+        ) : (
+          <span className={row}>{content}</span>
+        )}
+        {onRemove && !readOnly && (
+          <button
+            type="button"
+            aria-label="Remove quote"
+            title="Remove quote"
+            onMouseDown={preserveDraftFocus}
+            onClick={onRemove}
+            className={cn(
+              "inline-grid size-6 shrink-0 place-items-center rounded-md text-uikit-muted hover:text-uikit-ink pointer-coarse:size-9",
+              chatItemStyle,
+            )}
+          >
+            <X size={11} aria-hidden="true" />
+          </button>
+        )}
+      </span>
+    </ChatHoverSurface>
   );
 }

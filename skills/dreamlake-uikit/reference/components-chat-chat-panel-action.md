@@ -1,15 +1,52 @@
 # ChatPanelAction
 
-Use this compact icon button for a panel or composer action. Give its action a name that works without the icon.
+Use ChatPanelAction for a single named icon button in a panel header or composer toolbar.
 
-## Using the component
+## Open recent conversations
 
-Use the history button to open recent conversations. For unavailable actions, pass disabled or omit them. A disclosure can use aria-expanded and the host can place its result inline.
+## Offer available actions
+
+Bookmark changes locally. Sharing is disabled because this example has no share capability.
+
+## Smallest example
+
+```tsx
+import { ChatPanelAction } from "@dreamlake/uikit";
+import { History } from "lucide-react";
+
+export function HistoryButton({ open }: { open: () => void }) {
+  return <ChatPanelAction label="Recent conversations" icon={<History size={15} />} onClick={open} />;
+}
+```
 
 ## Props
 
-label supplies the accessible name. icon supplies the visual. Standard button props pass through, including disabled, onClick and aria-expanded. Enter or Space activates an enabled button.
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `className` | `string` | Unset | Add a class to the underlying button. |
+| `label` | `string` | Required | Used for the button’s accessible name and tooltip. |
+| `icon` | `ReactNode` | Required | Visible mark. The label supplies its name to assistive technology. |
+| `onClick` | `MouseEventHandler<HTMLButtonElement>` | Unset | Run the host action. |
+| `variant` | `ButtonVariant` | `"action"` | Choose the underlying Button treatment. |
+| `size` | `ButtonSize` | `"sm"` | Choose sm, md or lg. |
+| `tone` | `ButtonTone` | `"default"` | Use default, muted or danger for transparent variants. |
+| `value` | `boolean` | Unset | Style a selected action. Set aria-pressed for a toggle. |
+| `disabled` | `boolean` | `false` | Disable an unavailable action. |
+| `loading` | `boolean` | `false` | Show the Button spinner and disable activation. |
+| `leftIcon` | `ReactNode` | Unset | Additional leading Button content. Use icon for the action’s main mark. |
+| `hoverBg` | `string` | Button style | Override the transparent variant’s hover background. |
+| `type` | `"button" \| "submit" \| "reset"` | `"button"` | Native button type. |
+| `target` | `string` | Unset | Inherited Button option for links. Has no navigation role on this button. |
+| `rel` | `string` | Unset | Inherited Button option for links. Has no navigation role on this button. |
 
-The default matches the small icon actions in the Built-in Agent header. The accessible label also supplies the button title. The host supplies the icon and decides when the action is disabled.
+Standard button events and attributes pass through, including `title`, `className`, `aria-expanded`, `aria-controls` and `aria-pressed`. `href`, `asChild` and custom children are excluded from this API. [Button variants and sizes](/components/button/)
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+## Interaction
+
+Use Tab to reach an enabled button and Enter or Space to activate it. Set `aria-expanded` for a disclosure or `aria-pressed` for a two-state action.
+
+## Map data to the panel
+
+**Host and local state only.** AgentComposer uses panel actions for its window and toolbar commands. The host supplies the capability, accessible label and click handler. No agent record grants permission to share, dock or open history.
+
+[See the assembled chat.](/components/chat/#assembled-chat)

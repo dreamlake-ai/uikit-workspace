@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import {
@@ -52,81 +53,83 @@ export function ReasoningBlock({
   );
 
   return (
-    <Collapsible
-      {...props}
-      className={cn(
-        "min-w-0 shrink-0 text-uikit-12 text-uikit-muted",
-        className,
-      )}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        if (
-          event.key === "Escape" &&
-          canToggle &&
-          expanded &&
-          !event.defaultPrevented
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          button.current?.click();
-        }
-      }}
-      open={expanded}
-      onOpenChange={(next) => {
-        prepareChange(next);
-        if (open === undefined) setLocalOpen(next);
-        onOpenChange?.(next);
-      }}
-    >
-      {canToggle && toggleLabels ? (
-        <div className="flex min-w-0 items-baseline gap-2">
-          {excerpt}
+    <ChatHoverSurface>
+      <Collapsible
+        {...props}
+        className={cn(
+          "min-w-0 shrink-0 text-uikit-12 text-uikit-muted",
+          className,
+        )}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (
+            event.key === "Escape" &&
+            canToggle &&
+            expanded &&
+            !event.defaultPrevented
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            button.current?.click();
+          }
+        }}
+        open={expanded}
+        onOpenChange={(next) => {
+          prepareChange(next);
+          if (open === undefined) setLocalOpen(next);
+          onOpenChange?.(next);
+        }}
+      >
+        {canToggle && toggleLabels ? (
+          <div className="flex min-w-0 items-baseline gap-2">
+            {excerpt}
+            <CollapsibleTrigger
+              ref={button}
+              aria-label={expanded ? toggleLabels.hide : toggleLabels.show}
+              className={cn(
+                "min-h-6 shrink-0 px-1 py-0.5 text-[10px] leading-[18px] underline underline-offset-[3px]",
+                chatItemStyle,
+              )}
+            >
+              {expanded ? toggleLabels.hide : toggleLabels.show}
+            </CollapsibleTrigger>
+          </div>
+        ) : canToggle ? (
           <CollapsibleTrigger
             ref={button}
-            aria-label={expanded ? toggleLabels.hide : toggleLabels.show}
             className={cn(
-              "min-h-6 shrink-0 px-1 py-0.5 text-[10px] leading-[18px] underline underline-offset-[3px]",
+              "flex min-h-6 max-w-full items-center gap-2 px-1.5 py-0.5 leading-[18px]",
               chatItemStyle,
             )}
           >
-            {expanded ? toggleLabels.hide : toggleLabels.show}
+            {excerpt}
+            <CollapsibleChevron size={12} />
           </CollapsibleTrigger>
-        </div>
-      ) : canToggle ? (
-        <CollapsibleTrigger
-          ref={button}
-          className={cn(
-            "flex min-h-6 max-w-full items-center gap-2 px-1.5 py-0.5 leading-[18px]",
-            chatItemStyle,
-          )}
-        >
-          {excerpt}
-          <CollapsibleChevron size={12} />
-        </CollapsibleTrigger>
-      ) : (
-        excerpt
-      )}
-      {status != null && (
-        <div role="status" className="mt-1 text-uikit-12">
-          {status}
-        </div>
-      )}
-      {hasDetail && (
-        <CollapsibleContent>
-          {expanded && (
-            <div
-              ref={detail}
-              role="region"
-              aria-label={detailLabel}
-              tabIndex={0}
-              className="mt-1 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap border-l border-uikit-tree-guide pl-3 [overflow-wrap:anywhere] focus-visible:outline-1 focus-visible:outline-uikit-ink-50"
-            >
-              {children}
-            </div>
-          )}
-        </CollapsibleContent>
-      )}
-      {note != null && <div className="mt-1 text-uikit-12">{note}</div>}
-    </Collapsible>
+        ) : (
+          excerpt
+        )}
+        {status != null && (
+          <div role="status" className="mt-1 text-uikit-12">
+            {status}
+          </div>
+        )}
+        {hasDetail && (
+          <CollapsibleContent>
+            {expanded && (
+              <div
+                ref={detail}
+                role="region"
+                aria-label={detailLabel}
+                tabIndex={0}
+                className="mt-1 max-h-64 min-w-0 overflow-auto overscroll-contain whitespace-pre-wrap border-l border-uikit-tree-guide pl-3 [overflow-wrap:anywhere] focus-visible:outline-1 focus-visible:outline-uikit-ink-50"
+              >
+                {children}
+              </div>
+            )}
+          </CollapsibleContent>
+        )}
+        {note != null && <div className="mt-1 text-uikit-12">{note}</div>}
+      </Collapsible>
+    </ChatHoverSurface>
   );
 }

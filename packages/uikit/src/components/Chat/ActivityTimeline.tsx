@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { Children, useMemo, useState, type ReactNode } from "react";
 import {
   Collapsible,
@@ -130,49 +131,51 @@ export function ActivityTimeline({
     attention ? "text-[var(--tone-amber-text)]" : "text-uikit-muted",
   );
   return (
-    <div data-chat-activity="" className="min-w-0 text-uikit-ink">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        {expandable ? (
-          <CollapsibleTrigger className={`${headingStyle} ${chatItemStyle}`}>
-            {header}
-            <CollapsibleChevron size={12} />
-          </CollapsibleTrigger>
-        ) : (
-          <div className={headingStyle}>{header}</div>
-        )}
-        <span role="status" className="sr-only">
-          {running} running. {attention} need attention.
-        </span>
-        {!open && (
-          <div className="ms-2">
-            <FoldedActivityRows items={items} selectedOrigin={selectedId}>
-              {(entry) => row(entry, false)}
-            </FoldedActivityRows>
-          </div>
-        )}
-        <CollapsibleContent>
-          {open && (
-            <div
-              role="group"
-              aria-label="Work details"
-              className="ms-1.5 border-s border-current/15 ps-3"
-            >
-              <ul aria-label="Turn activity" className="m-0 list-none p-0">
-                {ordered.map(({ item, depth, parentLabel }) => (
-                  <ActivityBranch
-                    key={item.id}
-                    depth={depth}
-                    parentLabel={parentLabel}
-                  >
-                    {row(item, true)}
-                  </ActivityBranch>
-                ))}
-              </ul>
-              {children}
+    <ChatHoverSurface>
+      <div data-chat-activity="" className="min-w-0 text-uikit-ink">
+        <Collapsible open={open} onOpenChange={setOpen}>
+          {expandable ? (
+            <CollapsibleTrigger className={`${headingStyle} ${chatItemStyle}`}>
+              {header}
+              <CollapsibleChevron size={12} />
+            </CollapsibleTrigger>
+          ) : (
+            <div className={headingStyle}>{header}</div>
+          )}
+          <span role="status" className="sr-only">
+            {running} running. {attention} need attention.
+          </span>
+          {!open && (
+            <div className="ms-2">
+              <FoldedActivityRows items={items} selectedOrigin={selectedId}>
+                {(entry) => row(entry, false)}
+              </FoldedActivityRows>
             </div>
           )}
-        </CollapsibleContent>
-      </Collapsible>
-    </div>
+          <CollapsibleContent>
+            {open && (
+              <div
+                role="group"
+                aria-label="Work details"
+                className="ms-1.5 border-s border-current/15 ps-3"
+              >
+                <ul aria-label="Turn activity" className="m-0 list-none p-0">
+                  {ordered.map(({ item, depth, parentLabel }) => (
+                    <ActivityBranch
+                      key={item.id}
+                      depth={depth}
+                      parentLabel={parentLabel}
+                    >
+                      {row(item, true)}
+                    </ActivityBranch>
+                  ))}
+                </ul>
+                {children}
+              </div>
+            )}
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+    </ChatHoverSurface>
   );
 }

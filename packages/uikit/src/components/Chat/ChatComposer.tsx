@@ -1,3 +1,5 @@
+import { chatHoverItem } from "./chatItemStyles";
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { CornerDownLeft, ListPlus, Square } from "lucide-react";
 import {
   useId,
@@ -168,9 +170,10 @@ export function ChatComposer({
     (saved ? "Saved conversation · read only" : "Write a message…");
   return (
     <fieldset
+      data-chat-composer-root=""
       disabled={inactive}
       aria-label={saved || readOnly ? "Read-only composer" : "Message composer"}
-      className={cn("m-0 min-w-0 border-0 p-0", className)}
+      className={cn("relative m-0 min-w-0 border-0 p-0", className)}
       {...props}
     >
       {custom ? (
@@ -296,47 +299,52 @@ export function ChatComposer({
                   {menus}
                 </div>
               )}
-              <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
-                <div
-                  inert={inactive}
-                  className="flex min-w-0 items-center gap-2"
-                >
-                  {actions && (
-                    <span className="contents" inert={inactive}>
-                      {actions}
-                    </span>
-                  )}
-                </div>
-                <span
-                  data-chat-composer-status=""
-                  role="status"
-                  className="min-w-0 flex-1 truncate pe-2 text-end font-mono text-[10px] text-uikit-muted"
-                >
-                  {status === "streaming"
-                    ? "Responding…"
-                    : status === "submitting"
-                      ? "Thinking…"
-                      : ""}
-                </span>
-                <button
-                  type="button"
-                  aria-label={actionLabel}
-                  title={actionLabel}
-                  disabled={!click}
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted hover:bg-uikit-faint focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35"
-                  onClick={click || undefined}
-                >
-                  {pending ? (
-                    submit ? (
-                      <ListPlus size={14} />
+              <ChatHoverSurface>
+                <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
+                  <div
+                    inert={inactive}
+                    className="flex min-w-0 items-center gap-2"
+                  >
+                    {actions && (
+                      <span className="contents" inert={inactive}>
+                        {actions}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    data-chat-composer-status=""
+                    role="status"
+                    className="min-w-0 flex-1 truncate pe-2 text-end font-mono text-[10px] text-uikit-muted"
+                  >
+                    {status === "streaming"
+                      ? "Responding…"
+                      : status === "submitting"
+                        ? "Thinking…"
+                        : ""}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={actionLabel}
+                    title={actionLabel}
+                    disabled={!click}
+                    className={cn(
+                      chatHoverItem,
+                      "inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35",
+                    )}
+                    onClick={click || undefined}
+                  >
+                    {pending ? (
+                      submit ? (
+                        <ListPlus size={14} />
+                      ) : (
+                        <Square size={12} />
+                      )
                     ) : (
-                      <Square size={12} />
-                    )
-                  ) : (
-                    <CornerDownLeft size={14} />
-                  )}
-                </button>
-              </div>
+                      <CornerDownLeft size={14} />
+                    )}
+                  </button>
+                </div>
+              </ChatHoverSurface>
             </div>
             {footer && (
               <div className="contents" inert={inactive}>

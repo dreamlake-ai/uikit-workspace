@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
@@ -93,81 +94,83 @@ export function ChatCommandList({
     }
   }, [selected, rows.length]);
   return (
-    <div
-      id={id}
-      ref={list}
-      role="listbox"
-      aria-label={label}
-      className="agent-pick-list min-w-0 text-uikit-13 text-uikit-ink"
-    >
-      {rows.length === 0 && empty && (
-        <p className="agent-pick-empty px-2 py-1 text-uikit-muted">{empty}</p>
-      )}
-      {rows.map((row, index) => (
-        <div
-          key={row.key}
-          id={id ? `${id}-${index}` : undefined}
-          role="option"
-          aria-selected={index === selected}
-          data-stale={(dim && index === selected) || undefined}
-          data-muted={row.muted || undefined}
-          aria-disabled={row.muted || undefined}
-          data-agent-row
-          // Keep focus (and the caret) in the input.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={(event) => onPick(index, event.metaKey || event.ctrlKey)}
-          onAuxClick={(event) => {
-            if (event.button === 1) onPick(index, true);
-          }}
-          className={cn(
-            chatItemStyle,
-            "agent-row group relative grid min-h-8 cursor-pointer grid-cols-[16px_minmax(0,max-content)_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2 aria-selected:bg-uikit-ink-8 data-[stale]:opacity-50 pointer-coarse:min-h-9",
-          )}
-        >
-          <span
-            className={cn(
-              "agent-row-icon inline-flex justify-center text-uikit-muted",
-              index === selected && !row.muted && "text-uikit-ink",
-              row.muted && "opacity-70",
-            )}
-            aria-hidden="true"
-          >
-            {row.icon}
-          </span>
-          <span
-            className={cn(
-              "agent-row-label truncate",
-              row.mono && "agent-row-mono font-mono",
-              row.muted && "text-uikit-muted opacity-70",
-            )}
-          >
-            <Emphasis text={row.label} match={match} />
-          </span>
-          {row.detail && (
-            <span
-              className={`agent-row-meta truncate text-right text-uikit-11 tabular-nums text-uikit-muted${row.metaMono ? " agent-row-mono font-mono" : ""}`}
-            >
-              {row.detail}
-            </span>
-          )}
-          <kbd
-            className="agent-row-hint pointer-events-none invisible absolute end-2 top-1/2 -translate-y-1/2 whitespace-nowrap ps-4 font-mono text-uikit-11 text-uikit-muted group-aria-selected:visible pointer-coarse:hidden"
-            aria-hidden="true"
-            style={{
-              background:
-                "linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 8%, var(--cmdk-surface, var(--bg))) 12px)",
+    <ChatHoverSurface>
+      <div
+        id={id}
+        ref={list}
+        role="listbox"
+        aria-label={label}
+        className="agent-pick-list min-w-0 text-uikit-13 text-uikit-ink"
+      >
+        {rows.length === 0 && empty && (
+          <p className="agent-pick-empty px-2 py-1 text-uikit-muted">{empty}</p>
+        )}
+        {rows.map((row, index) => (
+          <div
+            key={row.key}
+            id={id ? `${id}-${index}` : undefined}
+            role="option"
+            aria-selected={index === selected}
+            data-stale={(dim && index === selected) || undefined}
+            data-muted={row.muted || undefined}
+            aria-disabled={row.muted || undefined}
+            data-agent-row
+            // Keep focus (and the caret) in the input.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => onPick(index, event.metaKey || event.ctrlKey)}
+            onAuxClick={(event) => {
+              if (event.button === 1) onPick(index, true);
             }}
+            className={cn(
+              chatItemStyle,
+              "agent-row group relative grid min-h-8 cursor-pointer grid-cols-[16px_minmax(0,max-content)_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2 aria-selected:bg-uikit-ink-8 data-[stale]:opacity-50 pointer-coarse:min-h-9",
+            )}
           >
-            ↵ {row.hint ?? hint}
-            {row.altHint && (
-              <span className="agent-row-hint-alt max-sm:hidden">
-                {" "}
-                · {row.altHint}
+            <span
+              className={cn(
+                "agent-row-icon inline-flex justify-center text-uikit-muted",
+                index === selected && !row.muted && "text-uikit-ink",
+                row.muted && "opacity-70",
+              )}
+              aria-hidden="true"
+            >
+              {row.icon}
+            </span>
+            <span
+              className={cn(
+                "agent-row-label truncate",
+                row.mono && "agent-row-mono font-mono",
+                row.muted && "text-uikit-muted opacity-70",
+              )}
+            >
+              <Emphasis text={row.label} match={match} />
+            </span>
+            {row.detail && (
+              <span
+                className={`agent-row-meta truncate text-right text-uikit-11 tabular-nums text-uikit-muted${row.metaMono ? " agent-row-mono font-mono" : ""}`}
+              >
+                {row.detail}
               </span>
             )}
-          </kbd>
-        </div>
-      ))}
-    </div>
+            <kbd
+              className="agent-row-hint pointer-events-none invisible absolute end-2 top-1/2 -translate-y-1/2 whitespace-nowrap ps-4 font-mono text-uikit-11 text-uikit-muted group-aria-selected:visible pointer-coarse:hidden"
+              aria-hidden="true"
+              style={{
+                background:
+                  "linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 8%, var(--cmdk-surface, var(--bg))) 12px)",
+              }}
+            >
+              ↵ {row.hint ?? hint}
+              {row.altHint && (
+                <span className="agent-row-hint-alt max-sm:hidden">
+                  {" "}
+                  · {row.altHint}
+                </span>
+              )}
+            </kbd>
+          </div>
+        ))}
+      </div>
+    </ChatHoverSurface>
   );
 }

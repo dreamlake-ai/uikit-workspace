@@ -1,0 +1,194 @@
+import { useId, useState, type ComponentProps } from "react";
+import { Button } from "../Button";
+import { cn } from "../../lib/utils";
+import { RequestStatus } from "./RequestStatus";
+import { ChatHoverSurface } from "./ChatHoverSurface";
+import { chatItemStyle, chatHoverItem } from "./chatItemStyles";
+import type {
+  ChatInformationRequest,
+  ChatInputAnswer,
+  ChatInputRequestStatus,
+} from "./types";
+
+export interface ChatInputRequestProps extends Omit<
+  ComponentProps<"section">,
+  "children" | "onSubmit"
+> {
+  request: ChatInformationRequest;
+  readOnly?: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+  error?: string;
+  onAnswer?: (requestId: string, answer: ChatInputAnswer) => void;
+}
+const labels: Record<ChatInputRequestStatus, string> = {
+  pending: "Waiting for your answer",
+  continued: "Waiting for a follow-up answer",
+  answered: "Answered",
+  cancelled: "Cancelled",
+  expired: "Expired",
+  failed: "Request failed",
+  unknown: "Status unavailable",
+};
+
+export function ChatInputRequest(props: ChatInputRequestProps) {
+  const { request, readOnly, onAnswer, ...attributes } = props;
+  const status =
+    request.kind === "input" &&
+    typeof request.requestId === "string" &&
+    request.requestId.trim() !== "" &&
+    typeof request.status === "string" &&
+    Object.prototype.hasOwnProperty.call(labels, request.status)
+      ? request.status
+      : "unknown";
+  const active =
+    !!onAnswer && !readOnly && (status === "pending" || status === "continued");
+  const labelId = useId();
+  const choices = request.input.kind === "choice" ? request.input.choices : [];
+  const { busy, error, disabled, className, ...sectionProps } = attributes;
+  const label =
+    readOnly && status === "pending"
+      ? "Recorded as waiting for an answer"
+      : readOnly && status === "continued"
+        ? "Recorded as waiting for a follow-up answer"
+        : labels[status];
+  return (
+    <section
+      {...sectionProps}
+      aria-labelledby={labelId}
+      aria-busy={busy || undefined}
+      className={cn(
+        "min-w-0 px-1.5 py-1.5 [overflow-wrap:anywhere]",
+        className,
+      )}
+    >
+      <p id={labelId} className="m-0 text-uikit-13 font-medium">
+        {request.title}
+      </p>
+      <RequestStatus
+        title={request.title}
+        label={label}
+        className="my-1 block text-uikit-12 text-uikit-muted"
+      />
+      {error && (
+        <p role="alert" className="my-1 text-uikit-12 text-uikit-danger">
+          {error}
+        </p>
+      )}
+      {active && onAnswer ? (
+        <AnswerForm
+          key={request.requestId}
+          request={request}
+          busy={busy}
+          disabled={disabled}
+          onAnswer={onAnswer}
+        />
+      ) : (
+        choices.length > 0 && (
+          <ul className="m-0 list-disc ps-5 text-uikit-12 text-uikit-muted">
+            {choices.map((choice) => (
+              <li key={choice.id}>{choice.label}</li>
+            ))}
+          </ul>
+        )
+      )}
+    </section>
+  );
+}
+
+function AnswerForm({
+  request,
+  busy,
+  disabled,
+  onAnswer,
+}: Pick<ChatInputRequestProps, "request" | "busy" | "disabled"> & {
+  onAnswer: NonNullable<ChatInputRequestProps["onAnswer"]>;
+}) {
+  const fieldId = useId();
+  const [text, setText] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const choices = request.input.kind === "choice" ? request.input.choices : [];
+  const multiple =
+    request.input.kind === "choice" && request.input.multiple === true;
+  const freeText =
+    request.input.kind === "text" || request.input.allowText === true;
+  const choiceIds = choices
+    .filter((choice) => selected.includes(choice.id))
+    .map((choice) => choice.id);
+  const answerText = freeText && text.trim() ? text : undefined;
+  return (
+    <form
+      data-chat-request-action=""
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy && !disabled && (choiceIds.length || answerText)) {
+          onAnswer(
+            request.requestId,
+            answerText ? { choiceIds, text: answerText } : { choiceIds },
+          );
+        }
+      }}
+    >
+      <ChatHoverSurface>
+        <fieldset
+          disabled={busy || disabled}
+          className="m-0 min-w-0 border-0 p-0 [color-scheme:light_dark] [[data-theme$=light]_&]:[color-scheme:light] [[data-theme$=dark]_&]:[color-scheme:dark]"
+        >
+          <legend className="sr-only">{request.title}</legend>
+          {choices.map((choice) => (
+            <label
+              key={choice.id}
+              className={cn(
+                !disabled && !busy && chatItemStyle,
+                "flex w-fit max-w-full items-start gap-2 px-1.5 py-1 text-uikit-12",
+              )}
+            >
+              <input
+                type={multiple ? "checkbox" : "radio"}
+                name={fieldId}
+                value={choice.id}
+                checked={selected.includes(choice.id)}
+                className="mt-0.5 accent-[var(--uikit-accent)]"
+                onChange={(event) => {
+                  const checked = event.currentTarget.checked;
+                  if (!multiple) setText("");
+                  setSelected((current) =>
+                    multiple
+                      ? checked
+                        ? [...current, choice.id]
+                        : current.filter((id) => id !== choice.id)
+                      : [choice.id],
+                  );
+                }}
+              />
+              <span>{choice.label}</span>
+            </label>
+          ))}
+          {freeText && (
+            <label className="mt-1 block text-uikit-12 text-uikit-muted">
+              {choices.length ? "Other answer" : "Your answer"}
+              <textarea
+                rows={2}
+                value={text}
+                onChange={(event) => {
+                  setText(event.currentTarget.value);
+                  if (!multiple && event.currentTarget.value) setSelected([]);
+                }}
+                className="mt-1 block w-full resize-y rounded-md border border-uikit-faint bg-transparent px-2 py-1 text-uikit-13 text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
+              />
+            </label>
+          )}
+          <Button
+            type="submit"
+            size="sm"
+            variant="secondary"
+            disabled={!choiceIds.length && !answerText}
+            className={cn("mt-2", chatHoverItem)}
+          >
+            Submit answer
+          </Button>
+        </fieldset>
+      </ChatHoverSurface>
+    </form>
+  );
+}

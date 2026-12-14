@@ -2,6 +2,11 @@
 export const chatFocusStyle =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-uikit-accent";
 
+/** All filled Chat rows share the HoverSlider of their nearest surface. */
+export const chatHoverItem =
+  "uikit-chat-hover-item [&:hover:not([aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false]),[data-selected=true])]:bg-transparent!";
+
 export const chatItemStyle =
-  "rounded-md text-start hover:bg-uikit-ink-5 active:bg-uikit-ink-8 disabled:hover:bg-transparent disabled:active:bg-transparent aria-disabled:hover:bg-transparent " +
+  chatHoverItem +
+  " rounded-md text-start active:bg-uikit-ink-8 disabled:active:bg-transparent " +
   chatFocusStyle;

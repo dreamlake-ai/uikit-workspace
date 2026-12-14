@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import type { ReactNode } from "react";
 
 export interface AgentChatToolbarProps {
@@ -40,16 +41,18 @@ export function AgentChatToolbar({
         </span>
       )}
       {status}
-      <div
-        className="flex w-full flex-wrap items-center gap-[6px]"
-        role="group"
-        aria-label="Agent capabilities"
-        id={controlsId}
-        hidden={hideControls}
-        data-agent-toolbar
-      >
-        {children}
-      </div>
+      <ChatHoverSurface>
+        <div
+          className="flex w-full flex-wrap items-center gap-[6px]"
+          role="group"
+          aria-label="Agent capabilities"
+          id={controlsId}
+          hidden={hideControls}
+          data-agent-toolbar
+        >
+          {children}
+        </div>
+      </ChatHoverSurface>
     </>
   );
 }

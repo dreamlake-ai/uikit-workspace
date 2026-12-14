@@ -1,6 +1,6 @@
 ---
 title: ChatPanelHeader
-section: Chat / Agent
+section: Chat / Panel and history
 order: 92
 description: Use the panel header for the current conversation title or a row of open tabs.
 ---
@@ -16,14 +16,30 @@ Use the panel header for the current conversation title or a row of open tabs. K
   <ChatPanelHeaderSpec />
 </Preview>
 
-## Using the component
+A fresh Built-in Agent conversation has a plain title. The app shows document tabs after the first user message, when it opens a saved conversation or when two conversations are open. Close either tab in the example. Closing the last tab restores the plain title.
 
-Use one title for a single conversation or supply the same controlled TabRow props used by the app. Put history and new-conversation controls before the tabs. Put panel actions at the end. Name icon-only actions.
+## Short example
+
+```tsx
+import { ChatPanelHeader } from '@dreamlake/uikit'
+
+export function NewConversationHeader() {
+  return <ChatPanelHeader title="New conversation" />
+}
+```
 
 ## Props
 
-title supplies the title. tabs supplies the controlled TabRow props, including tabs, value and onValueChange. leading and actions supply controls beside it. The host owns tabs and decides whether closing or docking is available.
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `title` | `ReactNode` | Empty | Plain title for the fresh conversation. Long titles truncate. |
+| `titleAction` | `ReactNode` | Empty | Optional action beside the plain title. The app uses this for closing a draft. |
+| `tabs` | `TabRowProps` | Plain title | Pass `tabs`, `value` and `onValueChange`. Each tab can have a `title`, `labelContent` and `closable`. Handle a close with `onClose(value)`. |
+| `leading` | `ReactNode` | Empty | History and New conversation, when those actions are available. |
+| `actions` | `ReactNode` | Empty | Share, dock or close according to the current surface and the reader’s access. |
+| `children` | `ReactNode` | Uses tabs, then title | Supply a custom center when the host owns the complete heading. |
+| Native header props | `ComponentProps<"header">` except `title` | Accessible name “Conversation controls” | Set the toolbar’s name, visibility, drag handlers or keyboard controls for the current window. |
 
-Optional children supply a custom header center. Otherwise tabs take precedence over title. TabRow controls tab selection through value and onValueChange. The default compact tab settings are 72 pixels minimum width, 160 pixels preferred width and 32 pixels minimum height.
+The tab row starts flush with the header. A tab is at least 72 px wide and 32 px high, with a preferred width of 160 px. Arrow keys move between tabs. When an action removes the focused tab, the host can return focus to the remaining tab or the composer. Icons need accessible names.
 
-[See it in the assembled chat.](/components/chat/#assembled-chat)
+[See the assembled chat.](/components/chat/#assembled-chat)

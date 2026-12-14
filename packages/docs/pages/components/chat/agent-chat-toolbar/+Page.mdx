@@ -1,12 +1,15 @@
 ---
 title: AgentChatToolbar
-section: Chat / Agent
+section: Chat / Composer and controls
 order: 125
 description: Show the Built-in Agent's resource namespace and the controls available in this conversation.
 ---
 
 import { AgentChatToolbarSpec } from '../../../../components/specimens/components/chat/AgentChatToolbarSpec'
 import source from '../../../../components/specimens/components/chat/AgentChatToolbarSpec.tsx?raw'
+
+import { AgentChatToolbarAvailabilitySpec } from '../../../../components/specimens/components/chat/AgentChatToolbarAvailabilitySpec'
+import statesSource from '../../../../components/specimens/components/chat/AgentChatToolbarAvailabilitySpec.tsx?raw'
 
 # AgentChatToolbar
 
@@ -16,21 +19,37 @@ Use AgentChatToolbar in the composer to show which namespace supplies resources 
   <AgentChatToolbarSpec />
 </Preview>
 
-Open the permission button to choose **Read only** or **Full access**. The choice changes only this example. In the app, the host supplies the actions the reader is allowed to take.
+Open Permissions to choose **Read only** or **Full access**. The local example changes the checked setting. The Built-in Agent applies the host’s permission policy to the next message. The namespace chip continues to name the resources available to this conversation.
 
-## Using the toolbar
+## When controls are hidden or unavailable
 
-Pass the toolbar to `ChatComposer` through its `toolbar` prop. The optional slots appear in this order.
+In the compact landing composer, **Composer options** shows or hides the capability group. The quote and connection status stay visible. This offline example keeps permission and voice controls disabled when you open the group.
 
-| Prop | Type | What it shows |
-| --- | --- | --- |
-| `beforeNamespace` | `ReactNode` | A quoted message or a notice while the namespace changes. |
-| `namespace` | `string \| null` | A status chip such as “Resources · release”. Omit it when the namespace is unknown. |
-| `status` | `ReactNode` | The host's run or connection status. Give a live notice `role="status"`. |
-| `children` | `ReactNode` | The conversation's available controls in the “Agent capabilities” group. |
+<Preview source={statesSource} filename="AgentChatToolbarAvailabilitySpec.tsx">
+  <AgentChatToolbarAvailabilitySpec />
+</Preview>
 
-The controls wrap with a 6 px gap. Set `controlsId` to a string when another button needs to reference the group with `aria-controls`. Set `hideControls` to true to hide only that group. It is visible by default. The toolbar adds no keyboard shortcuts. Its buttons and choices handle keyboard input.
+## Short example
 
-Use `agentChatToolbarButtonClass(active?: boolean)` for a 24 × 20 px icon button or the `triggerClassName` of a compact choice. Give each icon button an accessible name. Pass `true` for an active toggle.
+```tsx
+import { AgentChatToolbar, ChatComposer } from '@dreamlake/uikit'
+
+export function ScopedDraft() {
+  return <ChatComposer value="" toolbar={<AgentChatToolbar namespace="release" />} />
+}
+```
+
+## Props
+
+| Prop | Type | Default | Use |
+| --- | --- | --- | --- |
+| `beforeNamespace` | `ReactNode` | Empty | Show a quote or a notice while the namespace changes. |
+| `namespace` | `string \| null` | Empty | Show a status chip such as “Resources · release”. Omit it when the namespace is unknown. |
+| `status` | `ReactNode` | Empty | Show the current run or connection status after the namespace. |
+| `controlsId` | `string` | Unset | Connect an external toggle to the capability group with `aria-controls`. |
+| `hideControls` | `boolean` | `false` | Hide the capability group while keeping the namespace and notices visible. |
+| `children` | `ReactNode` | Empty | Supply authorized controls in their product order, such as commands, instructions, permissions and microphone. |
+
+Pass the toolbar to `ChatComposer.toolbar`. Controls wrap with a 6 px gap. Use `agentChatToolbarButtonClass(active?: boolean)` for a 24 × 20 px icon button or the `triggerClassName` of a compact choice. Give each button an accessible name. Pass `true` for an active toggle. Permission options share the same neutral hover motion as other Chat lists. The toolbar leaves each control's keyboard shortcuts to that control.
 
 [See the toolbar in the assembled chat.](/components/chat/#assembled-chat)
