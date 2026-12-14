@@ -3,7 +3,8 @@
 A compact toolbar that combines filter chips, a search input, and an optional
 sort dropdown. When the user focuses search with a non-`"all"` filter active,
 the chip row collapses and the active filter appears as a dismissible token
-inside the search field.
+inside the search field. A `/` separates the input from a visible chip row or
+token. When neither is visible, the input starts at the left edge.
 
 ## Demo
 

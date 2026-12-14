@@ -246,6 +246,7 @@ function FilterSearchLine({
   query,
   onQueryChange,
   searchRef,
+  showChips,
   token,
   onClearToken,
   placeholder = "search",
@@ -253,6 +254,7 @@ function FilterSearchLine({
   query: string;
   onQueryChange: (q: string) => void;
   searchRef?: RefObject<HTMLInputElement>;
+  showChips: boolean;
   token: string | null;
   onClearToken: () => void;
   placeholder?: string;
@@ -261,6 +263,7 @@ function FilterSearchLine({
     <div className="flex flex-1 min-w-0 items-center gap-2">
       <ListSearchInput query={query} onQuery={onQueryChange} searchRef={searchRef}
         placeholder={placeholder} strongUnderline className="flex-1"
+        hasLeadingContent={showChips}
         filter={token ? { label: token, onRemove: onClearToken } : undefined} />
       {query && <button type="button" onClick={() => onQueryChange("")}
         className="text-uikit-muted text-uikit-10">clear</button>}
@@ -290,7 +293,7 @@ export function FilterBar({
   const searching = focused || query.length > 0;
   // The chips step aside for the token, unless the consumer says they carry
   // something the token cannot: see `keepFiltersWhileSearching`.
-  const showChips = !!filters && (keepFiltersWhileSearching || !searching);
+  const showChips = !!filters?.length && (keepFiltersWhileSearching || !searching);
   const showToken =
     !!filters &&
     searching &&
@@ -320,6 +323,7 @@ export function FilterBar({
             query={query}
             onQueryChange={onQueryChange}
             searchRef={searchRef}
+            showChips={showChips}
             token={tokenLabel}
             onClearToken={() => onFilterChange?.(allValue ?? "")}
             placeholder={placeholder}
