@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { Children, useMemo, useState, type ReactNode } from "react";
 import {
   Collapsible,
@@ -130,7 +131,7 @@ export function ActivityTimeline({
     attention ? "text-[var(--tone-amber-text)]" : "text-uikit-muted",
   );
   return (
-    <div data-chat-activity="" className="min-w-0 text-uikit-ink">
+    <ChatHoverSurface><div data-chat-activity="" className="min-w-0 text-uikit-ink">
       <Collapsible open={open} onOpenChange={setOpen}>
         {expandable ? (
           <CollapsibleTrigger className={`${headingStyle} ${chatItemStyle}`}>
@@ -173,6 +174,6 @@ export function ActivityTimeline({
           )}
         </CollapsibleContent>
       </Collapsible>
-    </div>
+    </div></ChatHoverSurface>
   );
 }

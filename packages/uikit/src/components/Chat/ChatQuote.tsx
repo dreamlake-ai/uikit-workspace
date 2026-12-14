@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { FileText, X } from "lucide-react";
 import type { ComponentProps, MouseEvent } from "react";
 import { chatItemStyle } from "./chatItemStyles";
@@ -53,7 +54,7 @@ export function ChatQuote({
   );
   const row = "inline-flex min-w-0 items-center gap-1.5 px-2 py-1";
   return (
-    <span
+    <ChatHoverSurface><span
       data-chat-quote=""
       data-agent-quote=""
       className={cn(
@@ -91,6 +92,6 @@ export function ChatQuote({
           <X size={11} aria-hidden="true" />
         </button>
       )}
-    </span>
+    </span></ChatHoverSurface>
   );
 }

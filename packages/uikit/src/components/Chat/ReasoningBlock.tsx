@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import {
@@ -52,7 +53,7 @@ export function ReasoningBlock({
   );
 
   return (
-    <Collapsible
+    <ChatHoverSurface><Collapsible
       {...props}
       className={cn(
         "min-w-0 shrink-0 text-uikit-12 text-uikit-muted",
@@ -127,6 +128,6 @@ export function ReasoningBlock({
         </CollapsibleContent>
       )}
       {note != null && <div className="mt-1 text-uikit-12">{note}</div>}
-    </Collapsible>
+    </Collapsible></ChatHoverSurface>
   );
 }

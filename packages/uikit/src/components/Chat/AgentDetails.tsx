@@ -1,3 +1,4 @@
+import { ChatHoverFallback } from "./ChatHoverSurface";
 import { useId, type ReactNode } from "react";
 import { ActivityRow, statusText } from "./ActivityRow";
 import type { ChatActivityItem } from "./types";
@@ -16,7 +17,7 @@ export function AgentDetails({
 }) {
   const bodyId = useId();
   return (
-    <section
+    <ChatHoverFallback><section
       aria-label="Activity details"
       className="min-w-0 text-uikit-12 [overflow-wrap:anywhere]"
       onKeyDown={(event) => {
@@ -54,6 +55,6 @@ export function AgentDetails({
         )}
         {children}
       </div>
-    </section>
+    </section></ChatHoverFallback>
   );
 }

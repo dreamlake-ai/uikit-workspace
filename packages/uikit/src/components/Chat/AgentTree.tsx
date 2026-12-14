@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ActivityDisclosure,
@@ -112,7 +113,7 @@ export function AgentTree({
   const [openId, setOpenId] = useState<string>();
   if (!rows.length) return null;
   return (
-    <ul aria-label="Agents" className="m-0 list-none p-0">
+    <ChatHoverSurface><div><ul aria-label="Agents" className="m-0 list-none p-0">
       {rows.map(({ item, depth, parentLabel }) => (
         <ActivityBranch key={item.id} depth={depth} parentLabel={parentLabel}>
           {onSelect || (!item.detail?.trim() && !renderDetail) ? (
@@ -141,6 +142,6 @@ export function AgentTree({
           )}
         </ActivityBranch>
       ))}
-    </ul>
+    </ul></div></ChatHoverSurface>
   );
 }

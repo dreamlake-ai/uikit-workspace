@@ -34,8 +34,10 @@ export function ChatHoverFallback({
 /** Share the kit's single travelling fill between the marked actions on this surface. */
 export function ChatHoverSurface({
   children,
+  nativeTabs = false,
 }: {
   children: ReactElement<SurfaceProps>;
+  nativeTabs?: boolean;
 }) {
   const hover = useHoverSlider<HTMLElement>();
   const props = children.props;
@@ -43,7 +45,13 @@ export function ChatHoverSurface({
   const ref = useComposedRef(props.ref, hover.ref);
   function row(target: EventTarget | null) {
     if (!(target instanceof Element)) return null;
-    const item = target.closest<HTMLElement>(".uikit-chat-hover-item");
+    const item = nativeTabs
+      ? target.closest<HTMLElement>(
+          ".uikit-document-tab-close, .uikit-document-tab-action, .uikit-document-tab",
+        )
+      : target.closest<HTMLElement>(".uikit-chat-hover-item");
+    if (nativeTabs && item?.matches(".uikit-document-tab[data-active]"))
+      return null;
     if (
       !item ||
       item.closest("[data-chat-hover-surface]") !== hover.ref.current

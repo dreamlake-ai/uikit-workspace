@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import {
   AlertCircle,
   AudioLines,
@@ -334,7 +335,7 @@ export function ChatMessage({
       )}
       {!user && files}
       {(showControls || signature || timestamp || status) && (
-        <div
+        <ChatHoverSurface><div
           data-chat-message-footer=""
           className="mt-1 flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0.5"
         >
@@ -418,7 +419,7 @@ export function ChatMessage({
               )}
             </div>
           )}
-        </div>
+        </div></ChatHoverSurface>
       )}
     </article>
   );

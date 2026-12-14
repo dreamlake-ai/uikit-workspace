@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import {
   useId,
   useLayoutEffect,
@@ -90,7 +91,7 @@ export function ChatOutput({
       )}
       {both && (
         <Tabs value={current} onValueChange={select}>
-          <TabsList
+          <ChatHoverSurface><TabsList
             aria-label={title + " format"}
             className="gap-1 border-b-0"
             onKeyDown={(event) => {
@@ -131,7 +132,7 @@ export function ChatOutput({
                 {view === "result" ? resultLabel : sourceLabel}
               </TabsTrigger>
             ))}
-          </TabsList>
+          </TabsList></ChatHoverSurface>
         </Tabs>
       )}
       {children != null && (

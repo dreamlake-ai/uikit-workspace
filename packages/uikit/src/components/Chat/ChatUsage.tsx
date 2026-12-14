@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { cn } from "../../lib/utils";
 import { chatItemStyle } from "./chatItemStyles";
 import { useId, useState, type ReactNode } from "react";
@@ -13,7 +14,7 @@ export function ChatUsage({
   const id = useId();
   const [open, setOpen] = useState(false);
   return (
-    <div
+    <ChatHoverSurface><div
       data-chat-usage=""
       className="min-w-0 px-4 pt-1 text-end font-mono text-[10px] tabular-nums text-uikit-muted"
     >
@@ -43,6 +44,6 @@ export function ChatUsage({
       ) : (
         <span>{summary}</span>
       )}
-    </div>
+    </div></ChatHoverSurface>
   );
 }

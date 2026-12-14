@@ -1,3 +1,5 @@
+import { chatHoverItem } from "./chatItemStyles";
+import { ChatHoverFallback, ChatHoverSurface } from "./ChatHoverSurface";
 import {
   useEffect,
   useRef,
@@ -6,6 +8,7 @@ import {
   type Ref,
   type UIEventHandler,
 } from "react";
+import { ChatControlsEnabled } from "./ChatAnchoredPopup";
 import { ChatViewport, type ChatScrollOptions } from "./ChatViewport";
 import { cn } from "../../lib/utils";
 import { Button, type ButtonProps } from "../Button";
@@ -106,80 +109,82 @@ export function ChatPanel({
           {history}
         </div>
       )}
-      <div
-        data-chat-panel-conversation=""
-        hidden={showingHistory}
-        inert={showingHistory}
-        className="flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col [&[hidden]]:hidden"
-      >
-        {scrollOwner === "panel" ? (
-          <ChatViewport
-            data-chat-panel-body=""
-            ref={scrollRef}
-            onScroll={onBodyScroll}
-            sessionKey={sessionKey}
-            followOutput={followOutput}
-            bottomThreshold={bottomThreshold}
-          >
-            {children}
-          </ChatViewport>
-        ) : (
-          <div
-            data-chat-panel-body=""
-            ref={scrollRef}
-            onScroll={onBodyScroll}
-            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-          >
-            {children}
-          </div>
-        )}
-        {notice != null && (
-          <div
-            data-chat-panel-notice=""
-            role="status"
-            className="shrink-0 px-3 py-1 text-uikit-12 text-uikit-muted"
-          >
-            {notice}
-          </div>
-        )}
-      </div>
-      {composer != null && (
-        <fieldset
-          data-chat-panel-composer=""
-          disabled={showingHistory}
+      <ChatControlsEnabled.Provider value={!showingHistory}>
+        <div
+          data-chat-panel-conversation=""
+          hidden={showingHistory}
           inert={showingHistory}
-          onClickCapture={
-            showingHistory
-              ? (event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                }
-              : undefined
-          }
-          onAuxClickCapture={
-            showingHistory
-              ? (event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                }
-              : undefined
-          }
-          onKeyDownCapture={
-            showingHistory
-              ? (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
+          className="flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col [&[hidden]]:hidden"
+        >
+          {scrollOwner === "panel" ? (
+            <ChatViewport
+              data-chat-panel-body=""
+              ref={scrollRef}
+              onScroll={onBodyScroll}
+              sessionKey={sessionKey}
+              followOutput={followOutput}
+              bottomThreshold={bottomThreshold}
+            >
+              {children}
+            </ChatViewport>
+          ) : (
+            <div
+              data-chat-panel-body=""
+              ref={scrollRef}
+              onScroll={onBodyScroll}
+              className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+            >
+              {children}
+            </div>
+          )}
+          {notice != null && (
+            <div
+              data-chat-panel-notice=""
+              role="status"
+              className="shrink-0 px-3 py-1 text-uikit-12 text-uikit-muted"
+            >
+              {notice}
+            </div>
+          )}
+        </div>
+        {composer != null && (
+          <fieldset
+            data-chat-panel-composer=""
+            disabled={showingHistory}
+            inert={showingHistory}
+            onClickCapture={
+              showingHistory
+                ? (event) => {
                     event.preventDefault();
                     event.stopPropagation();
                   }
-                }
-              : undefined
-          }
-          hidden={showingHistory && !composerInHistory}
-          className="m-0 min-h-0 min-w-0 shrink overflow-y-auto overscroll-contain border-0 p-0 [&[hidden]]:hidden"
-        >
-          {composer}
-        </fieldset>
-      )}
+                : undefined
+            }
+            onAuxClickCapture={
+              showingHistory
+                ? (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                : undefined
+            }
+            onKeyDownCapture={
+              showingHistory
+                ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                    }
+                  }
+                : undefined
+            }
+            hidden={showingHistory && !composerInHistory}
+            className="m-0 min-h-0 min-w-0 shrink overflow-y-auto overscroll-contain border-0 p-0 [&[hidden]]:hidden"
+          >
+            {composer}
+          </fieldset>
+        )}
+      </ChatControlsEnabled.Provider>
     </section>
   );
 }
@@ -190,12 +195,14 @@ export interface ChatPanelHeaderProps extends Omit<
 > {
   title?: ReactNode;
   tabs?: TabRowProps;
+  titleAction?: ReactNode;
   leading?: ReactNode;
   actions?: ReactNode;
 }
 export function ChatPanelHeader({
   title,
   tabs,
+  titleAction,
   leading,
   actions,
   children,
@@ -203,38 +210,62 @@ export function ChatPanelHeader({
   ...props
 }: ChatPanelHeaderProps) {
   return (
-    <header
-      aria-label="Conversation controls"
-      {...props}
-      className={cn(
-        "flex min-h-10 min-w-0 shrink-0 items-center gap-1 bg-[var(--dl-shell-bg,var(--color-uikit-ink-5))] px-3 pt-1.5",
-        className,
-      )}
-    >
-      {leading}
-      <div className="flex min-h-[34px] min-w-0 flex-1 items-center">
-        {children ??
-          (tabs ? (
-            <TabRow
-              startEdge="flush"
-              minTabWidth={72}
-              preferredTabWidth={160}
-              minTabHeight={32}
-              aria-label="Conversation tabs"
-              {...tabs}
-              className={cn(
-                "uikit-tab-row-compact w-full min-w-0",
-                tabs.className,
-              )}
-            />
-          ) : (
-            <span className="min-w-0 truncate px-1 text-uikit-12 font-medium">
-              {title}
-            </span>
-          ))}
-      </div>
-      {actions}
-    </header>
+    <ChatHoverSurface>
+      <header
+        aria-label="Conversation controls"
+        {...props}
+        className={cn(
+          "flex min-h-10 min-w-0 shrink-0 items-center gap-1 px-3 pt-1.5",
+          (tabs || children) &&
+            "bg-[var(--dl-shell-bg,var(--color-uikit-ink-5))]",
+          className,
+        )}
+      >
+        {leading}
+        <div
+          className={cn(
+            "flex min-h-[34px] min-w-0 flex-1 items-center",
+            !children && "agent-session-heading",
+          )}
+        >
+          {children ??
+            (tabs ? (
+              <ChatHoverSurface nativeTabs>
+                <div
+                  data-agent-tabs=""
+                  role="group"
+                  aria-label="Open conversations"
+                  className="min-w-0 flex-1 overflow-hidden [--uikit-document-hover-bg:var(--uikit-document-inactive-bg,var(--uikit-document-strip-surface,var(--uikit-workspace-bg)))] [--uikit-document-action-hover-bg:transparent] [&_.uikit-document-tab-close:hover]:bg-transparent! [&>[data-uikit-hover-slider]]:z-[4]"
+                >
+                  <TabRow
+                    startEdge="flush"
+                    minTabWidth={72}
+                    preferredTabWidth={160}
+                    minTabHeight={32}
+                    aria-label="Conversation tabs"
+                    {...tabs}
+                    className={cn(
+                      "uikit-tab-row-compact w-full min-w-0",
+                      tabs.className,
+                    )}
+                  />
+                </div>
+              </ChatHoverSurface>
+            ) : (
+              <>
+                <span
+                  data-agent-session-title=""
+                  className="agent-session-title inline-flex h-[22px] min-w-0 max-w-full items-center gap-[5px] ps-[13px] pe-1 text-uikit-12 font-medium"
+                >
+                  <span className="truncate">{title}</span>
+                </span>
+                {titleAction}
+              </>
+            ))}
+        </div>
+        {actions}
+      </header>
+    </ChatHoverSurface>
   );
 }
 
@@ -252,24 +283,27 @@ export function ChatPanelAction({
   ...props
 }: ChatPanelActionProps) {
   return (
-    <Button
-      type="button"
-      variant="action"
-      size="sm"
-      icon
-      aria-label={label}
-      title={label}
-      data-variant={props.variant ?? "action"}
-      data-size={props.size ?? "sm"}
-      className={cn(
-        "aria-expanded:opacity-100 pointer-coarse:min-h-9 pointer-coarse:min-w-9",
-        className,
-      )}
-      {...props}
-    >
-      <span aria-hidden="true" className="inline-flex">
-        {icon}
-      </span>
-    </Button>
+    <ChatHoverFallback>
+      <Button
+        type="button"
+        variant="action"
+        size="sm"
+        icon
+        aria-label={label}
+        title={label}
+        data-variant={props.variant ?? "action"}
+        data-size={props.size ?? "sm"}
+        className={cn(
+          chatHoverItem,
+          "aria-expanded:opacity-100 pointer-coarse:min-h-9 pointer-coarse:min-w-9",
+          className,
+        )}
+        {...props}
+      >
+        <span aria-hidden="true" className="inline-flex">
+          {icon}
+        </span>
+      </Button>
+    </ChatHoverFallback>
   );
 }

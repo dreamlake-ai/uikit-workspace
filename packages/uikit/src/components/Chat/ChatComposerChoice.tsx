@@ -1,8 +1,9 @@
+import { ChatHoverSurface, ChatHoverFallback } from "./ChatHoverSurface";
 import { Check, ChevronDown } from "lucide-react";
 import {
   useEffect,
   useId,
-  useLayoutEffect,
+  useContext,
   useRef,
   useState,
   type ReactNode,
@@ -11,7 +12,8 @@ import { cn } from "../../lib/utils";
 import { Button } from "../Button";
 import { Spinner } from "../Spinner";
 import { moveChatListFocus } from "./moveChatListFocus";
-import { chatItemStyle } from "./chatItemStyles";
+import { ChatAnchoredPopup, ChatControlsEnabled } from "./ChatAnchoredPopup";
+import { chatItemStyle, chatHoverItem } from "./chatItemStyles";
 
 export interface ChatComposerOption {
   value: string;
@@ -40,7 +42,7 @@ export interface ChatComposerChoiceProps {
   loading?: boolean | ReactNode;
   error?: ReactNode;
 }
-/** A mode or capability selector. Choices occupy ordinary space inside the composer. */
+/** A mode or capability selector. The menu is anchored to its original control. */
 export function ChatComposerChoice({
   label,
   value,
@@ -67,7 +69,8 @@ export function ChatComposerChoice({
   const menu = useRef<HTMLDivElement>(null);
   const focusWhenOpen = useRef<"first" | "last" | null>(null);
   const selected = options.find((option) => option.value === value);
-  const interactive = !disabled && !!onValueChange;
+  const enabled = useContext(ChatControlsEnabled);
+  const interactive = enabled && !disabled && !!onValueChange;
   const visible = isOpen && interactive;
   function setOpen(next: boolean) {
     if (controlledOpen === undefined) setLocalOpen(next);
@@ -87,8 +90,8 @@ export function ChatComposerChoice({
       onOpenChange?.(false);
     }
   }, [interactive, isOpen, controlledOpen, onOpenChange]);
-  useLayoutEffect(() => {
-    if (!visible || !focusWhenOpen.current) return;
+  function focusSelection() {
+    if (!focusWhenOpen.current) return;
     const rows = menu.current?.querySelectorAll<HTMLButtonElement>(
       '[role="menuitemradio"]:not(:disabled)',
     );
@@ -101,14 +104,14 @@ export function ChatComposerChoice({
       trigger.current;
     target?.focus({ preventScroll: true });
     focusWhenOpen.current = null;
-  }, [visible]);
+  }
   const iconContent = icon ?? selected?.icon;
   const name =
     triggerLabel ?? (selected ? label + ", " + selected.label : label);
   return (
     <div
       aria-label={label}
-      className={cn("min-w-0", visible && "basis-full")}
+      className="relative inline-flex min-w-0"
       onKeyDown={(event) => {
         if (visible && !event.defaultPrevented && event.key === "Escape") {
           event.preventDefault();
@@ -117,113 +120,129 @@ export function ChatComposerChoice({
         }
       }}
     >
-      <Button
-        ref={trigger}
-        variant="action"
-        size="sm"
-        type="button"
-        icon={compact}
-        aria-label={name}
-        title={triggerTitle ?? name}
-        className={cn(
-          "aria-expanded:opacity-100 pointer-coarse:min-h-9",
-          triggerClassName,
-        )}
-        aria-haspopup="menu"
-        aria-expanded={visible}
-        aria-controls={visible ? id : undefined}
-        disabled={!interactive}
-        onClick={() => {
-          if (visible) close();
-          else show();
-        }}
-        onKeyDown={(event) => {
-          if (
-            !visible &&
-            (event.key === "ArrowDown" || event.key === "ArrowUp")
-          ) {
-            event.preventDefault();
-            show(event.key === "ArrowDown" ? "first" : "last");
-          }
-        }}
-      >
-        {iconContent != null && (
-          <span aria-hidden="true" className="inline-flex">
-            {iconContent}
-          </span>
-        )}
-        {!compact && (
-          <span className="min-w-0 truncate">
-            {valueLabel ?? selected?.label ?? label}
-          </span>
-        )}
-        {(!compact || !iconContent) && (
-          <ChevronDown size={12} aria-hidden="true" />
-        )}
-      </Button>
+      <ChatHoverFallback>
+        <Button
+          ref={trigger}
+          variant="action"
+          size="sm"
+          type="button"
+          icon={compact}
+          aria-label={name}
+          title={triggerTitle ?? name}
+          className={cn(
+            chatHoverItem,
+            "aria-expanded:opacity-100 pointer-coarse:min-h-9",
+            triggerClassName,
+          )}
+          aria-haspopup="menu"
+          aria-expanded={visible}
+          aria-controls={visible ? id : undefined}
+          disabled={!interactive}
+          onClick={() => {
+            if (visible) close();
+            else show();
+          }}
+          onKeyDown={(event) => {
+            if (
+              !visible &&
+              (event.key === "ArrowDown" || event.key === "ArrowUp")
+            ) {
+              event.preventDefault();
+              show(event.key === "ArrowDown" ? "first" : "last");
+            }
+          }}
+        >
+          {iconContent != null && (
+            <span aria-hidden="true" className="inline-flex">
+              {iconContent}
+            </span>
+          )}
+          {!compact && (
+            <span className="min-w-0 truncate">
+              {valueLabel ?? selected?.label ?? label}
+            </span>
+          )}
+          {(!compact || !iconContent) && (
+            <ChevronDown size={12} aria-hidden="true" />
+          )}
+        </Button>
+      </ChatHoverFallback>
       {visible && (
-        <section aria-label={label} className="my-1 min-w-0 ps-1">
-          <h3 className="m-0 px-2 text-uikit-12 font-medium">{label}</h3>
+        <ChatAnchoredPopup
+          showArrow
+          anchor={trigger}
+          placement={compact ? "top-start" : "bottom-start"}
+          onReady={focusSelection}
+          onDismiss={() => setOpen(false)}
+          aria-label={label}
+          className="w-72"
+          contentClassName="p-1.5"
+        >
+          <h3 className="m-0 px-2 py-1.5 text-uikit-11 font-medium text-uikit-muted">
+            {label}
+          </h3>
           {description != null && (
             <div className="px-2 py-1 text-uikit-12 text-uikit-muted">
               {description}
             </div>
           )}
-          <div
-            id={id}
-            ref={menu}
-            role="menu"
-            aria-label={label}
-            className="flex max-h-48 min-w-0 flex-col overflow-y-auto overscroll-contain"
-            onKeyDown={(event) =>
-              moveChatListFocus(event, '[role="menuitemradio"]')
-            }
-          >
-            {options.map((option) => (
-              <button
-                type="button"
-                key={option.value}
-                role="menuitemradio"
-                aria-label={option.label}
-                aria-describedby={
-                  option.description
-                    ? id + "-" + option.value + "-description"
-                    : undefined
-                }
-                aria-disabled={option.disabled || undefined}
-                aria-checked={value === option.value}
-                disabled={option.disabled}
-                className={cn(
-                  "flex min-h-8 min-w-0 items-center gap-2 px-2 py-1 text-uikit-12 aria-checked:font-medium disabled:opacity-50 pointer-coarse:min-h-9",
-                  chatItemStyle,
-                )}
-                onClick={() => {
-                  close();
-                  onValueChange?.(option.value);
-                }}
-              >
-                {option.icon != null && (
-                  <span aria-hidden="true" className="inline-flex shrink-0">
-                    {option.icon}
-                  </span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words">{option.label}</span>
-                  {option.description && (
-                    <span
-                      id={id + "-" + option.value + "-description"}
-                      className="block text-uikit-11 text-uikit-muted"
-                    >
-                      {option.description}
+          <ChatHoverSurface>
+            <div
+              id={id}
+              ref={menu}
+              role="menu"
+              aria-label={label}
+              className="flex max-h-48 min-w-0 flex-col overflow-y-auto overscroll-contain"
+              onKeyDown={(event) =>
+                moveChatListFocus(event, '[role="menuitemradio"]')
+              }
+            >
+              {options.map((option) => (
+                <button
+                  type="button"
+                  key={option.value}
+                  role="menuitemradio"
+                  aria-label={option.label}
+                  aria-describedby={
+                    option.description
+                      ? id + "-" + option.value + "-description"
+                      : undefined
+                  }
+                  aria-disabled={option.disabled || undefined}
+                  aria-checked={value === option.value}
+                  disabled={option.disabled}
+                  className={cn(
+                    "flex min-h-8 min-w-0 items-start gap-2.5 p-2 text-uikit-12 aria-checked:font-medium disabled:opacity-50 pointer-coarse:min-h-9",
+                    chatItemStyle,
+                  )}
+                  onClick={() => {
+                    close();
+                    onValueChange?.(option.value);
+                  }}
+                >
+                  {option.icon != null && (
+                    <span aria-hidden="true" className="inline-flex shrink-0">
+                      {option.icon}
                     </span>
                   )}
-                </span>
-                {value === option.value && (
-                  <Check size={13} aria-hidden="true" className="shrink-0" />
-                )}
-              </button>
-            ))}
-          </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words">{option.label}</span>
+                    {option.description && (
+                      <span
+                        id={id + "-" + option.value + "-description"}
+                        className="mt-0.5 block text-uikit-11 leading-4 text-uikit-muted"
+                      >
+                        {option.description}
+                      </span>
+                    )}
+                  </span>
+                  {value === option.value && (
+                    <Check size={13} aria-hidden="true" className="shrink-0" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </ChatHoverSurface>
           {loading && (
             <div
               role="status"
@@ -247,9 +266,11 @@ export function ChatComposerChoice({
             </p>
           )}
           {footer != null && (
-            <div className="min-w-0 px-2 py-1 text-uikit-12">{footer}</div>
+            <div className="mx-2 mt-2 mb-1 min-w-0 border-t border-uikit-faint pt-2 text-uikit-11 leading-4 text-uikit-muted">
+              {footer}
+            </div>
           )}
-        </section>
+        </ChatAnchoredPopup>
       )}
     </div>
   );

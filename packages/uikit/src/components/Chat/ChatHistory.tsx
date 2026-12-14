@@ -1,10 +1,11 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { ArrowLeft } from "lucide-react";
 import { type ComponentProps, type ReactNode } from "react";
 import { Button } from "../Button";
 import { Spinner } from "../Spinner";
 import { cn } from "../../lib/utils";
 import { moveChatListFocus } from "./moveChatListFocus";
-import { chatItemStyle } from "./chatItemStyles";
+import { chatItemStyle, chatHoverItem } from "./chatItemStyles";
 
 export interface ChatHistoryItem {
   id: string;
@@ -56,7 +57,7 @@ export function ChatHistory({
   ...props
 }: ChatHistoryProps) {
   return (
-    <section
+    <ChatHoverSurface><section
       {...props}
       id={id}
       aria-label={label}
@@ -77,7 +78,7 @@ export function ChatHistory({
       {(onBack || actions) && (
         <div className="flex items-center justify-between gap-2">
           {onBack && (
-            <Button
+            <Button className={chatHoverItem}
               type="button"
               size="sm"
               variant="action"
@@ -163,14 +164,14 @@ export function ChatHistory({
         <p role="status" className="text-uikit-12">
           {error}{" "}
           {onRetry && (
-            <Button size="sm" type="button" variant="action" onClick={onRetry}>
+            <Button className={chatHoverItem} size="sm" type="button" variant="action" onClick={onRetry}>
               Retry
             </Button>
           )}
         </p>
       )}
       {onLoadMore && !error && (
-        <Button
+        <Button className={chatHoverItem}
           size="sm"
           variant="action"
           type="button"
@@ -180,7 +181,7 @@ export function ChatHistory({
           Load older conversations
         </Button>
       )}
-    </section>
+    </section></ChatHoverSurface>
   );
 }
 
@@ -209,7 +210,7 @@ export function ChatEmpty({
   ...props
 }: ChatEmptyProps) {
   return (
-    <section
+    <ChatHoverSurface><section
       aria-label={title ?? "Suggestions"}
       className={cn("min-w-0 px-2 py-2", className)}
       {...props}
@@ -242,6 +243,6 @@ export function ChatEmpty({
           <span className="min-w-0">{prompt.label}</span>
         </button>
       ))}
-    </section>
+    </section></ChatHoverSurface>
   );
 }

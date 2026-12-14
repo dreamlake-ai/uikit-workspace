@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import {
   CircleDot,
   MessageSquareReply,
@@ -7,7 +8,7 @@ import {
 import { useId, type ReactNode } from "react";
 import { Button } from "../Button";
 import { cn } from "../../lib/utils";
-import { chatItemStyle } from "./chatItemStyles";
+import { chatItemStyle, chatHoverItem } from "./chatItemStyles";
 import { Spinner } from "../Spinner";
 import { chatResourceHref } from "./chatResourceHref";
 
@@ -113,7 +114,7 @@ export function ChatAttentionSummary({
   onAsk?: () => void;
 }) {
   return (
-    <section
+    <ChatHoverSurface><section
       className="agent-attention min-h-0 overflow-y-auto overscroll-contain px-3 py-2 text-uikit-ink"
       aria-label={label}
       aria-busy={status === "loading"}
@@ -127,7 +128,7 @@ export function ChatAttentionSummary({
             size="sm"
             icon
             tone="muted"
-            className="pointer-coarse:size-9"
+            className={chatHoverItem + " pointer-coarse:size-9"}
             aria-label="Close summary"
             onClick={onClose}
           >
@@ -176,7 +177,7 @@ export function ChatAttentionSummary({
               type="button"
               variant="action"
               size="sm"
-              className="pointer-coarse:min-h-9"
+              className={chatHoverItem + " pointer-coarse:min-h-9"}
               onClick={onAsk}
             >
               Ask the agent about these
@@ -184,6 +185,6 @@ export function ChatAttentionSummary({
           )}
         </>
       )}
-    </section>
+    </section></ChatHoverSurface>
   );
 }

@@ -1,3 +1,5 @@
+import { chatHoverItem } from "./chatItemStyles";
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { CornerDownLeft, ListPlus, Square } from "lucide-react";
 import {
   useId,
@@ -296,7 +298,7 @@ export function ChatComposer({
                   {menus}
                 </div>
               )}
-              <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
+              <ChatHoverSurface><div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
                 <div
                   inert={inactive}
                   className="flex min-w-0 items-center gap-2"
@@ -323,7 +325,7 @@ export function ChatComposer({
                   aria-label={actionLabel}
                   title={actionLabel}
                   disabled={!click}
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted hover:bg-uikit-faint focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35"
+                  className={cn(chatHoverItem,"inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35")}
                   onClick={click || undefined}
                 >
                   {pending ? (
@@ -336,7 +338,7 @@ export function ChatComposer({
                     <CornerDownLeft size={14} />
                   )}
                 </button>
-              </div>
+              </div></ChatHoverSurface>
             </div>
             {footer && (
               <div className="contents" inert={inactive}>

@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
@@ -93,7 +94,7 @@ export function ChatCommandList({
     }
   }, [selected, rows.length]);
   return (
-    <div
+    <ChatHoverSurface><div
       id={id}
       ref={list}
       role="listbox"
@@ -168,6 +169,6 @@ export function ChatCommandList({
           </kbd>
         </div>
       ))}
-    </div>
+    </div></ChatHoverSurface>
   );
 }

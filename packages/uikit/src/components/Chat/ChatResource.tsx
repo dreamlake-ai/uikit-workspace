@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { ChevronRight, FileText } from "lucide-react";
 import {
   useId,
@@ -78,7 +79,7 @@ export function ChatResource({
   const row =
     "flex min-h-8 w-full min-w-0 items-center gap-2 px-1.5 py-1 text-uikit-13 pointer-coarse:min-h-9";
   return (
-    <div
+    <ChatHoverSurface><div
       {...props}
       className={cn("min-w-0", className)}
       onKeyDown={(event) => {
@@ -153,7 +154,7 @@ export function ChatResource({
           {(!disclosure || expanded) && children}
         </div>
       )}
-    </div>
+    </div></ChatHoverSurface>
   );
 }
 type DecisionSource =

@@ -1,3 +1,4 @@
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import { Paperclip, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
@@ -68,7 +69,7 @@ export function ChatAttachment({
       }}
       className={cn("min-w-0 max-w-full", open && "basis-full")}
     >
-      <div className="inline-flex max-w-full items-center rounded-md bg-uikit-ink-5">
+      <ChatHoverSurface><div className="inline-flex max-w-full items-center rounded-md bg-uikit-ink-5">
         {hasPreview ? (
           <button
             type="button"
@@ -99,7 +100,7 @@ export function ChatAttachment({
             <X size={13} aria-hidden="true" />
           </button>
         )}
-      </div>
+      </div></ChatHoverSurface>
       {open && (
         <section
           id={previewId}
