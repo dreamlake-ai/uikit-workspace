@@ -115,21 +115,23 @@ export function ActivityRow({
   const row =
     "flex w-fit max-w-full min-w-0 items-center gap-1 px-1 text-uikit-12 leading-[18px] text-uikit-muted";
   return onSelect ? (
-    <ChatHoverFallback><button
-      ref={buttonRef}
-      type="button"
-      className={cn(row, chatItemStyle, "pointer-coarse:min-h-6")}
-      aria-label={
-        actionLabel ??
-        `${item.label}, ${statusText[status]}${progress ? `, ${progress}` : ""}`
-      }
-      aria-current={selected || undefined}
-      aria-expanded={expanded}
-      aria-controls={controls}
-      onClick={() => onSelect(item)}
-    >
-      {content}
-    </button></ChatHoverFallback>
+    <ChatHoverFallback>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={cn(row, chatItemStyle, "pointer-coarse:min-h-6")}
+        aria-label={
+          actionLabel ??
+          `${item.label}, ${statusText[status]}${progress ? `, ${progress}` : ""}`
+        }
+        aria-current={selected || undefined}
+        aria-expanded={expanded}
+        aria-controls={controls}
+        onClick={() => onSelect(item)}
+      >
+        {content}
+      </button>
+    </ChatHoverFallback>
   ) : (
     <span className={cn(row, "min-h-[18px]")}>{content}</span>
   );

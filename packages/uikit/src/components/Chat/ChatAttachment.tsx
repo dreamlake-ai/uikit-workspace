@@ -69,38 +69,40 @@ export function ChatAttachment({
       }}
       className={cn("min-w-0 max-w-full", open && "basis-full")}
     >
-      <ChatHoverSurface><div className="inline-flex max-w-full items-center rounded-md bg-uikit-ink-5">
-        {hasPreview ? (
-          <button
-            type="button"
-            ref={trigger}
-            disabled={disabled}
-            aria-label={"Preview " + label}
-            aria-expanded={open}
-            aria-controls={open ? previewId : undefined}
-            className={cn(chip, chatItemStyle, "aria-expanded:font-medium")}
-            onClick={() => toggle(!open)}
-          >
-            {content}
-          </button>
-        ) : (
-          <span className={chip}>{content}</span>
-        )}
-        {onRemove && !readOnly && (
-          <button
-            type="button"
-            aria-label={removeLabel ?? "Remove " + label}
-            disabled={disabled}
-            className={cn(
-              "inline-flex size-7 shrink-0 items-center justify-center text-uikit-muted pointer-coarse:size-9",
-              chatItemStyle,
-            )}
-            onClick={onRemove}
-          >
-            <X size={13} aria-hidden="true" />
-          </button>
-        )}
-      </div></ChatHoverSurface>
+      <ChatHoverSurface>
+        <div className="inline-flex max-w-full items-center rounded-md bg-uikit-ink-5">
+          {hasPreview ? (
+            <button
+              type="button"
+              ref={trigger}
+              disabled={disabled}
+              aria-label={"Preview " + label}
+              aria-expanded={open}
+              aria-controls={open ? previewId : undefined}
+              className={cn(chip, chatItemStyle, "aria-expanded:font-medium")}
+              onClick={() => toggle(!open)}
+            >
+              {content}
+            </button>
+          ) : (
+            <span className={chip}>{content}</span>
+          )}
+          {onRemove && !readOnly && (
+            <button
+              type="button"
+              aria-label={removeLabel ?? "Remove " + label}
+              disabled={disabled}
+              className={cn(
+                "inline-flex size-7 shrink-0 items-center justify-center text-uikit-muted pointer-coarse:size-9",
+                chatItemStyle,
+              )}
+              onClick={onRemove}
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </ChatHoverSurface>
       {open && (
         <section
           id={previewId}

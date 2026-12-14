@@ -113,35 +113,43 @@ export function AgentTree({
   const [openId, setOpenId] = useState<string>();
   if (!rows.length) return null;
   return (
-    <ChatHoverSurface><div><ul aria-label="Agents" className="m-0 list-none p-0">
-      {rows.map(({ item, depth, parentLabel }) => (
-        <ActivityBranch key={item.id} depth={depth} parentLabel={parentLabel}>
-          {onSelect || (!item.detail?.trim() && !renderDetail) ? (
-            <ActivityRow
-              item={item}
-              selected={item.id === selectedId}
-              onSelect={onSelect}
-            />
-          ) : (
-            <ActivityDisclosure
-              item={item}
-              open={openId === item.id}
-              onOpenChange={(next) => setOpenId(next ? item.id : undefined)}
+    <ChatHoverSurface>
+      <div>
+        <ul aria-label="Agents" className="m-0 list-none p-0">
+          {rows.map(({ item, depth, parentLabel }) => (
+            <ActivityBranch
+              key={item.id}
+              depth={depth}
+              parentLabel={parentLabel}
             >
-              {() => {
-                const rich = renderDetail?.(item);
-                if (!item.detail?.trim() && !hasActivityContent(rich))
-                  return null;
-                return (
-                  <AgentDetails inline item={item}>
-                    {rich}
-                  </AgentDetails>
-                );
-              }}
-            </ActivityDisclosure>
-          )}
-        </ActivityBranch>
-      ))}
-    </ul></div></ChatHoverSurface>
+              {onSelect || (!item.detail?.trim() && !renderDetail) ? (
+                <ActivityRow
+                  item={item}
+                  selected={item.id === selectedId}
+                  onSelect={onSelect}
+                />
+              ) : (
+                <ActivityDisclosure
+                  item={item}
+                  open={openId === item.id}
+                  onOpenChange={(next) => setOpenId(next ? item.id : undefined)}
+                >
+                  {() => {
+                    const rich = renderDetail?.(item);
+                    if (!item.detail?.trim() && !hasActivityContent(rich))
+                      return null;
+                    return (
+                      <AgentDetails inline item={item}>
+                        {rich}
+                      </AgentDetails>
+                    );
+                  }}
+                </ActivityDisclosure>
+              )}
+            </ActivityBranch>
+          ))}
+        </ul>
+      </div>
+    </ChatHoverSurface>
   );
 }

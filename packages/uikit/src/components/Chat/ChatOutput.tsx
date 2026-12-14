@@ -91,48 +91,52 @@ export function ChatOutput({
       )}
       {both && (
         <Tabs value={current} onValueChange={select}>
-          <ChatHoverSurface><TabsList
-            aria-label={title + " format"}
-            className="gap-1 border-b-0"
-            onKeyDown={(event) => {
-              if (
-                !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
-              )
-                return;
-              event.preventDefault();
-              event.stopPropagation();
-              const next =
-                event.key === "Home"
-                  ? "result"
-                  : event.key === "End"
-                    ? "source"
-                    : current === "result"
-                      ? "source"
-                      : "result";
-              select(next);
-              event.currentTarget
-                .querySelector<HTMLButtonElement>(
-                  '[id="' + id + "-" + next + '"]',
+          <ChatHoverSurface>
+            <TabsList
+              aria-label={title + " format"}
+              className="gap-1 border-b-0"
+              onKeyDown={(event) => {
+                if (
+                  !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                    event.key,
+                  )
                 )
-                ?.focus({ preventScroll: true });
-            }}
-          >
-            {(["result", "source"] as const).map((view) => (
-              <TabsTrigger
-                key={view}
-                value={view}
-                className={cn(
-                  chatItemStyle,
-                  "rounded-sm px-1.5 py-1 pointer-coarse:min-h-9",
-                )}
-                id={id + "-" + view}
-                aria-controls={id + "-" + view + "-panel"}
-                tabIndex={view === current ? 0 : -1}
-              >
-                {view === "result" ? resultLabel : sourceLabel}
-              </TabsTrigger>
-            ))}
-          </TabsList></ChatHoverSurface>
+                  return;
+                event.preventDefault();
+                event.stopPropagation();
+                const next =
+                  event.key === "Home"
+                    ? "result"
+                    : event.key === "End"
+                      ? "source"
+                      : current === "result"
+                        ? "source"
+                        : "result";
+                select(next);
+                event.currentTarget
+                  .querySelector<HTMLButtonElement>(
+                    '[id="' + id + "-" + next + '"]',
+                  )
+                  ?.focus({ preventScroll: true });
+              }}
+            >
+              {(["result", "source"] as const).map((view) => (
+                <TabsTrigger
+                  key={view}
+                  value={view}
+                  className={cn(
+                    chatItemStyle,
+                    "rounded-sm px-1.5 py-1 pointer-coarse:min-h-9",
+                  )}
+                  id={id + "-" + view}
+                  aria-controls={id + "-" + view + "-panel"}
+                  tabIndex={view === current ? 0 : -1}
+                >
+                  {view === "result" ? resultLabel : sourceLabel}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </ChatHoverSurface>
         </Tabs>
       )}
       {children != null && (

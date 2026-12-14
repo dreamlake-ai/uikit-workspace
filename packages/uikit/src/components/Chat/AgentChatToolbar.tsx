@@ -41,16 +41,18 @@ export function AgentChatToolbar({
         </span>
       )}
       {status}
-      <ChatHoverSurface><div
-        className="flex w-full flex-wrap items-center gap-[6px]"
-        role="group"
-        aria-label="Agent capabilities"
-        id={controlsId}
-        hidden={hideControls}
-        data-agent-toolbar
-      >
-        {children}
-      </div></ChatHoverSurface>
+      <ChatHoverSurface>
+        <div
+          className="flex w-full flex-wrap items-center gap-[6px]"
+          role="group"
+          aria-label="Agent capabilities"
+          id={controlsId}
+          hidden={hideControls}
+          data-agent-toolbar
+        >
+          {children}
+        </div>
+      </ChatHoverSurface>
     </>
   );
 }
