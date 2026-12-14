@@ -15,6 +15,7 @@ const scope = {
 };
 const initial: ChatQuestionItem[] = [
   {
+    tabLabel: "Reports",
     request: {
       kind: "input",
       requestId: "reports",
@@ -34,6 +35,7 @@ const initial: ChatQuestionItem[] = [
     },
   },
   {
+    tabLabel: "Branch",
     request: {
       kind: "input",
       requestId: "branch",
@@ -64,7 +66,10 @@ export function RequestTurnSpec() {
             setItems((prev) =>
               prev.map((item) =>
                 item.request.requestId === target.requestId
-                  ? { request: { ...item.request, status: "answered" } }
+                  ? {
+                      ...item,
+                      request: { ...item.request, status: "answered" },
+                    }
                   : item,
               ),
             )

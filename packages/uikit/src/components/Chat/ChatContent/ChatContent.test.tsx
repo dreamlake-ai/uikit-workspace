@@ -171,3 +171,9 @@ it("preserves soft newlines inside a chat reply and literal newlines inside code
   expect(root.querySelector("pre code")?.textContent).toBe("first\nsecond\n");
   expect(root.querySelector("pre br")).toBeNull();
 });
+
+it("preserves line breaks when an unknown directive falls back to text", () => {
+  const root = render(":::unknown\nfirst\nsecond\n:::");
+  expect(root.querySelectorAll("br")).toHaveLength(3);
+  expect(root.querySelector("[data-chat-directive],button")).toBeNull();
+});

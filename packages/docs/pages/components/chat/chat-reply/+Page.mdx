@@ -55,6 +55,6 @@ import { ChatReply } from "@dreamlake/uikit/chat";
 
 Each block has a stable `id` and a `kind`. Text and Markdown take `text`. A resource takes `title` and optional `href` and `description`. A result takes `title`, readable `text` and optional literal `source`. A tool's lifecycle belongs in ChatThoughtChain; its published deliverable can appear in the reply. Copy uses the original source when supplied. With blocks alone, it copies their visible text and resource titles.
 
-DreamLake inline references and supported block directives render in place. Saved replies use inert directive previews. A live host can supply an authorized directive renderer. The host owns resource access and passes only facts available to the viewer.
+DreamLake inline references and supported block directives render in place. Unknown directives keep their literal text and line breaks. Saved replies use inert directive previews. A live host can supply an authorized directive renderer. The host owns resource access and passes only facts available to the viewer.
 
 [See the assembled chat.](/components/chat/#assembled-chat)
