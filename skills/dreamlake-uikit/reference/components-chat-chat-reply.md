@@ -1,5 +1,7 @@
 # ChatReply
 
+[Watch three deltas build one reply](/components/chat/#follow-one-stream). Pass the accumulated string as `source`.
+
 Use ChatReply for an agent answer. Pass the authorized Markdown or the ordered blocks from the message. Copy and other actions start on the left.
 
 Open Source for the recorded browser trace. Reply selects the message locally. A saved answer still allows Copy.

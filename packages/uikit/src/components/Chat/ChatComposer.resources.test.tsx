@@ -211,3 +211,38 @@ it("uses the native waiting hint and keeps an explicit host placeholder and leng
   await act(() => root.render(<Draft initial="" status="idle" />));
   expect(input.placeholder).toBe("Write a message…");
 });
+
+it("routes a leading command to the host without sending, even without resources", async () => {
+  const onSelect = vi.fn();
+  const commands = {
+    scopeKey: "chat",
+    options: [
+      { name: "review", description: "Review changes" },
+      { name: "retry", description: "Retry tests" },
+    ],
+    onSelect,
+  };
+  const input = await open("/re", 3, 3, { commands, resources: undefined });
+  expect(options()).toHaveLength(2);
+  await key(input, "ArrowDown");
+  await key(input, "Enter", { isComposing: true });
+  expect(onSelect).not.toHaveBeenCalled();
+  await key(input, "Enter");
+  expect(onSelect).toHaveBeenCalledExactlyOnceWith("retry");
+  expect(send).not.toHaveBeenCalled();
+  expect(options()).toHaveLength(0);
+  expect(document.activeElement).toBe(input);
+});
+
+it("keeps slashes in prose and paths literal", async () => {
+  const input = await open("See /review", 11, 11, {
+    commands: {
+      scopeKey: "a",
+      options: [{ name: "review", description: "Review" }],
+      onSelect: vi.fn(),
+    },
+  });
+  expect(options()).toHaveLength(0);
+  await key(input, "Enter");
+  expect(send).toHaveBeenCalledOnce();
+});

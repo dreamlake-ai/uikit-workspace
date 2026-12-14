@@ -4,14 +4,14 @@ export function ChatThinkSpec() {
     <div className="grid max-w-xl gap-3">
       <ChatThink
         record={{
-          text: "Comparing the test report with the checks recorded for PR #42.",
+          text: "The unit report covers PR #42, but the browser trace belongs to the previous build. I’ll check the run IDs before recommending a merge.",
           status: "complete",
         }}
       />
       <ChatThink record={{ text: "", status: "streaming" }} />
       <ChatThink
         record={{
-          text: "The unit report was available.",
+          text: "I found the unit report. The browser run stopped before sign-in.",
           status: "interrupted",
           truncated: true,
         }}

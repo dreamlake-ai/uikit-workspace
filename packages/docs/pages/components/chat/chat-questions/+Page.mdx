@@ -14,13 +14,11 @@ import savedSource from '../../../../components/specimens/components/chat/ChatQu
 
 # ChatQuestions
 
-Use ChatQuestions when the agent asks for information it needs to continue. Place the questions under the call that asked them. One question opens directly. Related questions from the same call share a compact tab row.
-
-The Built-in Agent uses a faint bordered section for project decisions and compact tabs for conversation switching. ChatQuestions combines those existing treatments for related questions. This multi-question form is a new composition. The current Built-in Agent does not provide a live answer transport for native DSH questions. [Project decision section](https://github.com/dreamlake-ai/dreamlake-ai/blob/495fae5cb03ef603f8b47d1dc169c4fcb9135821/components/agent/ProjectDelegationCard.tsx#L59) · [Built-in conversation tabs](https://github.com/dreamlake-ai/dreamlake-ai/blob/495fae5cb03ef603f8b47d1dc169c4fcb9135821/components/agent/AgentComposer.tsx#L3842)
+Use ChatQuestions for information the agent needs. Use [ChatApproval](/components/chat/chat-approval/) for permission to act.
 
 ## Answer related questions
 
-Choose a report or write another answer, then switch to the branch question. Both drafts remain available until you submit them, the corresponding request closes, or you leave its scope. This example confirms each question locally.
+Choose a baseline to advance automatically. Check one or more tests, press **Next question** and write a note. You can revisit any tab before **Submit answers** sends the group once. This example stays local.
 
 <Preview source={source} filename="ChatQuestionsSpec.tsx">
   <ChatQuestionsSpec />
@@ -64,8 +62,9 @@ export function SavedQuestion() {
 | --- | --- | --- | --- |
 | `scope` | `ChatQuestionScope` | Required | Identifies the authorized source, session, turn and optional call. Changing scope clears the drafts. |
 | `questions` | `readonly ChatQuestionItem[]` | Required | Supplies the questions in source order. An empty list renders nothing. |
-| `readOnly` | `boolean` | `true` without `onAnswer` | Shows the recorded status and offered choices. Use it for saved history even if the host can also handle live submissions. |
+| `readOnly` | `boolean` | `true` without a callback | Shows the recorded status and offered choices. Use it for saved history even if the host can also handle live submissions. |
 | `disabled` | `boolean` | `false` | Disables all answer controls while keeping the current drafts. Readers can still switch questions. |
+| `onSubmitAnswers` | `(answers: readonly { target: ChatQuestionTarget, answer: ChatInputAnswer }[]) => void` | Absent | Collect a complete call in source order. Takes precedence over `onAnswer`. Use only when one host action accepts the entire group. |
 | `onAnswer` | `(target: ChatQuestionTarget, answer: ChatInputAnswer) => void` | Absent | Receives an explicit submission. The host checks current permission, sends the answer and updates the request. |
 | Section attributes | Native section props except `children` | Optional | Supply an ID, class, ref or accessible label. The section label defaults to “Agent questions”. |
 
@@ -78,15 +77,15 @@ export function SavedQuestion() {
 | `scope.callId` | `string?` | Links a group to its tool call. Each grouped question must also name this call. A single question can stand alone. |
 | `item.request` | `ChatInformationRequest` | Supplies `kind: "input"`, the original `requestId`, optional `questionId` and `callId`, public `title`, `status` and `input`. |
 | `item.tabLabel` | `string?` | Short visible tab text, such as “Reports” or “Branch”. Defaults to the full question. The full prompt remains the accessible name and tooltip. |
-| `item.busy`, `item.disabled` | `boolean?` | Default to false. Disable only this question while submitting or unavailable. Both preserve the current answer. |
+| `item.busy`, `item.disabled` | `boolean?` | Default to false. Disable this question in individual mode or the entire batch while unavailable. Both preserve the current answer. |
 | `item.error` | `string?` | Announces a public error for this question. A still-open request keeps its draft available to retry. |
 | `target` | `ChatQuestionTarget` | Contains the original source, session, turn, request ID and any supplied call and question IDs. |
-| `answer` | `ChatInputAnswer` | Contains `choiceIds: string[]` and optional authored `text`. Only the selected open question can submit. |
+| `answer` | `ChatInputAnswer` | Contains `choiceIds: string[]` and optional authored `text`. Hidden forms cannot submit. |
 
 A group must come from one authorized source, session, turn and call. Keep records from different sources separate before rendering. A different call is excluded. Missing or ambiguous identifiers leave that question readable with no action. Two questions can share a request ID when each has its own explicit question ID.
 
 An input of `{ kind: "text" }` accepts a written answer. An input of `{ kind: "choice", choices: [{ id, label }] }` accepts one suggested answer. Set `multiple: true` to accept several options and `allowText: true` to accept another answer. An empty answer cannot submit. The source may allow an answer while `pending` or `continued`. The `answered`, `expired`, `cancelled`, `failed` and `unknown` states show the receipt.
 
-Tab to the question switcher and use the arrow keys to select a question. Home and End select the first and last tabs. Tab into the answer, use Space to select an option, or write text where offered. Enter adds a line in a text field. Activate **Submit answer** to confirm. If the focused control closes, focus moves to that question’s status.
+Use arrow keys on the tabs. Tab into a question and use Space to choose. Enter adds a line in a text field. The next tab receives focus as you advance.
 
-[See the assembled chat.](/components/chat/#assembled-chat)
+For independent requests use `onAnswer`. Advance after the host confirms `answered`, keeping an unconfirmed answer available for retry. For a single decision covering related inputs, use `onSubmitAnswers` and mark the group busy during submission. A missing link, unavailable question or closed request blocks a partial submission. Changing the call or its questions clears the batch. The Built-in Agent currently has no generic question submission endpoint.

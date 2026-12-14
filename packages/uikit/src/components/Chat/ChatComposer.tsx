@@ -8,8 +8,9 @@ import {
   type ChatComposerPermissionsProps,
 } from "./ChatComposerPermissions";
 import {
-  useChatComposerResources,
+  useComposerPicker,
   type ChatComposerResources,
+  type ChatComposerCommands,
 } from "./ChatComposerResources";
 import { ChatHoverSurface } from "./ChatHoverSurface";
 import { CornerDownLeft, ListPlus, Square } from "lucide-react";
@@ -50,6 +51,7 @@ export interface ChatComposerProps extends Omit<
   toolbar?: ReactNode;
   permissions?: ChatComposerPermissionsProps;
   resources?: ChatComposerResources;
+  commands?: ChatComposerCommands;
   actions?: ReactNode;
 }
 export function ChatComposer({
@@ -74,6 +76,7 @@ export function ChatComposer({
   toolbar,
   permissions,
   resources,
+  commands,
   actions,
   attachments,
   context,
@@ -173,12 +176,13 @@ export function ChatComposer({
   }, [hasEditor, value]);
   const inactive = disabled || readOnly || saved;
   const editable = !inactive && !!onValueChange;
-  const picker = useChatComposerResources(
+  const picker = useComposerPicker(
     input,
     hasEditor && editable ? resources : undefined,
     value ?? "",
     onValueChange,
     maxLength,
+    hasEditor && editable ? commands : undefined,
   );
   const pending = status !== "idle";
   const submit = !inactive && canSend && (pending ? onQueue : onSend);
@@ -294,7 +298,9 @@ export function ChatComposer({
                   aria-label="Message"
                   data-composer=""
                   aria-describedby={context != null ? contextId : undefined}
-                  aria-autocomplete={resources && editable ? "list" : undefined}
+                  aria-autocomplete={
+                    (resources || commands) && editable ? "list" : undefined
+                  }
                   aria-controls={picker.listId}
                   aria-activedescendant={picker.activeId}
                   onFocus={(event) => {

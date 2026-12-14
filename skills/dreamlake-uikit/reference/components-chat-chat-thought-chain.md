@@ -1,5 +1,7 @@
 # ChatThoughtChain
 
+[Step through a running call and its receipt](/components/chat/#follow-one-stream). Each new attempt gets its own ID.
+
 Use ChatThoughtChain for the recorded work in one turn. Active tools and failures stay visible while the reader inspects an answer.
 
 Open Read integration report to inspect the failed attempt. Its replacement has a separate ID. The browser reader appears under the web reviewer because the source identifies its parent.

@@ -117,12 +117,12 @@ function showDirective(directive: ChatContentDirective, children: ReactNode) {
       break;
     default:
       content = (
-        <>
-          <span className="text-uikit-muted">
-            {name === "note" ? "Memo" : name} ·{" "}
+        <span className="box-decoration-clone rounded-[4px] border border-uikit-faint bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] px-[5px] py-[2px] align-baseline font-uikit-ui text-uikit-11 font-normal leading-4 text-uikit-ink [overflow-wrap:anywhere]">
+          <span className="relative -top-[.036em] mr-1 font-uikit-mono text-[10px] text-uikit-muted">
+            {name === "note" ? "memo" : name}
           </span>
           {label}
-        </>
+        </span>
       );
   }
   return form === "inline" ? (
@@ -150,7 +150,7 @@ export function ChatContent({
       : replacement;
   };
   return (
-    <div className="min-w-0 space-y-2 break-words text-uikit-text [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:text-xl [&_h2]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:p-2 [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2">
+    <div className="min-w-0 space-y-2 break-words [&_p]:my-0 [&_p+p]:mt-2 [&_p]:whitespace-pre-wrap [&_code]:font-uikit-mono [&_code]:text-[.92em] [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-uikit-ink-5 [&_:not(pre)>code]:px-1 text-uikit-text [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:text-xl [&_h2]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:p-2 [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2">
       <Markdown
         remarkPlugins={[
           remarkGfm,

@@ -19,6 +19,9 @@ export interface ChatInputRequestProps extends Omit<
   disabled?: boolean;
   busy?: boolean;
   error?: string;
+  submitLabel?: string;
+  draft?: ChatInputAnswer;
+  onDraft?: (answer: ChatInputAnswer, advance: boolean) => void;
   onAnswer?: (requestId: string, answer: ChatInputAnswer) => void;
 }
 const labels: Record<ChatInputRequestStatus, string> = {
@@ -32,7 +35,15 @@ const labels: Record<ChatInputRequestStatus, string> = {
 };
 
 export function ChatInputRequest(props: ChatInputRequestProps) {
-  const { request, readOnly, onAnswer, ...attributes } = props;
+  const {
+    request,
+    readOnly,
+    onAnswer,
+    draft,
+    onDraft,
+    submitLabel,
+    ...attributes
+  } = props;
   const status =
     request.kind === "input" &&
     typeof request.requestId === "string" &&
@@ -81,6 +92,9 @@ export function ChatInputRequest(props: ChatInputRequestProps) {
           request={request}
           busy={busy}
           disabled={disabled}
+          draft={draft}
+          onDraft={onDraft}
+          submitLabel={submitLabel}
           onAnswer={onAnswer}
         />
       ) : (
@@ -109,12 +123,19 @@ function AnswerForm({
   busy,
   disabled,
   onAnswer,
-}: Pick<ChatInputRequestProps, "request" | "busy" | "disabled"> & {
+  draft,
+  onDraft,
+  submitLabel,
+}: Pick<
+  ChatInputRequestProps,
+  "request" | "busy" | "disabled" | "draft" | "onDraft" | "submitLabel"
+> & {
   onAnswer: NonNullable<ChatInputRequestProps["onAnswer"]>;
 }) {
   const fieldId = useId();
-  const [text, setText] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [local, setLocal] = useState<ChatInputAnswer>({ choiceIds: [] });
+  const { text = "", choiceIds: selected } = draft ?? local;
+  const update = onDraft ?? setLocal;
   const choices = request.input.kind === "choice" ? request.input.choices : [];
   const multiple =
     request.input.kind === "choice" && request.input.multiple === true;
@@ -159,13 +180,19 @@ function AnswerForm({
                 className="mt-0.5 accent-[var(--uikit-accent)]"
                 onChange={(event) => {
                   const checked = event.currentTarget.checked;
-                  if (!multiple) setText("");
-                  setSelected((current) =>
-                    multiple
-                      ? checked
-                        ? [...current, choice.id]
-                        : current.filter((id) => id !== choice.id)
-                      : [choice.id],
+                  const ids = multiple
+                    ? checked
+                      ? [...selected, choice.id]
+                      : selected.filter((id) => id !== choice.id)
+                    : [choice.id];
+                  update(
+                    {
+                      choiceIds: choices
+                        .filter((c) => ids.includes(c.id))
+                        .map((c) => c.id),
+                      ...(multiple && text ? { text } : {}),
+                    },
+                    !multiple,
                   );
                 }}
               />
@@ -179,8 +206,14 @@ function AnswerForm({
                 rows={2}
                 value={text}
                 onChange={(event) => {
-                  setText(event.currentTarget.value);
-                  if (!multiple && event.currentTarget.value) setSelected([]);
+                  const value = event.currentTarget.value;
+                  update(
+                    {
+                      text: value,
+                      choiceIds: !multiple && value ? [] : selected,
+                    },
+                    false,
+                  );
                 }}
                 className="mt-1 block w-full resize-y rounded-md border border-uikit-faint bg-transparent px-2 py-1 text-uikit-13 text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
               />
@@ -193,7 +226,7 @@ function AnswerForm({
             disabled={!choiceIds.length && !answerText}
             className={cn("mt-2", chatHoverItem)}
           >
-            Submit answer
+            {submitLabel ?? "Submit answer"}
           </Button>
         </fieldset>
       </ChatHoverSurface>

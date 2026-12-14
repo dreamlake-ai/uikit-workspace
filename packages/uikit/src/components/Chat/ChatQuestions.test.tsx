@@ -272,3 +272,66 @@ it("shows short navigation labels while preserving the question name, title and 
   ).toBeNull();
   expect(active().textContent).toContain("Answered");
 });
+
+it("advances a single choice, preserves edits and submits a complete ordered group only on confirmation", async () => {
+  const onSubmitAnswers = vi.fn(),
+    onAnswer = vi.fn();
+  const one: ChatQuestionItem = {
+    request: {
+      ...choice.request,
+      input: { kind: "choice", choices: [{ id: "unit", label: "Unit" }] },
+    },
+  };
+  await draw({ questions: [one, text], onSubmitAnswers, onAnswer });
+  await act(() => active().querySelector("input")!.click());
+  expect(tabs()[1]).toBe(document.activeElement);
+  await write(active(), "  ");
+  await send(active());
+  expect(onSubmitAnswers).not.toHaveBeenCalled();
+  await write(active(), "release");
+  await act(() => tabs()[0].click());
+  expect(active().querySelector("input")!.checked).toBe(true);
+  await send(active());
+  expect(onSubmitAnswers).toHaveBeenCalledExactlyOnceWith([
+    {
+      target: { ...scope, requestId: "r", questionId: "checks" },
+      answer: { choiceIds: ["unit"] },
+    },
+    {
+      target: { ...scope, requestId: "r", questionId: "branch" },
+      answer: { choiceIds: [], text: "release" },
+    },
+  ]);
+  expect(onAnswer).not.toHaveBeenCalled();
+});
+it("allows several checks before advancing and blocks partial batches after expiry", async () => {
+  const onSubmitAnswers = vi.fn();
+  await draw({ onSubmitAnswers });
+  for (const input of active().querySelectorAll("input"))
+    await act(() => input.click());
+  expect(active().textContent).toContain("Next question");
+  await send(active());
+  await write(active(), "release");
+  await draw({ onSubmitAnswers, questions: [{ ...choice, busy: true }, text] });
+  await send(active());
+  expect(onSubmitAnswers).not.toHaveBeenCalled();
+  await draw({
+    onSubmitAnswers,
+    questions: [{ request: { ...choice.request, status: "expired" } }, text],
+  });
+  await act(() => tabs()[1].click());
+  expect(active().querySelector("textarea")!.value).toBe("");
+  expect(active().querySelector("fieldset")!.disabled).toBe(true);
+});
+it("waits for a confirmed individual answer before advancing", async () => {
+  const onAnswer = vi.fn();
+  await draw({ onAnswer });
+  await write(active(), "only smoke");
+  await send(active());
+  expect(active().querySelector("textarea")!.value).toBe("only smoke");
+  await draw({
+    onAnswer,
+    questions: [{ request: { ...choice.request, status: "answered" } }, text],
+  });
+  expect(active().textContent).toContain("Which branch?");
+});

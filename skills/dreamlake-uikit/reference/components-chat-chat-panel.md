@@ -4,7 +4,7 @@ Use ChatPanel to keep the heading, conversation and draft together. Give it a he
 
 ## Start a conversation
 
-Choose a prompt to fill the local draft.
+Choose a prompt to fill the local draft. Send it to see the first message in the panel.
 
 ## Read a loaded conversation
 

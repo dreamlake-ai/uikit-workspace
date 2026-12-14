@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.3.48 — 2026-12-14
+
+- ChatBubble can switch between Markdown and source, show compact Memo references, and preview attached files inline.
+- ChatComposer accepts host-defined slash commands. Enter sends normally after inserting a completed mention.
+- ChatQuestions can collect one call’s answers before submission. Individual requests advance after confirmation.
+- The Chat examples now include a two-session conversation and a ten-event Built-in Agent walkthrough.
+
 ## 0.3.41 — 2026-12-12
 
 - FilterBar and ListSearchInput show `/` only when a chip, token or other content precedes the input. A standalone search uses the full width.

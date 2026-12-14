@@ -67,5 +67,10 @@ test("insert an authorized resource at the caret and choose native permissions",
   await expect(input).toHaveValue("Ask @release");
   await expect(
     composer.getByRole("button", { name: "Send message" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+  await expect(page.locator("[data-chat-role=user]").first()).toContainText(
+    "Ask @release",
+  );
 });
