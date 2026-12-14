@@ -124,7 +124,9 @@ function MessageCopy({
       <span
         role="status"
         className={
-          result === "failed" ? "text-uikit-12 text-uikit-danger" : "sr-only"
+          result === "failed"
+            ? "text-uikit-12 text-uikit-danger"
+            : "sr-only top-px start-px"
         }
       >
         {result === "failed"
