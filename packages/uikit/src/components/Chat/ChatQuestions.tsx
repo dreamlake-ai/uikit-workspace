@@ -19,6 +19,8 @@ export interface ChatQuestionTarget extends ChatQuestionScope {
 
 export interface ChatQuestionItem {
   request: ChatInformationRequest;
+  /** Optional short text for the tab. The full question remains its accessible name and title. */
+  tabLabel?: string;
   busy?: boolean;
   disabled?: boolean;
   error?: string;
@@ -121,6 +123,7 @@ function QuestionGroup({
   const tabs = linked.map(({ item, key }, index) => ({
     value: key,
     label: item.request.title,
+    labelContent: item.tabLabel?.trim() || undefined,
     title: item.request.title,
     id: groupId + "-tab-" + index,
     panelId: groupId + "-panel-" + index,

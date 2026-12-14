@@ -36,7 +36,7 @@ Keep an open request available when its answer was not confirmed. The host suppl
 
 ## Read a saved question
 
-Saved history can show the prompt, offered choices and recorded outcome. A pending question in a saved turn describes what was recorded at that point. A confirmed outcome such as “Answered” comes from the source. A saved view never attaches a submit callback.
+Saved history can show the prompt, offered choices and recorded outcome. A pending question in a saved turn describes what was recorded at that point. The list below “Original choices” records the options that were offered. The request schema excludes the person’s answer text and selections. Show an answer in a separate human message only when the source authorizes it. A confirmed outcome such as “Answered” comes from the source. A saved view never attaches a submit callback.
 
 <Preview source={savedSource} filename="ChatQuestionsSavedSpec.tsx">
   <ChatQuestionsSavedSpec />
@@ -77,6 +77,7 @@ export function SavedQuestion() {
 | `scope.sessionId`, `scope.turnId` | `string` | Identify the owning conversation and turn. |
 | `scope.callId` | `string?` | Links a group to its tool call. Each grouped question must also name this call. A single question can stand alone. |
 | `item.request` | `ChatInformationRequest` | Supplies `kind: "input"`, the original `requestId`, optional `questionId` and `callId`, public `title`, `status` and `input`. |
+| `item.tabLabel` | `string?` | Short visible tab text, such as “Reports” or “Branch”. Defaults to the full question. The full prompt remains the accessible name and tooltip. |
 | `item.busy`, `item.disabled` | `boolean?` | Default to false. Disable only this question while submitting or unavailable. Both preserve the current answer. |
 | `item.error` | `string?` | Announces a public error for this question. A still-open request keeps its draft available to retry. |
 | `target` | `ChatQuestionTarget` | Contains the original source, session, turn, request ID and any supplied call and question IDs. |

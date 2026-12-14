@@ -244,3 +244,31 @@ it("limits answers to the modes advertised by the selected question", async () =
   await send(host);
   expect(onAnswer).toHaveBeenCalledTimes(1);
 });
+
+it("shows short navigation labels while preserving the question name, title and original offered choices", async () => {
+  await draw({
+    questions: [
+      {
+        ...choice,
+        tabLabel: "Reports",
+        request: { ...choice.request, status: "answered" },
+      },
+      { ...text, tabLabel: "Branch" },
+    ],
+  });
+  expect(tabs().map((t) => t.textContent)).toEqual(["Reports", "Branch"]);
+  expect(tabs()[0].getAttribute("aria-label")).toBe("Which checks?");
+  expect(tabs()[0].title).toBe("Which checks?");
+  const offered = active().querySelector("ul")!;
+  expect(
+    document.getElementById(offered.getAttribute("aria-labelledby")!)!
+      .textContent,
+  ).toBe("Original choices");
+  expect(
+    Array.from(offered.querySelectorAll("li"), (option) => option.textContent),
+  ).toEqual(["Unit tests", "Smoke tests"]);
+  expect(
+    active().querySelector("input,textarea,button,[aria-selected=true]"),
+  ).toBeNull();
+  expect(active().textContent).toContain("Answered");
+});

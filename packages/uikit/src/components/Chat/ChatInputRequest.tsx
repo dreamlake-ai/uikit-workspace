@@ -85,11 +85,19 @@ export function ChatInputRequest(props: ChatInputRequestProps) {
         />
       ) : (
         choices.length > 0 && (
-          <ul className="m-0 list-disc ps-5 text-uikit-12 text-uikit-muted">
-            {choices.map((choice) => (
-              <li key={choice.id}>{choice.label}</li>
-            ))}
-          </ul>
+          <div className="text-uikit-12 text-uikit-muted">
+            <p id={labelId + "-choices"} className="m-0">
+              Original choices
+            </p>
+            <ul
+              aria-labelledby={labelId + "-choices"}
+              className="m-0 list-disc ps-5"
+            >
+              {choices.map((choice) => (
+                <li key={choice.id}>{choice.label}</li>
+              ))}
+            </ul>
+          </div>
         )
       )}
     </section>

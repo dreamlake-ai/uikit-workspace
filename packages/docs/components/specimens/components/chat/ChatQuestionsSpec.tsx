@@ -13,6 +13,7 @@ const scope: ChatQuestionScope = {
 };
 const questions: ChatQuestionItem[] = [
   {
+    tabLabel: "Reports",
     request: {
       kind: "input",
       requestId: "review-scope",
@@ -32,6 +33,7 @@ const questions: ChatQuestionItem[] = [
     },
   },
   {
+    tabLabel: "Branch",
     request: {
       kind: "input",
       requestId: "review-branch",
