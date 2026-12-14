@@ -2,10 +2,14 @@
 
 Use ChatPlayback in a message’s action row to read a reply aloud. Play, pause, stop and adjust settings while the message stays visible. This example uses local playback state.
 
+The example starts with a paused reply. Open the speaker button to adjust volume without changing the message height. The slider floats above the speaker when space permits. It moves to fit narrow panels. The controls in this example use local state and produce no audio.
+
+## Short example
+
 ```tsx
 import { ChatPlayback } from '@dreamlake/uikit'
 
-export function ReplyAudio({ play, stop }: { play: () => void; stop: () => void }) {
+export function ReplyAudio({play, stop}: {play: () => void, stop: () => void}) {
   return <ChatPlayback status="idle" onPlay={play} onStop={stop} />
 }
 ```
@@ -14,14 +18,25 @@ export function ReplyAudio({ play, stop }: { play: () => void; stop: () => void 
 
 | Prop | Type | Default | Use |
 | --- | --- | --- | --- |
-| `status` | `'idle' \| 'loading' \| 'waiting' \| 'playing' \| 'paused' \| 'error'` | Required | Reflect the playback engine for this reply. Loading and waiting announce different status text. |
-| `onPlay`, `onStop` | `() => void` | Required | Start reading the current reply or stop the active stream. The host handles audio and the reply source. |
-| `onPause`, `onResume` | `() => void` | Optional | Supply pause when supported. Resume uses `onPlay` when a separate resume callback is absent. |
-| `speed`, `onCycleSpeed` | `number`, `() => void` | Optional | Show the current speed and cycle through the host’s rates. |
-| `volume`, `onVolumeChange` | `number`, `(volume: number) => void` | Optional | Show an inline volume control from 0 to 1 in steps of 0.05. |
-| `model`, `voice` | `ChatComposerChoiceProps` | Optional | Offer permitted speech models and voices with checked options and keyboard navigation. |
-| `error`, `optionsError`, `onRetryOptions` | `string`, `string`, `() => void` | Optional | Show playback or catalog errors. Retry asks the host to reload available choices. |
-| `renderTrigger` | `(trigger: ReactElement) => ReactNode` | In this component | Place the read button in an existing message footer. The settings stay beside the original message. |
-| `open`, `onOpenChange`, `disabled` | `boolean`, `(open: boolean) => void`, `boolean` | Starts closed and enabled | Control the settings panel or let the component manage it. Disabled locks the controls. |
+| `status` | `'idle' \| 'loading' \| 'waiting' \| 'playing' \| 'paused' \| 'error'` | Required | Show the supplied playback state. Loading and waiting have distinct announcements. |
+| `onPlay` | `() => void` | Required | Request audio for this reply. The host owns speech and the authorized source text. |
+| `onStop` | `() => void` | Required | Stop the active stream. |
+| `onPause` | `() => void` | Optional | Show Pause while playing when the host supports it. |
+| `onResume` | `() => void` | `onPlay` | Resume paused audio. |
+| `speed` | `number` | Omitted | Show the current speed when the host supplies a cycle action. |
+| `onCycleSpeed` | `() => void` | Optional | Move to the next supported rate. |
+| `volume` | `number` | Omitted | Set the current volume from 0 to 1. |
+| `onVolumeChange` | `(volume: number) => void` | Optional | Show a slider with a 0.05 step and report the selected volume. |
+| `model` | `ChatComposerChoiceProps` | Empty | Offer supported speech models. |
+| `voice` | `ChatComposerChoiceProps` | Empty | Offer supported voices. |
+| `error` | `string` | Empty | Announce a playback error. |
+| `optionsError` | `string` | Empty | Announce an error loading the catalog. |
+| `onRetryOptions` | `() => void` | Optional | Ask the host to load the catalog again. |
+| `open` | `boolean` | Starts closed | Control whether the playback settings are visible. |
+| `onOpenChange` | `(open: boolean) => void` | Optional | Receive requests to show or hide settings. |
+| `disabled` | `boolean` | `false` | Lock all playback controls. |
+| `renderTrigger` | `(trigger: ReactElement) => ReactNode` | Show here | Place the speech button in the existing reply footer. Settings stay with the reply. |
 
-Press Enter or Space on Read reply aloud to open the controls and request playback. Escape closes the current choice or volume control first. Escape in the playback controls stops active audio, closes the controls and returns focus to the message action. The Stop button ends audio while keeping settings available. The Built-in Agent keeps the speech control in the message action group beside Copy and the author. Put ChatPlayback in ChatMessage’s `actions` slot when the host provides a playback engine. [See the assembled chat](/components/chat/#assembled-chat).
+Use `ChatMessage.actions` for the reply controls. Enter or Space requests playback. Arrow keys adjust the focused volume slider. Escape closes the volume menu and returns focus to its speaker. Pressing outside also closes the menu. Escape in the playback settings stops active audio, closes the settings and returns focus to the reply. The Stop button ends audio while keeping the settings available.
+
+[See the reply footer in the assembled chat.](/components/chat/#assembled-chat)
