@@ -78,7 +78,7 @@ export function SavedRequest({ request }: { request: ChatRequestView }) {
 | A question names its prompt and allowed answers | Choose text, a single choice, or several choices. Offer another text answer only if the source allows it. |
 | An authorized live question is pending or continued | Give `ChatInputRequest` the host's `onAnswer` callback. It returns the request ID and a transient response. The host confirms the new status. |
 | A pending approval identifies an action and its scope | Give `ChatDecision` the live callbacks the viewer may use. A recorded grant for one use has status `allowed-once`. |
-| A request has a final or unknown outcome | Show that status. A saved request has no live controls, even if its last recorded status was pending. |
+| A request has a final or unknown outcome | Show that status. A saved request can say that its last observation was pending. An ended DreamLake turn with no outcome shows an unknown status. Neither view offers a response. |
 | The prompt was withdrawn or the record lacks a stable ID | Omit the request. Do not recover its text from previous activity. |
 
 These are component inputs. The three source readers above return messages and activities. A host with a separate question or approval source supplies the request view itself. See the [inline example with both requests](/components/chat/#ask-for-information-or-permission).
