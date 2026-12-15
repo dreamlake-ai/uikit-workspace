@@ -3,6 +3,8 @@ import { cn } from '../../lib/utils'
 
 export interface SearchFilter {
   label: string
+  /** Render a hashtag badge. Supply the name without the hash. */
+  tag?: boolean
   onRemove: () => void
 }
 
@@ -45,15 +47,27 @@ export function ListSearchInput({
   return (
     <div
       className={cn('uikit-list-search', className)}
+      data-tag-filters={chips.some((chip) => chip.tag) || undefined}
       data-strong={strongUnderline || undefined}
       data-has-query={query.length > 0 || undefined}
     >
       {chips.map((chip, index) => (
-        <span key={`${chip.label}:${index}`} className="uikit-search-filter">
-          {chip.label}
+        <span
+          key={`${chip.label}:${index}`}
+          className="uikit-search-filter"
+          data-tag={chip.tag || undefined}
+        >
+          {chip.tag ? (
+            <span className="uikit-search-tag-label" title={`#${chip.label}`}>
+              <span aria-hidden="true">#</span>
+              {chip.label}
+            </span>
+          ) : (
+            chip.label
+          )}
           <button
             type="button"
-            aria-label={`Remove ${chip.label} filter`}
+            aria-label={`Remove ${chip.tag ? '#' : ''}${chip.label} filter`}
             onClick={() => removeFilter(chip)}
             className="uikit-search-filter-remove"
           >

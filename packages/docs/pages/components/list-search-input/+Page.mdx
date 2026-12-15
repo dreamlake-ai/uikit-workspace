@@ -31,6 +31,12 @@ keeps its category visible. Category state belongs to the host, not the input.
 Ordered chips combine independent filters. Backspace removes the last chip, nearest
 the input, without changing the query. Each × removes only its own filter.
 
+## Tag filters
+
+Pass `{ tag: true, label: "size-m", onRemove }` for a removable `#size-m` badge.
+Tag filters wrap with the input and omit the slash. Long names truncate and
+retain their full accessible removal label. The field scrolls after three rows.
+
 ## Standard underline
 
 <Preview><AlwaysOpen /></Preview>
@@ -46,8 +52,8 @@ Import `@dreamlake/uikit/styles.css` once with the app's shared tokens.
 | `onQuery` | `(value: string) => void` | required | Receives edits; does not fetch or filter data. |
 | `placeholder` | `string` | `search` | Placeholder and accessible input name. |
 | `strongUnderline` | `boolean` | `false` | Keeps the ink baseline while a query is present, not only on focus. |
-| `filter` | `{ label: string; onRemove: () => void }` | — | Removable filter badge; omit for the unfiltered state. |
-| `filters` | `{ label: string; onRemove: () => void }[]` | — | Ordered removable chips; takes precedence over `filter`. |
+| `filter` | `{ label: string; tag?: boolean; onRemove: () => void }` | — | Removable filter badge; omit for the unfiltered state. |
+| `filters` | `{ label: string; tag?: boolean; onRemove: () => void }[]` | — | Ordered removable chips; takes precedence over `filter`. |
 | `hasLeadingContent` | `boolean` | `false` | Show the `/` separator when the host renders content directly before the field. Built-in chips show it automatically. |
 | `searchRef` | `RefObject<HTMLInputElement or null>` | — | Focus the underlying input from the host. |
 | `onKeyDown` | `KeyboardEventHandler` | — | Additional keyboard handling; preventDefault overrides built-in keyboard handling. |

@@ -1230,6 +1230,41 @@ html[data-theme="dark"] .uikit-chat-window {
   font-size: 11px;
   line-height: 16px;
 }
+.uikit-list-search[data-tag-filters] {
+  flex-wrap: wrap;
+  max-height: 100px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-block: 2px;
+}
+.uikit-list-search[data-tag-filters] .uikit-search-input {
+  flex: 1 1 100px;
+}
+.uikit-list-search[data-tag-filters] .uikit-search-separator {
+  display: none;
+}
+.uikit-search-filter[data-tag] {
+  max-width: 100%;
+  padding-inline: 7px 0;
+  background: color-mix(in srgb, var(--uikit-accent) 10%, transparent);
+  color: var(--tone-blue-text);
+}
+.uikit-search-tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uikit-search-tag-label > span {
+  margin-inline-end: 2px;
+  opacity: 0.75;
+}
+.uikit-search-filter[data-tag] .uikit-search-filter-remove {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  outline-offset: -2px;
+}
 .uikit-search-filter-remove {
   display: inline-flex;
   align-items: center;
