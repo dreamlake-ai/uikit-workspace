@@ -234,6 +234,11 @@ for (const width of [390, 1280]) {
       await expect(
         editor.getByRole("button", { name: "Model, Fast" }),
       ).toBeVisible();
+      await editor.getByRole("button", { name: "Model, Fast" }).click();
+      const current = page.getByRole("menuitemradio", { name: "Fast" });
+      await expect(current).toBeFocused();
+      await expect(current).toBeInViewport({ ratio: 0.99 });
+      await current.press("Escape");
       await input.fill("/unknown");
       await expect(
         editor.getByRole("button", { name: "Send message" }),

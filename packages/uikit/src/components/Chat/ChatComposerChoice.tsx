@@ -103,6 +103,18 @@ export function ChatComposerChoice({
       rows?.[focusWhenOpen.current === "first" ? 0 : rows.length - 1] ??
       trigger.current;
     target?.focus({ preventScroll: true });
+    // The popup height is constrained after placement. Reveal a previously
+    // selected row without scrolling the transcript or the page beneath it.
+    if (target && target !== trigger.current) {
+      requestAnimationFrame(() => {
+        const viewport = menu.current?.parentElement;
+        if (!viewport || target.ownerDocument.activeElement !== target) return;
+        const row = target.getBoundingClientRect();
+        const bounds = viewport.getBoundingClientRect();
+        if (row.bottom > bounds.bottom)
+          viewport.scrollTop += row.bottom - bounds.bottom + 4;
+      });
+    }
     focusWhenOpen.current = null;
   }
   const iconContent = icon ?? selected?.icon;
