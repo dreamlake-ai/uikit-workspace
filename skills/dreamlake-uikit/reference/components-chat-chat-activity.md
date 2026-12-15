@@ -35,7 +35,7 @@ import { ChatActivity } from "@dreamlake/uikit/chat";
 | `label` | `string` | Derived from items | Replace the heading. By default it counts agents and tools, or reads “Activity”. |
 | `defaultOpen` | `boolean` | false | Expand the group initially. The reader controls later changes. |
 | `onSelect` | `(item: ChatActivityItem) => void` | Omitted | Handle selection in the host. Supplying this callback gives the host ownership of detail selection. |
-| `renderSummary` | `(item: ChatActivityItem) => ReactNode` | Omitted | Render a public summary inside the open group. |
+| `renderSummary` | `(item: ChatActivityItem) => ReactNode` | Omitted | Render a public summary inline. Supply a separate `detail` or `onSelect` to make the summary interactive. |
 | `renderDetail` | `(item: ChatActivityItem) => ReactNode` | Omitted | Supply an authorized result for this item. Return nothing when the reader has no detail to inspect. |
 | `children` | `ReactNode` | Omitted | Append extra authorized content inside the open group. |
 

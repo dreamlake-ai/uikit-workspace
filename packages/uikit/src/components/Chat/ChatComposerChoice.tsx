@@ -193,7 +193,7 @@ export function ChatComposerChoice({
               ref={menu}
               role="menu"
               aria-label={label}
-              className="flex max-h-48 min-w-0 flex-col overflow-y-auto overscroll-contain"
+              className="flex min-w-0 flex-col"
               onKeyDown={(event) =>
                 moveChatListFocus(event, '[role="menuitemradio"]')
               }

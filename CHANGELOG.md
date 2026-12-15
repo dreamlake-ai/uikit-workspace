@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.3.52 — 2026-12-15
+
+- ChatActivity displays a shared summary once when the host also renders rich tool results. If a summary has its own drill-down, supply `detail` or `onSelect` alongside `renderSummary`.
+- ChatComposer.Choice keeps descriptions inside their rows and scrolls the entire menu, including its footer, in compact windows.
+
 ## 0.3.51 — 2026-12-15
 
 - Breaking change. Replace the removed ChatThoughtChain import with ChatActivity. Keep one activity group while a turn streams.

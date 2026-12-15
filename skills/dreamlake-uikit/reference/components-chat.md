@@ -10,7 +10,7 @@ Open **Read integration report** to see why PR #42 is blocked. Draft a follow-up
 
 Press **Play** to follow a merge review, or use **Next event** to inspect each update. Expand the request body or an SSE event for the exact JSON in this local example. At the end, **Merged view data** shows the two tool records and the single reply. Identity and page fields are shortened.
 
-Keep one `ChatActivity` for the turn. Collapse it after event 2 and step through the calls. The same heading updates as the reply grows alongside it. The host parses SSE, checks scope and merges each call by ID. UIKit receives the resulting rows. A tool between text fragments starts a new reply segment. The example keeps all three fragments together because they arrive after the last tool.
+Keep one `ChatActivity` for the turn. The open group shows the shared summary once, with each tool result available separately. Collapse it after event 2 and step through the calls. The same heading updates as the reply grows alongside it. The host parses SSE, checks scope and merges each call by ID. UIKit receives the resulting rows. A tool between text fragments starts a new reply segment. The example keeps all three fragments together because they arrive after the last tool.
 
 ## Find a component
 

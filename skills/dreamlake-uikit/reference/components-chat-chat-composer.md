@@ -123,7 +123,7 @@ export function ProjectDraft({ openCommands }: { openCommands: () => void }) {
 
 ## Model and capability choices
 
-Use `ChatComposer.Choice` for a single selection. Supply a `label`, current `value`, `onValueChange` and `options` with a stable `value`, visible `label` and optional `description`, `disabled` and `icon`. The host can pass `loading`, `error` and `valueLabel` while refreshing available models.
+Use `ChatComposer.Choice` for a single selection. Descriptions, options and the footer scroll together in a short panel. Supply a `label`, current `value`, `onValueChange` and `options` with a stable `value`, visible `label` and optional `description`, `disabled` and `icon`. The host can pass `loading`, `error` and `valueLabel` while refreshing available models.
 
 ## Resource insertion
 
