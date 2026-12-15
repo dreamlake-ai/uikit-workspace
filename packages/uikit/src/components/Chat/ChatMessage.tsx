@@ -356,7 +356,7 @@ export function ChatMessage({
                 dateTime={dateTime}
                 className={cn(
                   "min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted",
-                  !user && "order-last",
+                  !user && "order-1",
                   showControls &&
                     "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-75 pointer-fine:group-focus-within/chat-message:opacity-75",
                 )}
@@ -368,10 +368,11 @@ export function ChatMessage({
               <div
                 role="group"
                 aria-label="Message actions"
-                className={cn(
-                  "flex min-w-0 flex-wrap items-center gap-0.5",
-                  user && "justify-end",
-                )}
+                className={
+                  user
+                    ? "flex min-w-0 flex-wrap items-center justify-end gap-0.5"
+                    : "contents"
+                }
               >
                 {!readOnly && onReply && (
                   <MessageAction
