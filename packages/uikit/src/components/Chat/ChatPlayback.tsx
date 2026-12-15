@@ -1,5 +1,6 @@
+import { useDisclosureViewport } from "./ActivityRow";
 import { chatHoverItem } from "./chatItemStyles";
-import { ChatHoverSurface } from "./ChatHoverSurface";
+import { ChatHoverFallback } from "./ChatHoverSurface";
 import {
   AudioLines,
   Pause,
@@ -70,14 +71,19 @@ export function ChatPlayback({
 }: ChatPlaybackProps) {
   const [localOpen, setLocalOpen] = useState(false);
   const [showVolume, setShowVolume] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
   const enabled = useContext(ChatControlsEnabled);
   const volumeButton = useRef<HTMLButtonElement>(null);
   const id = useId();
   const active = status !== "idle" && status !== "error";
   const open = enabled && (controlled ?? localOpen);
+  const {
+    button: trigger,
+    detail,
+    prepareChange,
+  } = useDisclosureViewport<HTMLFieldSetElement>(open);
   const pending = status === "loading" || status === "waiting";
   function setOpen(next: boolean) {
+    prepareChange(next);
     if (controlled === undefined) setLocalOpen(next);
     onOpenChange?.(next);
     if (!next) setShowVolume(false);
@@ -123,10 +129,10 @@ export function ChatPlayback({
     </Button>
   );
   return (
-    <ChatHoverSurface>
+    <ChatHoverFallback>
       <div
         data-chat-playback=""
-        className="min-w-0 text-uikit-12 text-uikit-muted"
+        className="min-w-0 text-uikit-12 text-uikit-muted [[data-chat-message-footer]_&]:contents"
         onKeyDown={(event) => {
           if (event.key === "Escape" && open && !event.defaultPrevented) {
             event.stopPropagation();
@@ -138,11 +144,12 @@ export function ChatPlayback({
         {renderTrigger ? renderTrigger(triggerButton) : triggerButton}
         {open && (
           <fieldset
+            ref={detail}
             id={id}
             disabled={disabled}
             aria-label="Reply playback options"
             data-chat-playback-options=""
-            className="m-0 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-0 py-1 text-uikit-muted [&_[data-slot=slider-range]]:bg-current [&_[data-slot=slider-thumb]]:bg-current"
+            className="order-2 m-0 flex w-full min-w-0 basis-full flex-wrap items-center gap-1 rounded-lg border border-uikit-faint bg-uikit-ink-5 p-1.5 text-uikit-12 text-uikit-muted [&_[data-slot=slider-range]]:bg-current [&_[data-slot=slider-thumb]]:bg-current"
           >
             <div className="inline-flex items-center gap-1">
               {active && status !== "paused" ? (
@@ -156,7 +163,11 @@ export function ChatPlayback({
                     aria-label="Pause reading reply"
                     onClick={onPause}
                   >
-                    <Pause size={13} aria-hidden="true" />
+                    {pending ? (
+                      <Spinner size={13} aria-hidden="true" />
+                    ) : (
+                      <Pause size={13} aria-hidden="true" />
+                    )}
                   </Button>
                 )
               ) : (
@@ -185,7 +196,11 @@ export function ChatPlayback({
                   trigger.current?.focus({ preventScroll: true });
                 }}
               >
-                <Square size={12} aria-hidden="true" />
+                {pending && !onPause ? (
+                  <Spinner size={12} aria-hidden="true" />
+                ) : (
+                  <Square size={12} aria-hidden="true" />
+                )}
               </Button>
             </div>
             {speed !== undefined && onCycleSpeed && (
@@ -262,20 +277,8 @@ export function ChatPlayback({
                 )}
               </div>
             )}
-            {model && (
-              <ChatComposerChoice
-                {...model}
-                disabled={disabled || model.disabled}
-              />
-            )}
-            {voice && (
-              <ChatComposerChoice
-                {...voice}
-                disabled={disabled || voice.disabled}
-              />
-            )}
             <Button
-              className={chatHoverItem}
+              className={chatHoverItem + " ms-auto"}
               type="button"
               variant="action"
               size="sm"
@@ -285,6 +288,22 @@ export function ChatPlayback({
             >
               <X size={14} aria-hidden="true" />
             </Button>
+            {(model || voice) && (
+              <div className="flex min-w-0 basis-full gap-1 [&>[data-chat-choice]]:flex-1 [&>[data-chat-choice]>button]:w-full">
+                {model && (
+                  <ChatComposerChoice
+                    {...model}
+                    disabled={disabled || model.disabled}
+                  />
+                )}
+                {voice && (
+                  <ChatComposerChoice
+                    {...voice}
+                    disabled={disabled || voice.disabled}
+                  />
+                )}
+              </div>
+            )}
             {optionsError && (
               <div role="status" className="basis-full">
                 {optionsError}{" "}
@@ -304,19 +323,21 @@ export function ChatPlayback({
           </fieldset>
         )}
         {pending && (
-          <span role="status" className="inline-flex items-center gap-1">
-            <Spinner aria-hidden="true" />
+          <span role="status" className="sr-only">
             {status === "waiting"
               ? "Waiting for the next paragraph…"
               : "Preparing audio…"}
           </span>
         )}
         {error && (
-          <span role="status" className="block text-uikit-danger">
+          <span
+            role="status"
+            className="order-3 block basis-full text-uikit-danger"
+          >
             {error}
           </span>
         )}
       </div>
-    </ChatHoverSurface>
+    </ChatHoverFallback>
   );
 }

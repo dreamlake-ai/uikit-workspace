@@ -31,6 +31,9 @@ export function ChatThink({
         : record.status === "interrupted"
           ? "No summary arrived before the stream stopped."
           : "The provider did not share a summary for this turn.";
+  // The provider may end a step with blank lines and begin the next one with more.
+  // Keep single line breaks literal and use one small gap per paragraph.
+  const paragraphs = record.text.trim().split(/(\r?\n(?:[ \t]*\r?\n)+)/);
   return (
     <ReasoningBlock
       {...props}
@@ -53,7 +56,16 @@ export function ChatThink({
         ) : undefined
       }
     >
-      {record.text || unavailable}
+      {paragraphs.length === 1
+        ? paragraphs[0] || unavailable
+        : paragraphs.map((paragraph, index) => (
+            <span
+              key={index}
+              className={index % 2 ? "block h-1.5 whitespace-normal" : "block"}
+            >
+              {paragraph}
+            </span>
+          ))}
     </ReasoningBlock>
   );
 }

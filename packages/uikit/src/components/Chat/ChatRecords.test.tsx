@@ -383,3 +383,22 @@ it("routes only validated links, preserving native navigation on modified clicks
   expect(native).toHaveBeenCalledWith(false);
   expect(open).toHaveBeenCalledTimes(2);
 });
+it("keeps literal lines and avoids empty paragraphs at summary boundaries", async () => {
+  await act(() =>
+    root.render(
+      <chat.ChatThink
+        expanded
+        record={{
+          text: "\n  First\nline.\n\n \nSecond.\n\n",
+          status: "streaming",
+        }}
+      />,
+    ),
+  );
+  const detail = host.querySelector('[aria-label="Provider summary"]')!;
+  expect(Array.from(detail.children, (child) => child.textContent)).toEqual([
+    "First\nline.",
+    "\n\n \n",
+    "Second.",
+  ]);
+});

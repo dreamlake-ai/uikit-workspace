@@ -35,6 +35,6 @@ import { ChatThink } from "@dreamlake/uikit/chat";
 | `record` | `ChatSharedSummary` | Required | Supplies released text and its availability. |
 | `expanded` | `boolean` | `false` | Keep the full summary open within an existing disclosure. |
 
-A record supplies `text` and a `status` of `streaming`, `complete` or `interrupted`. Set `redacted` or `truncated` when the source reports that part is missing. Keep the original line breaks. When the source sends no summary record, omit the component.
+A record supplies `text` and a `status` of `streaming`, `complete` or `interrupted`. Set `redacted` or `truncated` when the source reports that part is missing. Single line breaks stay visible. A blank line separates paragraphs. The view trims outer whitespace and folds consecutive blank lines into one small gap. When the source sends no summary record, omit the component.
 
 [See the assembled chat.](/components/chat/#assembled-chat)

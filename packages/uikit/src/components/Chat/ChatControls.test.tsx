@@ -236,3 +236,31 @@ it("mounts a standalone option above the editor and enforces a disabled ancestor
   expect(choose).not.toHaveBeenCalled();
   expect(container.querySelector("[data-chat-popup]")).toBeNull();
 });
+
+it("keeps loading in the playback controls without adding a visible status row", async () => {
+  const render = (status: "loading" | "playing") =>
+    root.render(
+      <ChatPlayback
+        open
+        status={status}
+        onPlay={vi.fn()}
+        onPause={vi.fn()}
+        onStop={vi.fn()}
+      />,
+    );
+  await act(() => render("loading"));
+  const panel = container.querySelector("fieldset");
+  const pause = button("Pause reading reply");
+  expect(panel?.contains(pause)).toBe(true);
+  expect(
+    container
+      .querySelector('[role="status"]:not([aria-hidden=true])')
+      ?.classList.contains("sr-only"),
+  ).toBe(true);
+  await act(() => render("playing"));
+  expect(container.querySelector("fieldset")).toBe(panel);
+  expect(button("Pause reading reply")).toBe(pause);
+  expect(
+    container.querySelector('[role="status"]:not([aria-hidden=true])'),
+  ).toBeNull();
+});

@@ -157,9 +157,11 @@ function readingViewport(trigger: HTMLElement) {
   return nearest;
 }
 
-export function useDisclosureViewport(expanded: boolean) {
+export function useDisclosureViewport<T extends HTMLElement = HTMLDivElement>(
+  expanded: boolean,
+) {
   const button = useRef<HTMLButtonElement>(null);
-  const detail = useRef<HTMLDivElement>(null);
+  const detail = useRef<T>(null);
   const viewport = useRef<{ node: HTMLElement; top: number } | undefined>(
     undefined,
   );
