@@ -123,7 +123,11 @@ export function ProjectDraft({ openCommands }: { openCommands: () => void }) {
 
 ## Model and capability choices
 
-Use `ChatComposer.Choice` for a single selection. Descriptions, options and the footer scroll together in a short panel. Reopening the menu brings the selected option into view. Supply a `label`, current `value`, `onValueChange` and `options` with a stable `value`, visible `label` and optional `description`, `disabled` and `icon`. The host can pass `loading`, `error` and `valueLabel` while refreshing available models.
+Use `ChatComposer.Choice` for a choice such as a model. In the example, choose **Reasoning** and then choose its effort level. **Fast** applies immediately.
+
+For a dependent choice, set `onAdvance` on the parent option. In that callback, replace the label, value and options and supply `onBack` to return to the first list. The trigger stays anchored. Right arrow enters the next step. Left arrow or Escape returns focus to the parent option. Commit in `onValueChange` on the last step and clear pending state when `onOpenChange(false)` fires. Keep the trigger’s `valueLabel` and `triggerLabel` tied to the committed choice.
+
+Descriptions, options and the footer scroll together in a short panel. Reopening the menu brings the selected option into view. Supply a `label`, current `value`, `onValueChange` and `options` with a stable `value`, visible `label` and optional `description`, `disabled` and `icon`. The host can pass `loading`, `error` and `valueLabel` while refreshing available models.
 
 ## Resource insertion
 

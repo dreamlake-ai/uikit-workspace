@@ -1,8 +1,9 @@
 import { ChatHoverSurface, ChatHoverFallback } from "./ChatHoverSurface";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useContext,
   useRef,
   useState,
@@ -21,12 +22,16 @@ export interface ChatComposerOption {
   description?: string;
   disabled?: boolean;
   icon?: ReactNode;
+  /** Replace this list with a dependent choice, without committing or closing. */
+  onAdvance?: () => void;
 }
 export interface ChatComposerChoiceProps {
   label: string;
   value: string;
   options: readonly ChatComposerOption[];
   onValueChange?: (value: string) => void;
+  /** Return to the previous list in the same popup. */
+  onBack?: () => void;
   disabled?: boolean;
   compact?: boolean;
   icon?: ReactNode;
@@ -48,6 +53,7 @@ export function ChatComposerChoice({
   value,
   options,
   onValueChange,
+  onBack,
   disabled = false,
   compact = false,
   icon,
@@ -68,6 +74,7 @@ export function ChatComposerChoice({
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const focusWhenOpen = useRef<"first" | "last" | null>(null);
+  const parentValue = useRef<string | null>(null);
   const selected = options.find((option) => option.value === value);
   const enabled = useContext(ChatControlsEnabled);
   const interactive = enabled && !disabled && !!onValueChange;
@@ -98,10 +105,19 @@ export function ChatComposerChoice({
     const current = menu.current?.querySelector<HTMLButtonElement>(
       '[aria-checked="true"]:not(:disabled)',
     );
+    const previous =
+      !onBack && parentValue.current !== null
+        ? Array.from(rows ?? []).find(
+            (row) => row.value === parentValue.current,
+          )
+        : undefined;
     const target =
+      previous ??
       current ??
       rows?.[focusWhenOpen.current === "first" ? 0 : rows.length - 1] ??
       trigger.current;
+    if (!onBack) parentValue.current = null;
+    if (menu.current?.parentElement) menu.current.parentElement.scrollTop = 0;
     target?.focus({ preventScroll: true });
     // The popup height is constrained after placement. Reveal a previously
     // selected row without scrolling the transcript or the page beneath it.
@@ -115,8 +131,28 @@ export function ChatComposerChoice({
           viewport.scrollTop += row.bottom - bounds.bottom + 4;
       });
     }
-    focusWhenOpen.current = null;
+    if (rows?.length || !loading) focusWhenOpen.current = null;
   }
+  // The portal stays mounted between steps. Focus the checked option on entry
+  // and the row that opened this step when navigating back.
+  const inStep = !!onBack;
+  const stepped = inStep || options.some((option) => option.onAdvance);
+  const previousStep = useRef(inStep);
+  const lastValue = useRef(value);
+  useLayoutEffect(() => {
+    const changed = previousStep.current !== inStep;
+    const restored = inStep && lastValue.current !== value;
+    previousStep.current = inStep;
+    lastValue.current = value;
+    if (!visible) {
+      parentValue.current = null;
+      return;
+    }
+    if (changed || restored || (menu.current && focusWhenOpen.current)) {
+      focusWhenOpen.current ??= "first";
+      focusSelection();
+    }
+  });
   const iconContent = icon ?? selected?.icon;
   const name =
     triggerLabel ?? (selected ? label + ", " + selected.label : label);
@@ -182,20 +218,47 @@ export function ChatComposerChoice({
       </ChatHoverFallback>
       {visible && (
         <ChatAnchoredPopup
-          showArrow
+          showArrow={!stepped}
+          allowOverlap={stepped}
           anchor={trigger}
-          placement={compact ? "top-start" : "bottom-start"}
+          placement={stepped ? "top" : compact ? "top-start" : "bottom-start"}
           onReady={focusSelection}
           onDismiss={() => setOpen(false)}
+          onKeyDown={(event) => {
+            if (
+              onBack &&
+              (event.key === "Escape" || event.key === "ArrowLeft")
+            ) {
+              event.stopPropagation();
+              event.preventDefault();
+              onBack();
+            }
+          }}
           aria-label={label}
-          className="w-72"
+          className={stepped ? "w-72 border border-uikit-faint" : "w-72"}
           contentClassName="p-1.5"
         >
-          <h3 className="m-0 px-2 py-1.5 text-uikit-11 font-medium text-uikit-muted">
-            {label}
-          </h3>
+          {onBack ? (
+            <button
+              type="button"
+              aria-label="Back"
+              title="Back"
+              onClick={onBack}
+              className="sticky -top-1.5 z-10 flex min-h-8 w-full items-center gap-1.5 rounded-md bg-uikit-panel px-2 py-1.5 text-start text-uikit-12 font-medium hover:text-uikit-accent focus-visible:outline-uikit-accent"
+            >
+              <ChevronLeft size={14} aria-hidden="true" />
+              <span className="min-w-0 truncate">{label}</span>
+            </button>
+          ) : (
+            <h3 className="m-0 px-2 py-1.5 text-uikit-11 font-medium text-uikit-muted">
+              {label}
+            </h3>
+          )}
           {description != null && (
-            <div className="px-2 py-1 text-uikit-12 text-uikit-muted">
+            <div
+              id={id + "-description"}
+              className="px-2 py-1 text-uikit-12 text-uikit-muted"
+            >
               {description}
             </div>
           )}
@@ -204,6 +267,9 @@ export function ChatComposerChoice({
               id={id}
               ref={menu}
               role="menu"
+              aria-describedby={
+                description != null ? id + "-description" : undefined
+              }
               aria-label={label}
               className="flex min-w-0 flex-col"
               onKeyDown={(event) =>
@@ -214,6 +280,8 @@ export function ChatComposerChoice({
                 <button
                   type="button"
                   key={option.value}
+                  value={option.value}
+                  aria-haspopup={option.onAdvance ? "menu" : undefined}
                   role="menuitemradio"
                   aria-label={option.label}
                   aria-describedby={
@@ -227,8 +295,21 @@ export function ChatComposerChoice({
                   className={cn(
                     "flex min-h-8 min-w-0 items-start gap-2.5 p-2 text-uikit-12 aria-checked:font-medium disabled:opacity-50 pointer-coarse:min-h-9",
                     chatItemStyle,
+                    stepped && "aria-checked:bg-uikit-ink-5",
                   )}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowRight" && option.onAdvance) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      event.currentTarget.click();
+                    }
+                  }}
                   onClick={() => {
+                    if (option.onAdvance) {
+                      parentValue.current = option.value;
+                      option.onAdvance();
+                      return;
+                    }
                     close();
                     onValueChange?.(option.value);
                   }}
@@ -250,7 +331,18 @@ export function ChatComposerChoice({
                     )}
                   </span>
                   {value === option.value && (
-                    <Check size={13} aria-hidden="true" className="shrink-0" />
+                    <Check
+                      size={13}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0"
+                    />
+                  )}
+                  {option.onAdvance && (
+                    <ChevronRight
+                      size={13}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0 text-uikit-muted"
+                    />
                   )}
                 </button>
               ))}

@@ -23,7 +23,7 @@ Keep one `ChatActivity` for the turn. The open group shows the shared summary on
 | Tool calls | <a href="/components/chat/chat-tool-calls/">ChatToolCalls</a> | Open each call to inspect the available input, latency and result. |
 | Built-in Agent turn or delegated tasks | <a href="/components/chat/chat-activity/">ChatActivity</a> | Group a turn under one heading or trace a retry to the agent that made it. |
 | Suggested prompt | <a href="/components/chat/chat-prompts/">ChatPrompts</a> | Choose a starter or a follow-up question. |
-| Draft or running turn | <a href="/components/chat/chat-composer/">ChatComposer</a> | Edit, insert a resource, choose access, send or stop through the host. |
+| Draft or running turn | <a href="/components/chat/chat-composer/">ChatComposer</a> | Edit, insert a resource, choose a model and its effort level, set access, send or stop. |
 | Information request | <a href="/components/chat/chat-questions/">ChatQuestions</a> | Collect answers from one call or confirm individual requests. |
 | Permission request | <a href="/components/chat/chat-approval/">ChatApproval</a> | Review the proposed action and record an authorized decision. |
 

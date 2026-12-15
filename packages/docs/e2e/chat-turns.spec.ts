@@ -238,7 +238,19 @@ for (const width of [390, 1280]) {
       const current = page.getByRole("menuitemradio", { name: "Fast" });
       await expect(current).toBeFocused();
       await expect(current).toBeInViewport({ ratio: 0.99 });
-      await current.press("Escape");
+      const reasoning = page.getByRole("menuitemradio", { name: "Reasoning" });
+      await current.press("ArrowDown");
+      await expect(reasoning).toBeFocused();
+      await reasoning.press("ArrowRight");
+      const medium = page.getByRole("menuitemradio", { name: "Medium" });
+      await expect(medium).toBeFocused();
+      await medium.press("Escape");
+      await expect(reasoning).toBeFocused();
+      await reasoning.click();
+      await page.getByRole("menuitemradio", { name: "High" }).click();
+      await expect(
+        editor.getByRole("button", { name: "Model, Reasoning · High" }),
+      ).toBeFocused();
       await input.fill("/unknown");
       await expect(
         editor.getByRole("button", { name: "Send message" }),
