@@ -20,7 +20,8 @@ The host parses SSE, checks scope and merges each call by ID. UIKit receives the
 | Human message | <a href="/components/chat/chat-bubble/">ChatBubble</a> | Read the right-aligned request and copy its original text. |
 | Agent reply or published result | <a href="/components/chat/chat-reply/">ChatReply</a> | Read Markdown, inspect a result, copy the reply or use an allowed action. |
 | Released summary | <a href="/components/chat/chat-think/">ChatThink</a> | Open the summary the source shared and see when text was withheld or cut short. |
-| Observed work | <a href="/components/chat/chat-thought-chain/">ChatThoughtChain</a> | Inspect parallel agents, their tools, failures and separate retry attempts. |
+| Tool calls | <a href="/components/chat/chat-tool-calls/">ChatToolCalls</a> | Open each call to inspect the available input, latency and result. |
+| Mixed work or delegated tasks | <a href="/components/chat/chat-activity/">ChatActivity</a> | Group a turn under one heading or trace a retry to the agent that made it. |
 | Suggested prompt | <a href="/components/chat/chat-prompts/">ChatPrompts</a> | Choose a starter or a follow-up question. |
 | Draft or running turn | <a href="/components/chat/chat-composer/">ChatComposer</a> | Edit, insert a resource, choose access, send or stop through the host. |
 | Information request | <a href="/components/chat/chat-questions/">ChatQuestions</a> | Collect answers from one call or confirm individual requests. |

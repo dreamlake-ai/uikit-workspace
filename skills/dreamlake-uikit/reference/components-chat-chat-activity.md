@@ -1,25 +1,24 @@
-# ChatThoughtChain
+# ChatActivity
 
-[Step through a running call and its receipt](/components/chat/#follow-one-stream). Each new attempt gets its own ID.
+Use one disclosure when a Built-in Agent turn contains both a shared summary and tool calls. For a summary alone use [ChatThink](/components/chat/chat-think/). For a list of calls use [ChatToolCalls](/components/chat/chat-tool-calls/).
 
-ChatThoughtChain groups observable work in one turn. A chain can contain only tool calls. [ChatThink](/components/chat/chat-think/) displays a shared reasoning summary when one exists.
+## One turn, one heading
 
-## Inspect tool calls
-
-Open **Read sign-in trace** to inspect the input, duration and returned data. The tool read the file successfully. The test recorded inside it timed out.
+Open **Worked** to see what the reviewer compared. Expand **Read browser report** to see why the check needs a rerun. The reply stays outside the disclosure.
 
 ## Parallel agents and a retry
 
-Active tools and failures stay visible while the reader inspects an answer.
-
-Open Read integration report to inspect the failed attempt. Its replacement has a separate ID. The browser reader appears under the web reviewer because the source identifies its parent.
+When the source identifies a parent agent, group its work underneath it. Open **Read integration report** to inspect the failed attempt. The replacement has its own ID.
 
 ## Smallest example
 
 ```tsx
-import { ChatThoughtChain } from "@dreamlake/uikit/chat";
+import { ChatActivity } from "@dreamlake/uikit/chat";
 
-<ChatThoughtChain items={[{ id: "ci", kind: "tool", label: "Check tests", status: "running" }]} />
+<ChatActivity items={[
+  { id: "review", kind: "agent", label: "Release reviewer", status: "running" },
+  { id: "ci", parentId: "review", kind: "tool", label: "Read browser report", status: "running" }
+]} />
 ```
 
 ## Props
@@ -35,5 +34,9 @@ import { ChatThoughtChain } from "@dreamlake/uikit/chat";
 | `children` | `ReactNode` | Omitted | Append extra authorized content inside the open group. |
 
 Each item has `id`, `kind`, `label` and `status`. Supply optional `detail`, public `progress` or an explicit `parentId`. The same attempt keeps its ID as its status changes. Unknown parents stay at the top level. Escape closes detail in place and returns focus to the row.
+
+## Migrating from ChatThoughtChain
+
+`ChatThoughtChain` remains an alias of `ChatActivity`. Rename the import for an existing mixed timeline. For tools alone, pass the tool rows as `calls` to [ChatToolCalls](/components/chat/chat-tool-calls/). Only show a summary supplied by the source.
 
 [See the assembled chat.](/components/chat/#assembled-chat)

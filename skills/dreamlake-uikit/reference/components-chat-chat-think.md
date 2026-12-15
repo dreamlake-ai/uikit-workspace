@@ -4,7 +4,7 @@
 
 Use a single **Thinking** disclosure for the summary the provider shared. Append new fragments to the same record so the reader can leave it open while the answer arrives.
 
-Press Enter or Space to read the comparison. Escape returns focus to **Thinking**. [See it alongside tool calls](/components/chat/#follow-one-stream).
+The hover background leaves room on both sides of the label and chevron. Press Enter or Space to read the comparison. Escape returns focus to **Thinking**. Use [ChatToolCalls](/components/chat/chat-tool-calls/) for tool results or [ChatActivity](/components/chat/chat-activity/) for a combined turn.
 
 ## Smallest example
 

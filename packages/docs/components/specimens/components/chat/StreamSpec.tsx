@@ -3,9 +3,9 @@ import { Button } from "@dreamlake/uikit";
 import {
   ChatBubble,
   ChatThink,
-  ChatThoughtChain,
+  ChatToolCalls,
   ChatReply,
-  type ChatActivityItem,
+  type ChatToolCall,
 } from "@dreamlake/uikit/chat";
 
 // A shortened local fixture. No request leaves this page.
@@ -72,7 +72,7 @@ export function StreamSpec() {
     "Append the missing check",
     "Finish the reply",
   ];
-  const calls = new Map<string, ChatActivityItem>();
+  const calls = new Map<string, ChatToolCall>();
   let summary = "",
     reply = "";
   for (const event of events.slice(0, step)) {
@@ -81,7 +81,7 @@ export function StreamSpec() {
       const id = event.toolCallId;
       calls.set(id, {
         id,
-        kind: "tool",
+        name: event.name,
         label:
           event.name === "dreamlake_note_read"
             ? "Read checklist"
@@ -183,7 +183,7 @@ export function StreamSpec() {
             }}
           />
         )}
-        {!!items.length && <ChatThoughtChain items={items} defaultOpen />}
+        {!!items.length && <ChatToolCalls calls={items} defaultOpen />}
         {reply && (
           <ChatReply
             className="p-0"

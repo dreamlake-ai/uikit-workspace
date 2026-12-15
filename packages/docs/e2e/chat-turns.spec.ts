@@ -205,18 +205,36 @@ for (const width of [390, 1280]) {
         name: "Thinking",
         exact: true,
       });
+      await thinking.hover();
+      const inset = await thinking.evaluate((button) => {
+        const bounds = button.getBoundingClientRect();
+        const label = button.querySelector("span")!.getBoundingClientRect();
+        const icon = button.querySelector("svg")!.getBoundingClientRect();
+        return [
+          label.left - bounds.left,
+          bounds.right - icon.right,
+          bounds.height,
+        ];
+      });
+      expect(inset[0]).toBeGreaterThanOrEqual(8);
+      expect(inset[1]).toBeGreaterThanOrEqual(8);
+      expect(inset[2]).toBeGreaterThanOrEqual(28);
       await thinking.press("Enter");
       await expect(
         page.getByRole("region", { name: "Provider summary" }),
       ).toContainText("commit IDs");
       await thinking.press("Escape");
       await expect(thinking).toHaveAttribute("aria-expanded", "false");
-      await page.goto("/components/chat/chat-thought-chain/");
+      await page.goto("/components/chat/chat-tool-calls/");
       await page.waitForLoadState("networkidle");
       await page
         .getByRole("button", { name: "Read sign-in trace, Complete" })
         .first()
         .click();
+      await expect(page.locator("[data-chat-tool-calls]")).toHaveCount(1);
+      await expect(
+        page.locator("[data-chat-activity],[data-reasoning-preview]"),
+      ).toHaveCount(0);
       const detail = page
         .getByRole("region", { name: "Activity details" })
         .first();
@@ -229,6 +247,46 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("region", { name: "Activity details" }),
       ).toHaveCount(2);
+    });
+    test("one activity header groups a public summary and tools independently from the reply", async ({
+      page,
+    }) => {
+      await page.goto("/components/chat/chat-activity/");
+      await page.waitForLoadState("networkidle");
+      const activity = page.locator("[data-chat-activity]").first();
+      const toggle = activity.getByRole("button", {
+        name: /Worked.*Thinking.*2 tool calls/,
+      });
+      await expect(
+        activity.getByRole("region", { name: "Provider summary" }),
+      ).toHaveCount(0);
+      await toggle.click();
+      await expect(
+        activity.getByRole("region", { name: "Provider summary" }),
+      ).toHaveCount(1);
+      await expect(
+        activity.getByRole("button", { name: "Thinking", exact: true }),
+      ).toHaveCount(0);
+      const call = activity.getByRole("button", {
+        name: /Read browser report/,
+      });
+      await call.click();
+      await expect(
+        activity.getByText(/link to build 421 expired/),
+      ).toBeVisible();
+      await call.press("Escape");
+      await expect(call).toBeFocused();
+      await toggle.click();
+      await expect(
+        page.getByText("Wait to merge PR #42.", { exact: true }),
+      ).toBeVisible();
+      const agents = page.locator("[data-chat-activity]").nth(1);
+      await agents
+        .getByRole("button", { name: /Read integration report/ })
+        .click();
+      await expect(
+        agents.getByText(/report for build 420 expired/),
+      ).toBeVisible();
     });
     test("supports descriptions, full row hit areas and free answers", async ({
       page,
