@@ -1,9 +1,14 @@
 {
-  "current": "0.3.52",
+  "current": "0.3.53",
   "aliases": {
     "latest": "https://uikit.dreamlake.ai"
   },
   "versions": [
+    {
+      "version": "0.3.53",
+      "url": "https://v-0-3-53.uikit.dreamlake.ai",
+      "date": "2026-12-15"
+    },
     {
       "version": "0.3.52",
       "url": "https://v-0-3-52.uikit.dreamlake.ai",

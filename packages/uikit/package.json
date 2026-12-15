@@ -1,6 +1,6 @@
 {
   "name": "@dreamlake/uikit",
-  "version": "0.3.52",
+  "version": "0.3.53",
   "description": "DreamLake UI kit — primitives + tokens",
   "license": "MIT",
   "type": "module",
@@ -16,7 +16,8 @@
     "./list": "./src/list.ts",
     "./chat-sources": "./src/chat-sources.ts",
     "./outline": "./src/outline.ts",
-    "./chat": "./src/chat.ts"
+    "./chat": "./src/chat.ts",
+    "./terminal": "./src/terminal.ts"
   },
   "files": [
     "dist",
@@ -49,6 +50,10 @@
       "./chat": {
         "types": "./dist/chat.d.ts",
         "import": "./dist/chat.js"
+      },
+      "./terminal": {
+        "types": "./dist/terminal.d.ts",
+        "import": "./dist/terminal.js"
       }
     }
   },
@@ -61,11 +66,19 @@
   "peerDependencies": {
     "lucide-react": ">=1.0.0",
     "react": "*",
-    "react-dom": "*"
+    "react-dom": "*",
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-image": "0.9.0"
   },
   "peerDependenciesMeta": {
     "lucide-react": {
       "optional": false
+    },
+    "@xterm/xterm": {
+      "optional": true
+    },
+    "@xterm/addon-image": {
+      "optional": true
     }
   },
   "dependencies": {
@@ -85,6 +98,8 @@
     "lucide-react": "^1.7.0",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-image": "0.9.0"
   }
 }
