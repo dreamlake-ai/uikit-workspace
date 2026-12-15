@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChatComposer, ChatReply, ChatBubble } from "@dreamlake/uikit/chat";
 
 export function ChatComposerStatesSpec() {
+  const [workspace, setWorkspace] = useState("release");
   const [draft, setDraft] = useState("");
   const [request, setRequest] = useState(
     "Compare the failing sign-in run with build 420.",
@@ -25,7 +26,14 @@ export function ChatComposerStatesSpec() {
       <ChatComposer
         value={draft}
         onValueChange={setDraft}
-        context="@release"
+        namespace={{
+          value: workspace,
+          options: [
+            { slug: "release", name: "Release engineering" },
+            { slug: "qa", name: "Quality assurance" },
+          ],
+          onChange: setWorkspace,
+        }}
         status={running ? "streaming" : "idle"}
         onQueue={() => {
           setQueued([...queued, draft]);

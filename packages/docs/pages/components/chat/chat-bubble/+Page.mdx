@@ -16,6 +16,8 @@ Use ChatBubble for a message the user sent. The text sits in a right-aligned bub
   <ChatBubbleSpec />
 </Preview>
 
+The optional attachment slot displays previews supplied by the host. The Built-in Agent composer supports resource references and has no general file upload button. The preview floats beside its file so the other attachments stay in place. Press Escape to dismiss it.
+
 Open **unit-tests.csv** to see the three suite totals or **browser.log** to see when the redirect stalled. Select **Retry** to move the local message from failed to sent, then try Reply. Choose **View source** to inspect the original punctuation. Copy preserves the Markdown, including `:memo[release-checklist]`. Expand the last request to see the whole checklist.
 
 ## Smallest example
@@ -39,7 +41,7 @@ import { ChatBubble } from "@dreamlake/uikit/chat";
 | `dateTime` | `string` | Omitted | Machine-readable value for the time element. |
 | `status` | `string` | Omitted | Display the host’s status for this message. |
 | `children` | `ReactNode` | Body from source | Override the rendered body and keep the original source for Copy. |
-| `attachments` | `ReactNode` | Omitted | Place authorized files above the bubble. Use `ChatBubble.Attachment` with a label, optional kind and inline preview children. |
+| `attachments` | `ReactNode` | Omitted | Place authorized files above the bubble. Use `ChatBubble.Attachment` with a label, optional kind and preview children. |
 | `actions` | `ReactNode` | Omitted | Extra actions supplied by the host. Pass only actions allowed in this view. |
 | `references` | `Record<string, { title: string, href: string }>` | Omitted | Map exact directive text to a title and a link this viewer may open. Omit the map for inert previews. |
 | `renderDirective` | `ChatContentProps["renderDirective"]` | Omitted | Render DreamLake directives through a live, authorized renderer. |

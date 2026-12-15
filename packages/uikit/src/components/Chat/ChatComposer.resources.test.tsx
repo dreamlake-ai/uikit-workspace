@@ -280,3 +280,34 @@ it.each(["/re", "/unknown", "/review login"])(
     expect(send).not.toHaveBeenCalled();
   },
 );
+
+it("reserves namespace Backspace for an idle editor at a collapsed start", async () => {
+  const namespace = {
+    value: "release",
+    options: [{ slug: "release", name: "Release" }],
+    onChange: vi.fn(),
+  };
+  const input = await open("Draft", 0, 2, { namespace });
+  const search = () => host.querySelector('[role="combobox"]');
+  await key(input, "Backspace");
+  expect(search()).toBeNull();
+  input.setSelectionRange(0, 0);
+  for (const modifier of [
+    { isComposing: true },
+    { metaKey: true },
+    { altKey: true },
+    { ctrlKey: true },
+  ]) {
+    await key(input, "Backspace", modifier);
+    expect(search()).toBeNull();
+  }
+  await key(input, "Backspace");
+  expect(search()).toBe(document.activeElement);
+  await key(search() as HTMLElement, "Escape");
+  expect(input).toBe(document.activeElement);
+  expect(input.value).toBe("Draft");
+  await open("Draft", 0, 0, { namespace, status: "streaming" });
+  await key(input, "Backspace");
+  expect(search()).toBeNull();
+  expect(namespace.onChange).not.toHaveBeenCalled();
+});

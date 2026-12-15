@@ -17,11 +17,6 @@ export {
   type ChatToolCall,
 } from "./ChatToolCalls";
 export {
-  /** @deprecated Use ChatActivity for mixed work or ChatToolCalls for tools. */
-  ChatThoughtChain,
-  type ChatThoughtChainProps,
-} from "./ChatThoughtChain";
-export {
   ChatPrompts,
   type ChatPromptsProps,
   type ChatPrompt,
@@ -39,3 +34,4 @@ export type {
   ChatComposerResources,
 } from "./ChatComposerResources";
 export type { ChatPanelTranscriptOptions } from "./ChatPanel";
+export type { ChatLinkResolver } from "./ChatLink";

@@ -1,3 +1,4 @@
+import { ChatAnchoredPopup } from "./ChatAnchoredPopup";
 import { ChatHoverSurface } from "./ChatHoverSurface";
 import { Paperclip, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
@@ -37,10 +38,10 @@ export function ChatAttachment({
   const trigger = useRef<HTMLButtonElement>(null);
   const hasPreview = children != null;
   const open = hasPreview && !disabled && (controlledOpen ?? localOpen);
-  function toggle(next: boolean) {
+  function toggle(next: boolean, restoreFocus = true) {
     if (controlledOpen === undefined) setLocalOpen(next);
     onOpenChange?.(next);
-    if (!next) trigger.current?.focus({ preventScroll: true });
+    if (!next && restoreFocus) trigger.current?.focus({ preventScroll: true });
   }
   const content = (
     <>
@@ -67,10 +68,7 @@ export function ChatAttachment({
           toggle(false);
         }
       }}
-      className={cn(
-        "flex min-w-0 max-w-full flex-col items-start",
-        open && "basis-full",
-      )}
+      className="flex min-w-0 max-w-full flex-col items-start"
     >
       <ChatHoverSurface>
         <div className="inline-flex max-w-full items-center rounded-md bg-uikit-ink-5">
@@ -82,7 +80,11 @@ export function ChatAttachment({
               aria-label={"Preview " + label}
               aria-expanded={open}
               aria-controls={open ? previewId : undefined}
-              className={cn(chip, chatItemStyle, "aria-expanded:font-medium")}
+              className={cn(
+                chip,
+                chatItemStyle,
+                "aria-expanded:bg-uikit-ink-5",
+              )}
               onClick={() => toggle(!open)}
             >
               {content}
@@ -107,13 +109,20 @@ export function ChatAttachment({
         </div>
       </ChatHoverSurface>
       {open && (
-        <section
-          id={previewId}
-          aria-label={label + " preview"}
-          className="mt-1 min-w-0 max-w-full rounded-lg border border-uikit-faint px-3 py-2 text-start text-uikit-12"
+        <ChatAnchoredPopup
+          anchor={trigger}
+          placement="top-end"
+          onDismiss={() => toggle(false, false)}
+          className="w-max"
         >
-          <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>
-        </section>
+          <section
+            id={previewId}
+            aria-label={label + " preview"}
+            className="min-w-0 max-w-full px-2 py-2 text-start text-uikit-12"
+          >
+            <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>
+          </section>
+        </ChatAnchoredPopup>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import {
   AgentChatToolbar,
   agentChatToolbarButtonClass,
 } from "./AgentChatToolbar";
+import { ChatNamespacePicker, type ChatNamespace } from "./ChatNamespacePicker";
 import { ChatComposerChoice } from "./ChatComposerChoice";
 import { useComposedRef } from "../../lib/useModalPresence";
 import { chatHoverItem } from "./chatItemStyles";
@@ -48,6 +49,7 @@ export interface ChatComposerProps extends Omit<
   /** Use this override when an attachment alone can be sent. */
   canSend?: boolean;
   placeholder?: string;
+  namespace?: ChatNamespace;
   context?: ReactNode;
   /** Reserve room on every line for a fixed context control. */
   contextPlacement?: "first-line" | "gutter";
@@ -84,14 +86,34 @@ export function ChatComposer({
   commands,
   actions,
   attachments,
-  context,
-  contextPlacement = "first-line",
+  namespace,
+  context: customContext,
+  contextPlacement = namespace ? "gutter" : "first-line",
   className,
   ...props
 }: ChatComposerProps) {
   const contextId = useId();
   const composing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const context = namespace ? (
+    <ChatNamespacePicker
+      namespace={namespace}
+      trigger={trigger}
+      editor={input}
+      disabled={
+        !!(
+          namespace.disabled ||
+          status !== "idle" ||
+          disabled ||
+          readOnly ||
+          !namespace.options.length
+        )
+      }
+    />
+  ) : (
+    customContext
+  );
   const editorRef = useComposedRef(input, inputRef);
   const prefix = useRef<HTMLSpanElement>(null);
   const custom = children != null;
@@ -349,6 +371,21 @@ export function ChatComposer({
                       !editable
                     )
                       return;
+                    if (
+                      event.key === "Backspace" &&
+                      trigger.current &&
+                      !trigger.current.disabled &&
+                      !event.metaKey &&
+                      !event.ctrlKey &&
+                      !event.altKey &&
+                      event.currentTarget.selectionStart === 0 &&
+                      event.currentTarget.selectionEnd === 0
+                    ) {
+                      event.preventDefault();
+                      picker.close();
+                      trigger.current.click();
+                      return;
+                    }
                     if (
                       picker.keyDown(event) ||
                       event.key !== "Enter" ||

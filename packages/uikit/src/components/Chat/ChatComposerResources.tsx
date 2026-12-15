@@ -302,6 +302,11 @@ export function useComposerPicker(
         close();
 
         break;
+      case "Home":
+      case "End":
+        if (!slash || !rows.length) return false;
+        setActive(event.key === "Home" ? 0 : rows.length - 1);
+        break;
       case "ArrowDown":
         if (rows.length) setActive((selected + 1) % rows.length);
         break;
@@ -363,7 +368,8 @@ export function useComposerPicker(
             key={row.id}
             id={id + "-" + index}
             aria-selected={selected === index}
-            className="block min-h-9 w-full min-w-0 cursor-pointer rounded-md border-0 px-2.5 py-[7px] text-left font-uikit-ui text-[12.5px] leading-[17px] hover:bg-uikit-ink-5 aria-selected:bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
+            className="block min-h-9 w-full min-w-0 cursor-pointer rounded-md border-0 px-2.5 py-[7px] text-left font-uikit-ui text-[12.5px] leading-[17px] bg-transparent aria-selected:bg-uikit-ink-5 aria-selected:text-uikit-ink"
+            onPointerMove={() => setActive(index)}
             onPointerDown={(event) => event.preventDefault()}
             onClick={() => choose(row)}
           >

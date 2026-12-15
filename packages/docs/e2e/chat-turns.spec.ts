@@ -7,6 +7,67 @@ for (const width of [390, 1280]) {
       colorScheme: width === 390 ? "dark" : "light",
       reducedMotion: "reduce",
     });
+    test("one command highlight and a searchable workspace preserve the draft", async ({
+      page,
+    }) => {
+      await page.goto("/components/chat/chat-composer/");
+      await page.waitForLoadState("networkidle");
+      const panel = page.getByRole("region", { name: "Release review" });
+      const input = panel.getByRole("textbox", {
+        name: "Message",
+        exact: true,
+      });
+      await input.fill("/");
+      const selected = panel.getByRole("option", { selected: true });
+      await expect(selected).toContainText("/review");
+      await input.press("ArrowDown");
+      await expect(selected).toContainText("/tests");
+      await panel.getByRole("option").first().hover();
+      await expect(selected).toContainText("/review");
+      await input.press("ArrowUp");
+      await expect(selected).toContainText("/tests");
+      await input.press("Enter");
+      await expect(input).toHaveValue(/Compare the unit/);
+      await input.fill("Keep this draft");
+      await input.press("Home");
+      await input.press("Backspace");
+      const search = panel.getByRole("combobox");
+      await expect(search).toBeFocused();
+      await search.fill("quality");
+      await search.press("Enter");
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue("Keep this draft");
+      await input.fill(":memo[");
+      await expect(panel.getByRole("option")).toHaveText(/Sign-in trace/);
+      await input.press("Escape");
+      await panel.getByRole("button", { name: "Workspace: qa" }).click();
+      await search.press("Escape");
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue(":memo[");
+    });
+    test("layout links restore closed sessions while external links keep native targets", async ({
+      page,
+    }) => {
+      await page.goto("/components/chat/chat-panel/");
+      await page.waitForLoadState("networkidle");
+      const panel = page.getByRole("region", { name: "Release conversation" });
+      const input = panel.getByRole("textbox");
+      await input.fill("Inspect the session cookie");
+      await expect(
+        panel.getByRole("link", { name: "sign-in trace" }),
+      ).toHaveAttribute("target", "_blank");
+      await panel.getByRole("link", { name: "report review" }).click();
+      await expect(page).not.toHaveURL(/#report-review/);
+      await panel.getByRole("button", { name: "Close Report review" }).click();
+      await expect(input).toHaveValue("Inspect the session cookie");
+      await panel.getByRole("link", { name: "report review" }).click();
+      await expect(panel.getByRole("tab")).toHaveCount(2);
+      await panel.getByRole("tab", { name: "Report review" }).press("Delete");
+      await panel.getByRole("button", { name: "Close Release checks" }).click();
+      await expect(panel.getByRole("tab")).toHaveCount(0);
+      await panel.getByRole("button", { name: /Release checks/ }).click();
+      await expect(input).toHaveValue("Inspect the session cookie");
+    });
     test("a command previews Markdown without sending and preserves the original source", async ({
       page,
     }) => {
@@ -38,18 +99,18 @@ for (const width of [390, 1280]) {
       const group = page
         .getByRole("region", { name: "Agent questions" })
         .first();
+      await expect(group.getByRole("tab")).toHaveCount(0);
       await group.getByLabel("Latest main build").click();
-      await expect(group.getByRole("tab").nth(1)).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
+      await expect(
+        group.locator("[data-chat-question-step]").nth(1),
+      ).toHaveAttribute("aria-current", "step");
       await group.getByLabel("Unit tests").click();
       await group.getByLabel("Mobile layout").click();
       await group.getByRole("button", { name: "Next question" }).click();
       await group.getByRole("textbox").fill("Release risks");
-      await group.getByRole("tab").nth(1).click();
+      await group.locator("[data-chat-question-step]").nth(1).click();
       await expect(group.getByLabel("Mobile layout")).toBeChecked();
-      await group.getByRole("tab").nth(2).click();
+      await group.locator("[data-chat-question-step]").nth(2).click();
       await expect(group.getByRole("textbox")).toHaveValue("Release risks");
       await group.getByRole("button", { name: "Submit answers" }).click();
       await expect(
@@ -70,7 +131,19 @@ for (const width of [390, 1280]) {
       await panel.getByRole("tab", { name: "PR and test review" }).click();
       await expect(input).toHaveValue("Save this draft");
       const next = page.getByRole("button", { name: "Next event" });
-      for (let i = 0; i < 10; i++) await next.click();
+      await next.click();
+      await next.click();
+      const disclosure = page
+        .getByRole("button", { name: /Working.*Thinking/ })
+        .first();
+      await disclosure.click();
+      const initial = await disclosure.elementHandle();
+      for (let i = 2; i < 10; i++) await next.click();
+      expect(
+        await initial!.evaluate(
+          (n) => n.isConnected && n.getAttribute("aria-expanded") === "false",
+        ),
+      ).toBe(true);
       await page
         .locator("summary")
         .filter({ hasText: "Merged view data" })
@@ -96,12 +169,15 @@ for (const width of [390, 1280]) {
     }) => {
       await page.goto("/components/chat/chat-bubble/");
       await page.waitForLoadState("networkidle");
+      const log = page.getByRole("button", { name: /browser.log/ });
+      const position = await log.boundingBox();
       await page.getByRole("button", { name: /unit-tests.csv/ }).click();
       const preview = page.getByRole("region", {
         name: "unit-tests.csv preview",
       });
       await expect(preview).toContainText("suite,passed,failed,seconds");
       await expect(preview).toContainText("redirect,4,0,8");
+      expect(await log.boundingBox()).toEqual(position);
       const right = async (element: typeof preview) =>
         element.evaluate((node) => node.getBoundingClientRect().right);
       expect(
@@ -304,11 +380,10 @@ for (const width of [390, 1280]) {
         (await group.boundingBox())!.width - 35,
       );
       await row.click({ position: { x: rect!.width - 12, y: 12 } });
-      await expect(group.getByRole("tab").nth(1)).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
-      await group.getByRole("tab").first().click();
+      await expect(
+        group.locator("[data-chat-question-step]").nth(1),
+      ).toHaveAttribute("aria-current", "step");
+      await group.locator("[data-chat-question-step]").first().click();
       await group.getByRole("textbox").fill("release/421");
       await expect(option).not.toBeChecked();
       await group.getByRole("button", { name: "Next question" }).click();

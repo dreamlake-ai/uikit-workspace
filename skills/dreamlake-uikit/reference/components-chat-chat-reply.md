@@ -4,7 +4,7 @@
 
 Use ChatReply for an agent answer. Pass the authorized Markdown or the ordered blocks from the message. Copy and other actions start on the left.
 
-Open either reference to read the example checklist or sign-in trace in another tab. Copy preserves the original Markdown.
+Open either reference to read the example checklist or sign-in trace in another tab. A [ChatPanel](/components/chat/chat-panel/) can route each link to a workspace view or a browser tab through `resolveLink`. Copy preserves the original Markdown.
 
 ## Smallest example
 

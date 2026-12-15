@@ -1,6 +1,6 @@
 # ChatToolCalls
 
-Pass one receipt per attempt. The tool list works on its own, even when the agent shared no reasoning summary.
+Use this list for a dedicated call inspector. In a Built-in Agent turn, keep updating the tool rows in [ChatActivity](/components/chat/chat-activity/) from the first event. Pass one receipt per attempt. The tool list works on its own, even when the agent shared no reasoning summary.
 
 ## Inspect tool calls
 

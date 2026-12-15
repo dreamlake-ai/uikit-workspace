@@ -16,6 +16,10 @@ Use ChatComposer for a multiline draft beneath a conversation. Supply the draft 
 
 ## Write a message or choose a command
 
+Select **@release** or press Backspace at the start of the draft. Switch to **@qa** and search for a Memo to see how the available resources change. Switching keeps your draft and resets access to read-only. The switch is disabled during a running turn.
+
+Type `/` and use Up or Down to move the highlight. Home and End jump to the first or last command. Moving the pointer selects the same row that Enter will use.
+
 Place the caret after `:memo`, select a Memo and try **Preview**. Open the command button over your draft and press Escape to keep writing. Try `/review PR #43` in an empty input. Selecting a command fills the draft. Only Send adds a message.
 
 <Preview source={source} filename="ChatComposerSpec.tsx">
@@ -60,6 +64,7 @@ export function Draft() {
 | `maxLength` | `number` | 8000 | Maximum draft length in the built-in textarea. |
 | `sendLabel` | `string` | `"Send message"` | Accessible name for the idle submit action. |
 | `placeholder` | `string` | Depends on view | “Write a message…” while idle, “Steer the agent…” during a response, or “Saved conversation · read only” for a saved input. |
+| `namespace` | `{ value, options, onChange, disabled? }` | None | Controlled workspace prefix. Each option supplies `slug` and `name`. The host supplies permitted workspaces and updates the resource scope when the selected slug changes. Takes precedence over `context`. |
 | `context` | `ReactNode` | None | Context prefix inside the editor. |
 | `contextPlacement` | `"first-line" \| "gutter"` | `"first-line"` | Reserve space on the first line or on every line. |
 | `permissions` | `ChatComposerPermissionsProps` | None | Show the Built-in Agent permission control. Disable it while a turn is submitting or streaming. |
@@ -103,14 +108,17 @@ import { ChatComposer } from "@dreamlake/uikit/chat";
 
 export function ProjectDraft({ openCommands }: { openCommands: () => void }) {
   const [draft, setDraft] = useState("");
+  const [workspace, setWorkspace] = useState("release");
   return (
     <ChatComposer
       value={draft}
       onValueChange={setDraft}
-      context="@release"
-      contextPlacement="gutter"
+      namespace={{ value: workspace, onChange: setWorkspace, options: [
+        { slug: "release", name: "Release engineering" },
+        { slug: "qa", name: "Quality assurance" }
+      ] }}
       toolbar={
-        <ChatComposer.Toolbar namespace="release">
+        <ChatComposer.Toolbar namespace={workspace}>
           <button type="button" aria-label="Open in-chat slash commands"
             className={ChatComposer.toolbarButtonClass()} onClick={openCommands}>
             <Command size={13} aria-hidden />

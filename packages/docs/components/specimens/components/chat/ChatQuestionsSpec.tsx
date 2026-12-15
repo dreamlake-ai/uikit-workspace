@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { ChatQuestions, type ChatQuestionItem } from "@dreamlake/uikit/chat";
+import {
+  ChatPanel,
+  ChatBubble,
+  ChatReply,
+  ChatQuestions,
+  type ChatQuestionItem,
+} from "@dreamlake/uikit/chat";
 
 const scope = {
   sourceId: "local-review",
@@ -84,29 +90,87 @@ const questions: ChatQuestionItem[] = [
 ];
 export function ChatQuestionsSpec() {
   const [submitted, setSubmitted] = useState<string[]>();
-  if (submitted)
-    return (
-      <div className="grid gap-3 text-uikit-13">
-        <span role="status">All three answers submitted together.</span>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          {submitted.map((answer, index) => (
-            <div key={index} className="contents">
-              <dt className="text-uikit-muted">{questions[index].tabLabel}</dt>
-              <dd className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {answer}
-              </dd>
+  const { selectedId, panelProps } = ChatPanel.useSessions([
+    { id: "release", title: "PR #42" },
+    { id: "trace", title: "Sign-in trace" },
+  ]);
+  return (
+    <ChatPanel
+      {...panelProps}
+      aria-label="Review scope"
+      className="mx-auto h-[min(40rem,85svh)] sm:h-[min(37rem,85svh)] w-full max-w-xl"
+    >
+      <div className="px-[13px] py-3">
+        <div hidden={selectedId !== "release"}>
+          <ChatBubble
+            className="px-3"
+            sender="You"
+            source="Compare PR #42 and draft the release note."
+          />
+          <ChatReply
+            className="px-3"
+            sender="Release reviewer"
+            source="I need three details before I run the comparison."
+          />
+          {submitted ? (
+            <div className="rounded-xl bg-uikit-ink-5 p-3">
+              <Answers
+                submitted={submitted}
+                reset={() => setSubmitted(undefined)}
+              />
             </div>
-          ))}
-        </dl>
-        <button
-          type="button"
-          className="text-uikit-muted hover:underline"
-          onClick={() => setSubmitted(undefined)}
-        >
-          Start again
-        </button>
+          ) : (
+            <ReviewQuestions setSubmitted={setSubmitted} />
+          )}
+        </div>
+        {selectedId === "trace" && (
+          <>
+            <ChatBubble sender="You" source="Where did sign-in stop?" />
+            <ChatReply
+              sender="Browser reviewer"
+              source="Build 421 returned to the login form after the callback. Build 420 reached the dashboard."
+            />
+          </>
+        )}
       </div>
-    );
+    </ChatPanel>
+  );
+}
+function Answers({
+  submitted,
+  reset,
+}: {
+  submitted: string[];
+  reset: () => void;
+}) {
+  return (
+    <div className="grid gap-3 text-uikit-13">
+      <span role="status">All three answers submitted together.</span>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        {submitted.map((answer, index) => (
+          <div key={index} className="contents">
+            <dt className="text-uikit-muted">{questions[index].tabLabel}</dt>
+            <dd className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {answer}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <button
+        type="button"
+        className="text-uikit-muted hover:underline"
+        onClick={reset}
+      >
+        Start again
+      </button>
+    </div>
+  );
+}
+function ReviewQuestions({
+  setSubmitted,
+}: {
+  setSubmitted: (answers: string[]) => void;
+}) {
   return (
     <ChatQuestions
       scope={scope}

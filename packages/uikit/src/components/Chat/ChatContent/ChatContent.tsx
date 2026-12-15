@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ExternalLink } from "lucide-react";
+import { ChatLink } from "../ChatLink";
 import { chatResourceHref } from "../chatResourceHref";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkDirective from "remark-directive";
@@ -130,7 +130,7 @@ function showDirective(
           : undefined;
       const href = chatResourceHref(target?.href);
       const chip =
-        "box-decoration-clone rounded-[4px] border border-uikit-faint bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] px-[5px] py-[2px] align-baseline font-uikit-ui text-uikit-11 font-normal leading-4 text-uikit-ink [overflow-wrap:anywhere]";
+        "box-decoration-clone rounded-[4px] border-0 bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] px-[5px] py-[2px] align-baseline font-uikit-ui text-uikit-11 font-normal leading-4 text-uikit-ink [overflow-wrap:anywhere]";
       const tag = (
         <span className="relative -top-[.036em] mr-1 font-uikit-mono text-[10px] text-uikit-muted">
           {name === "note" ? "memo" : name}
@@ -138,23 +138,19 @@ function showDirective(
       );
       content =
         href && target?.title.trim() ? (
-          <a
+          <ChatLink
+            kind="reference"
             href={href}
             target="_blank"
             rel="noopener noreferrer"
             className={
               chip +
-              " inline-block max-w-full no-underline! hover:border-uikit-muted focus-visible:outline-2 focus-visible:outline-uikit-accent"
+              " inline-block max-w-full no-underline! hover:bg-uikit-ink-10 focus-visible:outline-2 focus-visible:outline-uikit-accent"
             }
           >
             {tag}
             {target.title}
-            <ExternalLink
-              aria-hidden
-              size={13}
-              className="ms-1 inline-block align-[-2px] text-uikit-muted"
-            />
-          </a>
+          </ChatLink>
         ) : (
           <span className={chip}>
             {tag}
@@ -203,9 +199,9 @@ export function ChatContent({
           img: ({ alt }) => <span>{alt || "Image"}</span>,
           a: ({ href, children }) =>
             href ? (
-              <a href={href} rel="noreferrer">
+              <ChatLink kind="markdown" href={href} rel="noreferrer">
                 {children}
-              </a>
+              </ChatLink>
             ) : (
               <span>{children}</span>
             ),

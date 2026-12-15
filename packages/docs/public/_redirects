@@ -9,7 +9,6 @@
 # this, but explicit > implicit.
 
 # LLM-readable docs — exact-match before the SPA fallback can grab them.
-/components/chat/chat-thought-chain.md  /components/chat/chat-activity.md  301
 /*.md            /:splat              200!
 /llms.txt        /llms.txt            200!
 /llms-full.txt   /llms-full.txt       200!
@@ -31,7 +30,6 @@
 /components/chat/agent-chat-turn/  /components/chat/chat-reply/  301
 /components/chat/chat-quote/  /components/chat/chat-reply/  301
 /components/chat/reasoning-block/  /components/chat/chat-think/  301
-/components/chat/chat-thought-chain/  /components/chat/chat-activity/  301
 /components/chat/activity-timeline/  /components/chat/chat-activity/  301
 /components/chat/agent-details/  /components/chat/chat-activity/  301
 /components/chat/agent-tree/  /components/chat/chat-activity/  301
