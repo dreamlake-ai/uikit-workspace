@@ -66,6 +66,14 @@ export function ChatComposerSpec() {
           ],
         };
   const [model, setModel] = useState("default");
+  const [effort, setEffort] = useState("Medium");
+  const [choosingEffort, setChoosingEffort] = useState(false);
+  const modelLabel =
+    model === "reasoning"
+      ? "Reasoning · " + effort
+      : model === "fast"
+        ? "Fast"
+        : "Default";
   const [preview, setPreview] = useState(false);
   const [permission, setPermission] = useState<Permission>("read-only");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -164,26 +172,47 @@ export function ChatComposerSpec() {
                 onChange={setPermission}
               />
               <ChatComposer.Choice
-                label="Model"
-                value={model}
-                onValueChange={setModel}
-                options={[
-                  {
-                    value: "default",
-                    label: "Default",
-                    description: "Use the workspace model.",
-                  },
-                  {
-                    value: "fast",
-                    label: "Fast",
-                    description: "Summarize short reports.",
-                  },
-                  {
-                    value: "reasoning",
-                    label: "Reasoning",
-                    description: "Compare changes across test runs.",
-                  },
-                ]}
+                label={choosingEffort ? "Reasoning effort" : "Model"}
+                valueLabel={modelLabel}
+                triggerLabel={"Model, " + modelLabel}
+                value={choosingEffort ? effort : model}
+                onOpenChange={(open) => {
+                  if (!open) setChoosingEffort(false);
+                }}
+                onBack={
+                  choosingEffort ? () => setChoosingEffort(false) : undefined
+                }
+                onValueChange={(choice) => {
+                  if (choosingEffort) {
+                    setEffort(choice);
+                    setModel("reasoning");
+                  } else setModel(choice);
+                }}
+                options={
+                  choosingEffort
+                    ? ["Low", "Medium", "High"].map((level) => ({
+                        value: level,
+                        label: level,
+                      }))
+                    : [
+                        {
+                          value: "default",
+                          label: "Default",
+                          description: "Use the workspace model.",
+                        },
+                        {
+                          value: "fast",
+                          label: "Fast",
+                          description: "Summarize short reports.",
+                        },
+                        {
+                          value: "reasoning",
+                          label: "Reasoning",
+                          onAdvance: () => setChoosingEffort(true),
+                          description: "Compare changes across test runs.",
+                        },
+                      ]
+                }
               />
             </ChatComposer.Toolbar>
           }

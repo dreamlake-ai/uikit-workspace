@@ -30,6 +30,8 @@ interface Props extends ComponentProps<"div"> {
   placement: Placement;
   onDismiss: () => void;
   showArrow?: boolean;
+  /** Long choice lists can cross the trigger in a short panel. */
+  allowOverlap?: boolean;
   contentClassName?: string;
   onReady?: (surface: HTMLDivElement) => void;
 }
@@ -49,6 +51,7 @@ export function ChatAnchoredPopup({
   onDismiss,
   onReady,
   showArrow = false,
+  allowOverlap = false,
   className,
   contentClassName,
   children,
@@ -98,6 +101,7 @@ export function ChatAnchoredPopup({
     return () => observer.disconnect();
   }, [anchor]);
   const boundary = owner?.matches("[data-chat-panel]") ? owner : undefined;
+  const padding = allowOverlap ? 10 : 4;
   const {
     refs,
     floatingStyles,
@@ -112,12 +116,12 @@ export function ChatAnchoredPopup({
     },
     middleware: [
       offset(showArrow ? 10 : 6),
-      flip({ boundary, padding: 4 }),
-      shift({ boundary, padding: 4 }),
+      flip({ boundary, padding }),
+      shift({ boundary, padding, crossAxis: allowOverlap }),
       ...(showArrow ? [arrow({ element: arrowRef, padding: 8 })] : []),
       size({
         boundary,
-        padding: 4,
+        padding,
         apply({ availableHeight, availableWidth, elements }) {
           Object.assign(elements.floating.style, {
             maxHeight: Math.max(0, availableHeight) + "px",
