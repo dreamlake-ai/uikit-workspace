@@ -48,7 +48,9 @@ it('shows one separator only while ListSearchInput has chips', () => {
   const chips = ['public', 'yours'].map((label) => ({ label, onRemove: vi.fn() }))
   for (const filters of [undefined, chips, chips.slice(0, 1), []]) {
     act(() => root.render(<ListSearchInput query="pitch" onQuery={vi.fn()} filters={filters} />))
-    expect(container.querySelectorAll('[data-search-separator]')).toHaveLength(filters?.length ? 1 : 0)
+    expect(container.querySelectorAll('[data-search-separator]')).toHaveLength(
+      filters?.length ? 1 : 0
+    )
   }
 })
 it('omits the separator in a search-only FilterBar', () => {
@@ -153,4 +155,20 @@ it('removes multiple chips from nearest to farthest, and each cross removes its 
   act(() => button.click())
   expect(first).toHaveBeenCalledOnce()
   expect(document.activeElement).toBe(input)
+})
+
+it('removes a tag independently and restores input focus without editing the query', () => {
+  const remove = vi.fn()
+  const keep = vi.fn()
+  const filters = [
+    { label: 'Public', onRemove: keep },
+    { tag: true, label: 'size-m', onRemove: remove },
+  ]
+  act(() => root.render(<ListSearchInput query="crew" onQuery={vi.fn()} filters={filters} />))
+  const button = container.querySelector<HTMLButtonElement>('[aria-label="Remove #size-m filter"]')!
+  act(() => button.click())
+  expect(remove).toHaveBeenCalledTimes(1)
+  expect(keep).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(container.querySelector('input'))
+  expect(container.querySelector('input')!.value).toBe('crew')
 })
