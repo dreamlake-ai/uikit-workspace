@@ -32,7 +32,7 @@ Press **Play** to follow a merge review, or use **Next event** to inspect each u
 
 <Preview source={stream} filename="StreamSpec.tsx"><StreamSpec /></Preview>
 
-Keep one `ChatActivity` for the turn. Collapse it after event 2 and step through the calls. The same heading updates as the reply grows alongside it. The host parses SSE, checks scope and merges each call by ID. UIKit receives the resulting rows. A tool between text fragments starts a new reply segment. The example keeps all three fragments together because they arrive after the last tool.
+Keep one `ChatActivity` for the turn. The open group shows the shared summary once, with each tool result available separately. Collapse it after event 2 and step through the calls. The same heading updates as the reply grows alongside it. The host parses SSE, checks scope and merges each call by ID. UIKit receives the resulting rows. A tool between text fragments starts a new reply segment. The example keeps all three fragments together because they arrive after the last tool.
 
 ## Find a component
 

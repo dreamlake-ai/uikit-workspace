@@ -309,6 +309,9 @@ it("groups mixed work under one heading with one released summary", async () => 
             detail: "Passed",
           },
         ]}
+        renderDetail={(item) =>
+          item.kind === "tool" ? <p>18 checks passed.</p> : null
+        }
         renderSummary={() => (
           <chat.ChatThink
             expanded
@@ -322,6 +325,8 @@ it("groups mixed work under one heading with one released summary", async () => 
   expect(work.textContent?.match(/Thinking/g)).toHaveLength(1);
   expect(work.querySelectorAll("button")).toHaveLength(1);
   expect(work.textContent).toContain("Compared runs.");
+  await act(() => work.querySelector("button")!.click());
+  expect(work.textContent).toContain("18 checks passed.");
 });
 
 it("routes only validated links, preserving native navigation on modified clicks", async () => {

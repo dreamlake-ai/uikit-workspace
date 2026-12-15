@@ -80,13 +80,8 @@ export function ChatActivity({
       expandedGroup && entry.kind === "summary"
         ? renderSummary?.(entry)
         : undefined;
-    // A complete summary already owns its title and status.
-    if (
-      hasActivityContent(custom) &&
-      !entry.detail?.trim() &&
-      !onSelect &&
-      !renderDetail
-    )
+    // A renderer for tool results should not add a second summary disclosure.
+    if (hasActivityContent(custom) && !entry.detail?.trim() && !onSelect)
       return <div className="py-1">{custom}</div>;
     const actionLabel = custom != null ? `Inspect ${entry.label}` : undefined;
     const result = () => {
