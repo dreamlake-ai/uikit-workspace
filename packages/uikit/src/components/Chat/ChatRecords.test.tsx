@@ -16,7 +16,7 @@ afterEach(async () => {
   host.remove();
 });
 
-it("exposes ten components plus the compatible name for mixed activity", () => {
+it("exposes ten components", () => {
   expect(Object.keys(chat).sort()).toEqual([
     "ChatActivity",
     "ChatApproval",
@@ -27,10 +27,8 @@ it("exposes ten components plus the compatible name for mixed activity", () => {
     "ChatQuestions",
     "ChatReply",
     "ChatThink",
-    "ChatThoughtChain",
     "ChatToolCalls",
   ]);
-  expect(chat.ChatThoughtChain).toBe(chat.ChatActivity);
 });
 
 it("copies the visible blocks in order and keeps saved actions and directives inert", async () => {
@@ -90,7 +88,7 @@ it("keeps separately opened tool details visible across an update", async () => 
     }),
   );
   const render = (rows: chat.ChatActivityItem[]) =>
-    act(() => root.render(<chat.ChatThoughtChain items={rows} defaultOpen />));
+    act(() => root.render(<chat.ChatActivity items={rows} defaultOpen />));
   await render(items);
   for (const item of items)
     await act(() =>
@@ -324,4 +322,59 @@ it("groups mixed work under one heading with one released summary", async () => 
   expect(work.textContent?.match(/Thinking/g)).toHaveLength(1);
   expect(work.querySelectorAll("button")).toHaveLength(1);
   expect(work.textContent).toContain("Compared runs.");
+});
+
+it("routes only validated links, preserving native navigation on modified clicks", async () => {
+  const open = vi.fn();
+  const resolve = vi.fn<chat.ChatLinkResolver>(({ kind }) =>
+    kind === "markdown" ? "_blank" : open,
+  );
+  await act(() =>
+    root.render(
+      <chat.ChatPanel resolveLink={resolve}>
+        <chat.ChatBubble
+          source="Read :memo[release] and :memo[unknown]"
+          format="markdown"
+          references={{
+            ":memo[release]": { title: "Release", href: "/release" },
+            ":memo[unknown]": { title: "Unknown", href: "javascript:alert(1)" },
+          }}
+        />
+        <chat.ChatReply
+          blocks={[
+            { id: "a", kind: "markdown", text: "[Review](/review)" },
+            { id: "b", kind: "resource", title: "Report", href: "/report" },
+          ]}
+        />
+      </chat.ChatPanel>,
+    ),
+  );
+  const links = host.querySelectorAll("a");
+  expect(links).toHaveLength(3);
+  expect(resolve).not.toHaveBeenCalledWith(
+    expect.objectContaining({ href: expect.stringContaining("javascript:") }),
+  );
+  expect(links[1].target).toBe("_blank");
+  expect(links[1].rel).toContain("noopener");
+  for (const link of [links[0], links[2]]) {
+    expect(link.target).toBe("");
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  }
+  expect(open).toHaveBeenCalledTimes(2);
+  const native = vi.fn();
+  document.addEventListener(
+    "click",
+    (e) => {
+      native(e.defaultPrevented);
+      e.preventDefault();
+    },
+    { once: true },
+  );
+  links[0].dispatchEvent(
+    new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }),
+  );
+  expect(native).toHaveBeenCalledWith(false);
+  expect(open).toHaveBeenCalledTimes(2);
 });

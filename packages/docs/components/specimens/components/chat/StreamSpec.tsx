@@ -3,7 +3,7 @@ import { Button } from "@dreamlake/uikit";
 import {
   ChatBubble,
   ChatThink,
-  ChatToolCalls,
+  ChatActivity,
   ChatReply,
   type ChatToolCall,
 } from "@dreamlake/uikit/chat";
@@ -176,14 +176,28 @@ export function StreamSpec() {
           </p>
         )}
         {summary && (
-          <ChatThink
-            record={{
-              text: summary,
-              status: step === 2 ? "streaming" : "complete",
-            }}
+          <ChatActivity
+            defaultOpen
+            items={[
+              {
+                id: "summary",
+                kind: "summary",
+                label: "Thinking",
+                status: step === 2 ? "running" : "complete",
+              },
+              ...items.map((item) => ({ ...item, kind: "tool" as const })),
+            ]}
+            renderSummary={() => (
+              <ChatThink
+                expanded
+                record={{
+                  text: summary,
+                  status: step === 2 ? "streaming" : "complete",
+                }}
+              />
+            )}
           />
         )}
-        {!!items.length && <ChatToolCalls calls={items} defaultOpen />}
         {reply && (
           <ChatReply
             className="p-0"

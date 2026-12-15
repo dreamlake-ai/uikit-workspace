@@ -1,3 +1,4 @@
+import { ChatLinkPolicy, type ChatLinkResolver } from "./ChatLink";
 import { History } from "lucide-react";
 import { chatHoverItem } from "./chatItemStyles";
 import { ChatHoverFallback, ChatHoverSurface } from "./ChatHoverSurface";
@@ -25,6 +26,7 @@ import { TabRow, type TabRowProps } from "../TabRow";
 
 export interface ChatPanelProps<Item = unknown>
   extends ComponentProps<"section">, ChatScrollOptions {
+  resolveLink?: ChatLinkResolver;
   heading?: ChatPanelHeaderProps;
   historyList?: ChatHistoryProps;
   transcript?: ChatPanelTranscriptOptions<Item>;
@@ -45,6 +47,7 @@ export interface ChatPanelProps<Item = unknown>
 
 /** One bounded window. The host owns its size, position, current conversation and data. */
 export function ChatPanel<Item = unknown>({
+  resolveLink,
   heading,
   historyList,
   transcript,
@@ -110,6 +113,7 @@ export function ChatPanel<Item = unknown>({
         }
       />
     ));
+  const headerContainer = useRef<HTMLDivElement>(null);
   const headerFocus = useRef<HTMLElement | null>(null);
   const previousView = useRef(showingHistory);
   const historyView = useRef<HTMLDivElement>(null);
@@ -136,8 +140,23 @@ export function ChatPanel<Item = unknown>({
     ) {
       headerFocus.current.focus({ preventScroll: true });
     }
+    // A closed tab loses its DOM node. Keep keyboard navigation inside the panel.
+    if (
+      headerFocus.current &&
+      !headerFocus.current.isConnected &&
+      document.activeElement === document.body
+    ) {
+      const next = showingHistory
+        ? historyView.current?.querySelector<HTMLElement>(
+            "button:not(:disabled)",
+          )
+        : headerContainer.current?.querySelector<HTMLElement>(
+            '[role="tab"][aria-selected=true]',
+          );
+      next?.focus({ preventScroll: true });
+    }
     previousView.current = showingHistory;
-  }, [showingHistory]);
+  }, [showingHistory, heading?.tabs?.value]);
   // A covered virtual list must keep its measured dimensions and the reader's position.
   const stage = (
     <>
@@ -233,76 +252,79 @@ export function ChatPanel<Item = unknown>({
     </>
   );
   return (
-    <section
-      aria-label="Agent chat"
-      data-chat-panel={appearance}
-      className={cn(
-        "relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden font-uikit-ui text-uikit-ink",
-        appearance === "window"
-          ? "uikit-chat-window rounded-[14px]"
-          : "bg-uikit-bg",
-        className,
-      )}
-      {...props}
-    >
-      {panelHeader != null && (
-        <div
-          data-chat-panel-header=""
-          className="shrink-0"
-          onFocusCapture={(event) => {
-            headerFocus.current = event.target;
-          }}
-        >
-          {panelHeader}
-        </div>
-      )}
-      {transcript ? (
-        <div className="relative flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col">
-          {stage}
-        </div>
-      ) : (
-        stage
-      )}
-      <ChatControlsEnabled.Provider value={!showingHistory}>
-        {composer != null && (
-          <fieldset
-            data-chat-panel-composer=""
-            disabled={showingHistory}
-            inert={showingHistory}
-            onClickCapture={
-              showingHistory
-                ? (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                  }
-                : undefined
-            }
-            onAuxClickCapture={
-              showingHistory
-                ? (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                  }
-                : undefined
-            }
-            onKeyDownCapture={
-              showingHistory
-                ? (event) => {
-                    if (event.key === "Enter" || event.key === " ") {
+    <ChatLinkPolicy.Provider value={resolveLink}>
+      <section
+        aria-label="Agent chat"
+        data-chat-panel={appearance}
+        className={cn(
+          "relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden font-uikit-ui text-uikit-ink",
+          appearance === "window"
+            ? "uikit-chat-window rounded-[14px]"
+            : "bg-uikit-bg",
+          className,
+        )}
+        {...props}
+      >
+        {panelHeader != null && (
+          <div
+            ref={headerContainer}
+            data-chat-panel-header=""
+            className="shrink-0"
+            onFocusCapture={(event) => {
+              headerFocus.current = event.target;
+            }}
+          >
+            {panelHeader}
+          </div>
+        )}
+        {transcript ? (
+          <div className="relative flex min-h-[min(96px,25%)] min-w-0 flex-1 flex-col">
+            {stage}
+          </div>
+        ) : (
+          stage
+        )}
+        <ChatControlsEnabled.Provider value={!showingHistory}>
+          {composer != null && (
+            <fieldset
+              data-chat-panel-composer=""
+              disabled={showingHistory}
+              inert={showingHistory}
+              onClickCapture={
+                showingHistory
+                  ? (event) => {
                       event.preventDefault();
                       event.stopPropagation();
                     }
-                  }
-                : undefined
-            }
-            hidden={showingHistory && !composerInHistory}
-            className="m-0 min-h-0 min-w-0 shrink overflow-y-auto overscroll-contain border-0 p-0 [&[hidden]]:hidden"
-          >
-            {composer}
-          </fieldset>
-        )}
-      </ChatControlsEnabled.Provider>
-    </section>
+                  : undefined
+              }
+              onAuxClickCapture={
+                showingHistory
+                  ? (event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                    }
+                  : undefined
+              }
+              onKeyDownCapture={
+                showingHistory
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }
+                    }
+                  : undefined
+              }
+              hidden={showingHistory && !composerInHistory}
+              className="m-0 min-h-0 min-w-0 shrink overflow-y-auto overscroll-contain border-0 p-0 [&[hidden]]:hidden"
+            >
+              {composer}
+            </fieldset>
+          )}
+        </ChatControlsEnabled.Provider>
+      </section>
+    </ChatLinkPolicy.Provider>
   );
 }
 
@@ -424,3 +446,57 @@ export function ChatPanelAction({
     </ChatHoverFallback>
   );
 }
+
+// Closing a tab only changes the working set. History and drafts belong to the host.
+function useSessions(
+  sessions: readonly { id: string; title: string; shortTitle?: string }[],
+) {
+  const [ids, setIds] = useState(() => sessions.map((item) => item.id));
+  const [selected, setSelected] = useState(ids[0]);
+  const [view, setView] = useState<"conversation" | "history">("conversation");
+  const catalog = new Map(sessions.map((item) => [item.id, item]));
+  const visible = ids.flatMap((id) => catalog.get(id) ?? []);
+  const active = visible.find((item) => item.id === selected) ?? visible[0];
+  const selectedId = active?.id ?? "";
+  function open(id: string) {
+    if (!catalog.has(id)) return;
+    setIds((current) => (current.includes(id) ? current : [...current, id]));
+    setSelected(id);
+    setView("conversation");
+  }
+  function close(id: string) {
+    const index = visible.findIndex((item) => item.id === id);
+    setIds((current) => current.filter((key) => key !== id));
+    if (id === selectedId)
+      setSelected(visible[index + 1]?.id ?? visible[index - 1]?.id ?? "");
+  }
+  const panelProps: Pick<
+    ChatPanelProps,
+    "heading" | "sessionKey" | "view" | "onViewChange" | "historyList"
+  > = {
+    sessionKey: selectedId,
+    heading: active
+      ? {
+          tabs: {
+            tabs: visible.map(({ id, title, shortTitle }) => ({
+              value: id,
+              label: title,
+              labelContent: shortTitle,
+            })),
+            value: selectedId,
+            onValueChange: open,
+            onClose: close,
+          },
+        }
+      : { title: "Recent conversations" },
+    view: active ? view : "history",
+    onViewChange: active ? setView : undefined,
+    historyList: {
+      groups: [{ id: "recent", label: "Recent", items: sessions }],
+      selectedId,
+      onSelect: open,
+    },
+  };
+  return { selectedId, open, close, panelProps };
+}
+ChatPanel.useSessions = useSessions;

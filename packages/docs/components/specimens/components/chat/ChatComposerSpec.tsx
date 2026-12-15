@@ -12,7 +12,7 @@ type Permission = NonNullable<
 >["value"];
 
 // The host supplied only references this reader can access.
-const resources = {
+const releaseResources = {
   scopeKey: "release/review",
   options: [
     {
@@ -49,6 +49,22 @@ const resources = {
 export function ChatComposerSpec() {
   const [draft, setDraft] = useState("Compare **PR #42** with :memo");
   const [sent, setSent] = useState<string[]>([]);
+  const [workspace, setWorkspace] = useState("release");
+  const resources =
+    workspace === "release"
+      ? releaseResources
+      : {
+          scopeKey: "qa/review",
+          options: [
+            {
+              id: "sign-in-trace",
+              kind: "memo",
+              label: "Sign-in trace",
+              description: "Memo · QA",
+              insertText: ":memo[qa/sign-in-trace]",
+            },
+          ],
+        };
   const [model, setModel] = useState("default");
   const [preview, setPreview] = useState(false);
   const [permission, setPermission] = useState<Permission>("read-only");
@@ -98,11 +114,16 @@ export function ChatComposerSpec() {
             ],
             onSelect(name, args) {
               const task =
-                name === "review"
-                  ? "Review **" +
-                    (args?.trim() || "PR #42") +
-                    "** against :memo[release-checklist]."
-                  : "Compare the unit and browser checks in :memo[test-results].";
+                workspace === "qa"
+                  ? (name === "review"
+                      ? "Review the login flow in "
+                      : "Check the failing assertions in ") +
+                    ":memo[qa/sign-in-trace]."
+                  : name === "review"
+                    ? "Review **" +
+                      (args?.trim() || "PR #42") +
+                      "** against :memo[release-checklist]."
+                    : "Compare the unit and browser checks in :memo[test-results].";
               setDraft(
                 commandsOpen && draft && !draft.startsWith("/")
                   ? task + "\n" + draft
@@ -112,10 +133,20 @@ export function ChatComposerSpec() {
               input.current?.focus({ preventScroll: true });
             },
           }}
-          context="@release"
-          contextPlacement="gutter"
+          namespace={{
+            value: workspace,
+            options: [
+              { slug: "release", name: "Release engineering" },
+              { slug: "qa", name: "Quality assurance" },
+            ],
+            onChange: (slug) => {
+              setWorkspace(slug);
+              setCommandsOpen(false);
+              setPermission("read-only");
+            },
+          }}
           toolbar={
-            <ChatComposer.Toolbar namespace="release">
+            <ChatComposer.Toolbar namespace={workspace}>
               <button
                 type="button"
                 className={ChatComposer.toolbarButtonClass(commandsOpen)}

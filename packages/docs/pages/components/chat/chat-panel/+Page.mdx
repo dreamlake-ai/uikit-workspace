@@ -26,11 +26,15 @@ Choose a prompt to fill the local draft. Send it to see the first message in the
 
 Start in **Release checks**. The browser test failed and the draft asks for a cookie comparison. Edit the question or send it locally.
 
-Switch to **Report review** in the tabs or **Recent conversations**. Each session keeps its draft and messages. Escape closes history and returns focus to its trigger.
+Open **report review** in this panel or **sign-in trace** in a new browser tab. Close a conversation with its × or Delete, then reopen it from history. Switch to **Report review** in the tabs or **Recent conversations**. Each session keeps its draft and messages. Escape closes history and returns focus to its trigger.
 
 <Preview source={statesSource} filename="ChatPanelStatesSpec.tsx">
   <ChatPanelStatesSpec />
 </Preview>
+
+### Report review
+
+Build 421 returned to the login page after the callback. Compare its cookie path with build 420 before rerunning the browser check. This is the browser destination when you open the report link in another tab.
 
 ## Smallest example
 
@@ -54,6 +58,7 @@ The floating window uses the Built-in Agent’s translucent surface and layered 
 
 | Prop | Type | Default | Use |
 | --- | --- | --- | --- |
+| `resolveLink` | `ChatLinkResolver` | None | Choose a browser target or a layout action for each validated link. |
 | `heading` | `ChatPanelHeaderProps` | None | Set the title or conversation tabs and add available actions. See Heading below. |
 | `historyList` | `ChatHistoryProps` | None | Add a Recent conversations button and the session picker. See Recent conversations below. |
 | `transcript` | `ChatPanelTranscriptOptions<Item>` | None | Window the supplied rows inside the panel's single scroll area. Takes precedence over children and scrollOwner. |
@@ -88,6 +93,20 @@ Standard React `section` attributes pass through, including `ref`, `className`, 
 The panel uses the same viewport for virtual rows and follow behavior. A reader who scrolls up or focuses a control can inspect it as output arrives. Scrolling back to the end resumes following. A session archive that fetches pages can supply only its loaded rows. Its host owns access, cursors, retries and any fetch action. Mounting rows does not fetch another page.
 
 ### Heading
+
+For local tabs call `ChatPanel.useSessions(sessions)` with the initially open conversations. Each has an `id`, `title` and optional `shortTitle`. Spread `panelProps` onto ChatPanel and store drafts by `selectedId`. Use `open(id)` to select or restore a tab. Closing with `close(id)` selects the next tab, then the previous one. Closing the last opens history and clears `selectedId` to an empty string. History and stored messages remain available. A host with its own session store can supply controlled `heading.tabs.onClose` instead.
+
+### Open links in the workspace
+
+The resolver receives `href` and `kind` (`markdown`, `reference` or `resource`). Return `"_blank"` for a new browser tab, `"_self"` for the current document, or a function to open a pane in the host layout. Return `undefined` for the original behavior. Modified and middle clicks retain browser controls. The host still authorizes the destination.
+
+```tsx
+<ChatPanel resolveLink={({ href }) =>
+  href === "#report-review" ? () => open("report") : "_blank"
+}>
+  <ChatReply source="Read the [report review](#report-review)." />
+</ChatPanel>
+```
 
 The heading uses the Built-in Agent's title and tab layout. Add only the controls the reader can use. **Recent conversations** appears first when the panel has a session picker.
 

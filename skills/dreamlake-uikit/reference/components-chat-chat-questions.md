@@ -4,7 +4,7 @@ Use ChatQuestions for information the agent needs. Use [ChatApproval](/component
 
 ## Answer related questions
 
-Select anywhere on a baseline row to advance, or type another build and press **Next question**. Select one or more checks, then write a note. Review any tab before **Submit answers** sends the group once. This example stays local.
+Select anywhere on a baseline row to advance, or type another build and press **Next question**. Select one or more checks, then write a note. Review any numbered step before **Submit answers** sends the group once. This example stays local.
 
 ## Retry an unconfirmed answer
 
@@ -50,7 +50,7 @@ export function SavedQuestion() {
 | `scope.sessionId`, `scope.turnId` | `string` | Identify the owning conversation and turn. |
 | `scope.callId` | `string?` | Links a group to its tool call. Each grouped question must also name this call. A single question can stand alone. |
 | `item.request` | `ChatInformationRequest` | Supplies `kind: "input"`, the original `requestId`, optional `questionId` and `callId`, public `title`, `status` and `input`. |
-| `item.tabLabel` | `string?` | Short visible tab text, such as “Reports” or “Branch”. Defaults to the full question. The full prompt remains the accessible name and tooltip. |
+| `item.tabLabel` | `string?` | Short visible step label, such as “Reports” or “Branch”. Defaults to the full question. The full prompt remains the accessible name and tooltip. |
 | `item.busy`, `item.disabled` | `boolean?` | Default to false. Disable this question in individual mode or the entire batch while unavailable. Both preserve the current answer. |
 | `item.error` | `string?` | Announces a public error for this question. A still-open request keeps its draft available to retry. |
 | `target` | `ChatQuestionTarget` | Contains the original source, session, turn, request ID and any supplied call and question IDs. |
@@ -60,6 +60,6 @@ A group must come from one authorized source, session, turn and call. Keep recor
 
 An input of `{ kind: "text" }` accepts a written answer. An input of `{ kind: "choice", choices: [{ id, label, description? }] }` accepts one suggested answer. The optional `description` explains a choice and stays out of the submitted answer. Set `multiple: true` to accept several options and `allowText: true` to accept another answer. An empty answer cannot submit. The source may allow an answer while `pending` or `continued`. The `answered`, `expired`, `cancelled`, `failed` and `unknown` states show the receipt.
 
-Use arrow keys on the tabs. Tab into a question and use Space to choose. Enter adds a line in a text field. The next tab receives focus as you advance.
+Conversation tabs switch sessions. Within a question, use Left and Right on the numbered steps. Tab into a question and use Space to choose. Enter adds a line in a text field. The next step receives focus as you advance.
 
 For independent requests use `onAnswer`. Advance after the host confirms `answered`, keeping an unconfirmed answer available for retry. For a single decision covering related inputs, use `onSubmitAnswers` and mark the group busy during submission. A missing link, unavailable question or closed request blocks a partial submission. Changing the call or its questions clears the batch. The Built-in Agent currently has no generic question submission endpoint.

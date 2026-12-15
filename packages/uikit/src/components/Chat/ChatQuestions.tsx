@@ -7,7 +7,7 @@ import {
 } from "react";
 import { Check } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { TabRow } from "../TabRow";
+
 import { ChatInputRequest } from "./ChatInputRequest";
 import type { ChatInformationRequest, ChatInputAnswer } from "./types";
 
@@ -26,7 +26,7 @@ export interface ChatQuestionTarget extends ChatQuestionScope {
 
 export interface ChatQuestionItem {
   request: ChatInformationRequest;
-  /** Optional short text for the tab. The full question remains its accessible name and title. */
+  /** Optional short text for the step. The full question remains its accessible name and title. */
   tabLabel?: string;
   busy?: boolean;
   disabled?: boolean;
@@ -169,7 +169,7 @@ function QuestionGroup({
       moveFocus.current = false;
       const index = linked.findIndex(({ key }) => key === active);
       document
-        .getElementById(groupId + "-tab-" + index)
+        .getElementById(groupId + "-step-" + index)
         ?.focus({ preventScroll: true });
     }
     if (awaiting.current !== undefined) {
@@ -186,27 +186,6 @@ function QuestionGroup({
     }
   });
   if (!questions.length) return null;
-  const tabs = linked.map(({ item, key }, index) => ({
-    value: key,
-    label:
-      batch && answered(key)
-        ? item.request.title + " (ready)"
-        : item.request.title,
-    labelContent:
-      batch && answered(key) ? (
-        <span className="inline-flex max-w-full items-center gap-1">
-          <span className="truncate">
-            {item.tabLabel?.trim() || item.request.title}
-          </span>
-          <Check aria-hidden size={12} className="shrink-0" />
-        </span>
-      ) : (
-        item.tabLabel?.trim() || undefined
-      ),
-    title: item.request.title,
-    id: groupId + "-tab-" + index,
-    panelId: groupId + "-panel-" + index,
-  }));
   return (
     <section
       aria-label="Agent questions"
@@ -217,27 +196,75 @@ function QuestionGroup({
       )}
     >
       {linked.length > 1 && (
-        <div className="-mx-3 -mt-3 mb-3 bg-[var(--uikit-workspace-bg)] px-2 pt-1.5">
-          <TabRow
-            tabs={tabs}
-            value={active!}
-            onValueChange={setSelection}
-            aria-label="Questions"
-            minTabWidth={72}
-            preferredTabWidth={132}
-            minTabHeight={32}
-            startEdge="flush"
-            className="uikit-tab-row-compact"
-          />
-        </div>
+        <nav
+          aria-label="Questions"
+          className="mb-3 flex flex-wrap items-center gap-1 border-b border-uikit-faint pb-2"
+        >
+          {linked.map(({ item, key }, index) => {
+            const current = active === key;
+            const ready = batch && answered(key);
+            return (
+              <button
+                type="button"
+                key={key}
+                data-chat-question-step=""
+                id={groupId + "-step-" + index}
+                aria-current={current ? "step" : undefined}
+                aria-controls={groupId + "-panel-" + index}
+                aria-label={item.request.title + (ready ? " (ready)" : "")}
+                title={item.request.title}
+                className={cn(
+                  "inline-flex min-h-8 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0.5 text-uikit-12 hover:bg-uikit-ink-5 focus-visible:outline-1 focus-visible:-outline-offset-1 pointer-coarse:min-h-10",
+                  current ? "font-medium text-uikit-ink" : "text-uikit-muted",
+                )}
+                onClick={() => setSelection(key)}
+                onKeyDown={(event) => {
+                  const count = linked.length;
+                  const to =
+                    event.key === "ArrowRight"
+                      ? (index + 1) % count
+                      : event.key === "ArrowLeft"
+                        ? (index + count - 1) % count
+                        : event.key === "Home"
+                          ? 0
+                          : event.key === "End"
+                            ? count - 1
+                            : -1;
+                  if (to < 0) return;
+                  event.preventDefault();
+                  moveFocus.current = true;
+                  setSelection(linked[to].key);
+                }}
+              >
+                <span
+                  aria-hidden
+                  data-number={index + 1}
+                  className={cn(
+                    "inline-flex size-[18px] shrink-0 items-center justify-center rounded-full text-[11px] tabular-nums",
+                    !ready && "before:content-[attr(data-number)]",
+                    current ? "bg-uikit-ink text-uikit-bg" : "bg-uikit-ink-5",
+                  )}
+                >
+                  {ready && <Check size={12} />}
+                </span>
+                <span className="truncate">
+                  {item.tabLabel?.trim() || item.request.title}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
       )}
       {linked.map(({ item, key, target }, index) => (
         <div
           key={key}
           hidden={key !== active}
-          role={linked.length > 1 ? "tabpanel" : undefined}
-          id={tabs[index].panelId}
-          aria-labelledby={linked.length > 1 ? tabs[index].id : undefined}
+          data-chat-question-panel=""
+          role={linked.length > 1 ? "group" : undefined}
+          id={groupId + "-panel-" + index}
+          aria-labelledby={
+            linked.length > 1 ? groupId + "-step-" + index : undefined
+          }
         >
           <ChatInputRequest
             request={item.request}

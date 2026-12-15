@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.3.51 — 2026-12-15
+
+- Breaking change. Replace the removed ChatThoughtChain import with ChatActivity. Keep one activity group while a turn streams.
+- ChatPanel supports closing and reopening sessions and routing links into the host layout. References are borderless and file previews leave message positions unchanged.
+- ChatComposer supports a searchable namespace prefix and shared pointer and keyboard selection. ChatQuestions uses numbered steps inside a conversation.
+
 ## 0.3.50 — 2026-12-15
 
 - ChatThink leaves space around the hover and focus background while keeping its text aligned with the reply.

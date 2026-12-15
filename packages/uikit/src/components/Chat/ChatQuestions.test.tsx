@@ -61,10 +61,10 @@ const draw = (props: Partial<ChatQuestionsProps> = {}) =>
       <ChatQuestions scope={scope} questions={[choice, text]} {...props} />,
     ),
   );
-const tabs = () =>
-  Array.from(host.querySelectorAll<HTMLElement>('[role="tab"]'));
+const steps = () =>
+  Array.from(host.querySelectorAll<HTMLElement>("[data-chat-question-step]"));
 const active = () =>
-  host.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')!;
+  host.querySelector<HTMLElement>("[data-chat-question-panel]:not([hidden])")!;
 const send = (container: HTMLElement) =>
   act(() =>
     container
@@ -82,23 +82,25 @@ async function write(container: HTMLElement, value: string) {
   });
 }
 
-it("preserves each draft through tab switches and reordering, then submits only the selected scoped answer", async () => {
+it("preserves each draft through step changes and reordering, then submits only the selected scoped answer", async () => {
   const onAnswer = vi.fn();
   await draw({ onAnswer });
-  expect(tabs()).toHaveLength(2);
+  expect(steps()).toHaveLength(2);
   await act(() =>
     active().querySelector<HTMLInputElement>('input[value="unit"]')!.click(),
   );
   await write(active(), "Add the smoke build.");
   await act(() => {
-    tabs()[0].focus();
-    tabs()[0].dispatchEvent(
+    steps()[0].focus();
+    steps()[0].dispatchEvent(
       new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
     );
   });
-  expect(tabs()[1]).toBe(document.activeElement);
+  expect(steps()[1]).toBe(document.activeElement);
   await write(active(), "release/24");
-  const hidden = host.querySelector<HTMLElement>('[role="tabpanel"][hidden]')!;
+  const hidden = host.querySelector<HTMLElement>(
+    "[data-chat-question-panel][hidden]",
+  )!;
   await send(hidden);
   expect(onAnswer).not.toHaveBeenCalled();
   await draw({ questions: [text, choice], onAnswer });
@@ -108,7 +110,7 @@ it("preserves each draft through tab switches and reordering, then submits only 
     { ...scope, requestId: "r", questionId: "branch" },
     { choiceIds: [], text: "release/24" },
   );
-  await act(() => tabs()[1].click());
+  await act(() => steps()[1].click());
   expect(
     active().querySelector<HTMLInputElement>('input[value="unit"]')!.checked,
   ).toBe(true);
@@ -126,7 +128,7 @@ it("binds once to one explicit scope and clears drafts across sessions, removed 
   const onAnswer = vi.fn();
   const changed = { ...scope, sessionId: "other" };
   await draw({ questions: [text], onAnswer });
-  expect(tabs()).toHaveLength(0);
+  expect(steps()).toHaveLength(0);
   await write(host, "first session");
   await draw({ scope: changed, questions: [text], onAnswer });
   expect(host.querySelector("textarea")!.value).toBe("");
@@ -187,7 +189,7 @@ it("shows recorded facts without actions and keeps unsupported targets isolated"
     request: { ...choice.request, requestId: " ", title: "Missing identifier" },
   };
   await draw({ onAnswer, questions: [text, duplicate, other, missing] });
-  expect(tabs()).toHaveLength(0);
+  expect(steps()).toHaveLength(0);
   expect(host.querySelector("form")).toBeNull();
   expect(host.textContent).not.toContain("Foreign question");
   await draw({ scope: { ...scope, sessionId: " " }, onAnswer });
@@ -256,9 +258,9 @@ it("shows short navigation labels while preserving the question name, title and 
       { ...text, tabLabel: "Branch" },
     ],
   });
-  expect(tabs().map((t) => t.textContent)).toEqual(["Reports", "Branch"]);
-  expect(tabs()[0].getAttribute("aria-label")).toBe("Which checks?");
-  expect(tabs()[0].title).toBe("Which checks?");
+  expect(steps().map((t) => t.textContent)).toEqual(["Reports", "Branch"]);
+  expect(steps()[0].getAttribute("aria-label")).toBe("Which checks?");
+  expect(steps()[0].title).toBe("Which checks?");
   const offered = active().querySelector("ul")!;
   expect(
     document.getElementById(offered.getAttribute("aria-labelledby")!)!
@@ -284,12 +286,12 @@ it("advances a single choice, preserves edits and submits a complete ordered gro
   };
   await draw({ questions: [one, text], onSubmitAnswers, onAnswer });
   await act(() => active().querySelector("input")!.click());
-  expect(tabs()[1]).toBe(document.activeElement);
+  expect(steps()[1]).toBe(document.activeElement);
   await write(active(), "  ");
   await send(active());
   expect(onSubmitAnswers).not.toHaveBeenCalled();
   await write(active(), "release");
-  await act(() => tabs()[0].click());
+  await act(() => steps()[0].click());
   expect(active().querySelector("input")!.checked).toBe(true);
   await send(active());
   expect(onSubmitAnswers).toHaveBeenCalledExactlyOnceWith([
@@ -319,7 +321,7 @@ it("allows several checks before advancing and blocks partial batches after expi
     onSubmitAnswers,
     questions: [{ request: { ...choice.request, status: "expired" } }, text],
   });
-  await act(() => tabs()[1].click());
+  await act(() => steps()[1].click());
   expect(active().querySelector("textarea")!.value).toBe("");
   expect(active().querySelector("fieldset")!.disabled).toBe(true);
 });

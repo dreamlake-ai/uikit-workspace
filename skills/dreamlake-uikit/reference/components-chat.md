@@ -10,7 +10,7 @@ Open **Read integration report** to see why PR #42 is blocked. Draft a follow-up
 
 Press **Play** to follow a merge review, or use **Next event** to inspect each update. Expand the request body or an SSE event for the exact JSON in this local example. At the end, **Merged view data** shows the two tool records and the single reply. Identity and page fields are shortened.
 
-The host parses SSE, checks scope and merges each call by ID. UIKit receives the resulting rows. A tool between text fragments starts a new reply segment. The example keeps all three fragments together because they arrive after the last tool.
+Keep one `ChatActivity` for the turn. Collapse it after event 2 and step through the calls. The same heading updates as the reply grows alongside it. The host parses SSE, checks scope and merges each call by ID. UIKit receives the resulting rows. A tool between text fragments starts a new reply segment. The example keeps all three fragments together because they arrive after the last tool.
 
 ## Find a component
 
@@ -21,7 +21,7 @@ The host parses SSE, checks scope and merges each call by ID. UIKit receives the
 | Agent reply or published result | <a href="/components/chat/chat-reply/">ChatReply</a> | Read Markdown, inspect a result, copy the reply or use an allowed action. |
 | Released summary | <a href="/components/chat/chat-think/">ChatThink</a> | Open the summary the source shared and see when text was withheld or cut short. |
 | Tool calls | <a href="/components/chat/chat-tool-calls/">ChatToolCalls</a> | Open each call to inspect the available input, latency and result. |
-| Mixed work or delegated tasks | <a href="/components/chat/chat-activity/">ChatActivity</a> | Group a turn under one heading or trace a retry to the agent that made it. |
+| Built-in Agent turn or delegated tasks | <a href="/components/chat/chat-activity/">ChatActivity</a> | Group a turn under one heading or trace a retry to the agent that made it. |
 | Suggested prompt | <a href="/components/chat/chat-prompts/">ChatPrompts</a> | Choose a starter or a follow-up question. |
 | Draft or running turn | <a href="/components/chat/chat-composer/">ChatComposer</a> | Edit, insert a resource, choose access, send or stop through the host. |
 | Information request | <a href="/components/chat/chat-questions/">ChatQuestions</a> | Collect answers from one call or confirm individual requests. |
@@ -35,7 +35,7 @@ Open a tool in its parent branch. The failure and the replacement attempt keep s
 
 ## Ask for information or permission
 
-Questions can share a switcher when the source identifies a common call. A separate approval asks for authority to open one trace. Selecting a question keeps the other draft in place.
+Questions can share numbered steps when the source identifies a common call. A separate approval asks for authority to open one trace. Selecting a question keeps the other draft in place.
 
 ## Saved history
 

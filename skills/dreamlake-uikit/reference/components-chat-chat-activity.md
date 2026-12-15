@@ -1,6 +1,12 @@
 # ChatActivity
 
-Use one disclosure when a Built-in Agent turn contains both a shared summary and tool calls. For a summary alone use [ChatThink](/components/chat/chat-think/). For a list of calls use [ChatToolCalls](/components/chat/chat-tool-calls/).
+Choose the layout when you build the screen. A Built-in Agent conversation uses one `ChatActivity` per turn, even if only a summary or a single tool has arrived so far. Keep its key tied to the turn ID. Updating the rows preserves the reader’s open or closed state.
+
+1. Append shared summary fragments to one record. Render it with [ChatThink](/components/chat/chat-think/) in `renderSummary` with `expanded`.
+2. On `tool_started`, add a row keyed by `toolCallId`. On `tool`, update that row with its outcome and authorized detail. New attempts get new IDs.
+3. Append `delta` text to the reply beside the activity. Finish it on `done`. Skip empty activity for a text-only turn.
+
+[Follow one stream](/components/chat/#follow-one-stream) and collapse the group before the first tool arrives. A dedicated summary viewer can use ChatThink on its own. A dedicated tool inspector can use [ChatToolCalls](/components/chat/chat-tool-calls/) throughout. The event count never determines which component to mount.
 
 ## One turn, one heading
 
@@ -34,9 +40,5 @@ import { ChatActivity } from "@dreamlake/uikit/chat";
 | `children` | `ReactNode` | Omitted | Append extra authorized content inside the open group. |
 
 Each item has `id`, `kind`, `label` and `status`. Supply optional `detail`, public `progress` or an explicit `parentId`. The same attempt keeps its ID as its status changes. Unknown parents stay at the top level. Escape closes detail in place and returns focus to the row.
-
-## Migrating from ChatThoughtChain
-
-`ChatThoughtChain` remains an alias of `ChatActivity`. Rename the import for an existing mixed timeline. For tools alone, pass the tool rows as `calls` to [ChatToolCalls](/components/chat/chat-tool-calls/). Only show a summary supplied by the source.
 
 [See the assembled chat.](/components/chat/#assembled-chat)

@@ -1,3 +1,4 @@
+import { ChatLink } from "./ChatLink";
 import { ChevronRight, FileText } from "lucide-react";
 import {
   useId,
@@ -96,15 +97,12 @@ export function ChatResource({
         }}
       >
         {safeHref ? (
-          <a
+          <ChatLink
+            kind="resource"
             className={cn(row, chatItemStyle, "text-uikit-ink no-underline")}
             href={safeHref}
             target={target}
-            rel={
-              target === "_blank"
-                ? [rel, "noopener", "noreferrer"].filter(Boolean).join(" ")
-                : rel
-            }
+            rel={rel}
             onClick={(event) => {
               if (
                 !event.defaultPrevented &&
@@ -118,7 +116,7 @@ export function ChatResource({
             }}
           >
             {content}
-          </a>
+          </ChatLink>
         ) : disclosure || (href === undefined && onOpen) ? (
           <button
             type="button"
