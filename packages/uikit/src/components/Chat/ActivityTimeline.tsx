@@ -1,5 +1,5 @@
-/** @deprecated Use ChatThoughtChain for the observed work in a turn. */
+/** @deprecated Use ChatActivity for the observed work in a turn. */
 export {
-  ChatThoughtChain as ActivityTimeline,
-  type ChatThoughtChainProps as ActivityTimelineProps,
-} from "./ChatThoughtChain";
+  ChatActivity as ActivityTimeline,
+  type ChatActivityProps as ActivityTimelineProps,
+} from "./ChatActivity";

@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.3.50 — 2026-12-15
+
+- ChatThink leaves space around the hover and focus background while keeping its text aligned with the reply.
+- ChatToolCalls shows individual tool attempts, inputs, timing and results without requiring a reasoning summary.
+- ChatActivity groups mixed work or delegated agents in one turn. The previous ChatThoughtChain import remains available as an alias.
+
 ## 0.3.49 — 2026-12-14
 
 - ChatBubble and ChatReply link authorized Memo and Artifact references. Attachment previews align with the sender.

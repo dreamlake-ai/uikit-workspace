@@ -23,6 +23,13 @@ for (const exported of checker.getExportsOfModule(module)) {
   if (!/^[A-Z]/.test(name)) continue
   const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
   if (!target.valueDeclaration) continue
+  // The old name must keep resolving to the same API and documentation.
+  if (name === 'ChatThoughtChain') {
+    const redirects = fs.readFileSync(path.join(docs, 'public/_redirects'), 'utf8')
+    if (target.name !== 'ChatActivity' || !/^\/components\/chat\/chat-thought-chain\/\s+\/components\/chat\/chat-activity\/\s+301$/m.test(redirects))
+      problems.push('ChatThoughtChain must alias ChatActivity and redirect to its reference')
+    continue
+  }
   const component = checker.getTypeOfSymbolAtLocation(target, target.valueDeclaration)
   const signature = component.getCallSignatures()[0]
   if (!signature) continue
@@ -54,7 +61,7 @@ for (const exported of checker.getExportsOfModule(module)) {
   for (const prop of names) if (!rows.has(prop)) problems.push(name + ': missing prop table row for ' + prop)
 }
 
-if (count !== 9) problems.push('Expected nine Chat components, found ' + count)
+if (count !== 10) problems.push('Expected ten Chat components, found ' + count)
 
 if (problems.length) {
   console.error(problems.join('\n') || 'No public Chat components found')

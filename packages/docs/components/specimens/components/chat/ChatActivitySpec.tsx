@@ -1,8 +1,4 @@
-import {
-  ChatThink,
-  ChatThoughtChain,
-  type ChatActivityItem,
-} from "@dreamlake/uikit/chat";
+import { ChatActivity, type ChatActivityItem } from "@dreamlake/uikit/chat";
 const items: ChatActivityItem[] = [
   { id: "api", kind: "agent", label: "API reviewer", status: "complete" },
   {
@@ -39,30 +35,7 @@ const items: ChatActivityItem[] = [
     status: "running",
     progress: "Check 3 of 5 · Sign-in redirect",
   },
-  {
-    id: "note",
-    kind: "summary",
-    parentId: "api",
-    label: "Review note",
-    status: "complete",
-  },
 ];
-export function ChatThoughtChainSpec() {
-  return (
-    <ChatThoughtChain
-      items={items}
-      defaultOpen
-      renderSummary={(item) =>
-        item.id === "note" && (
-          <ChatThink
-            expanded
-            record={{
-              status: "complete",
-              text: "I found the sign-in change in PR #42. I’ll check the new browser run before recommending a merge.",
-            }}
-          />
-        )
-      }
-    />
-  );
+export function ChatActivitySpec() {
+  return <ChatActivity items={items} defaultOpen />;
 }

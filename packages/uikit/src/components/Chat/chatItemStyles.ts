@@ -10,3 +10,7 @@ export const chatItemStyle =
   chatHoverItem +
   " rounded-md text-start active:bg-uikit-ink-8 disabled:active:bg-transparent " +
   chatFocusStyle;
+
+/** Leave room around the label and chevron without indenting the message text. */
+export const chatDisclosureStyle =
+  "flex min-h-7 w-fit min-w-0 max-w-full -ms-2 items-center gap-1.5 px-2 py-1 text-uikit-12 leading-[18px] pointer-coarse:min-h-9";

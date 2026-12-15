@@ -7,7 +7,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../Collapsible";
-import { chatItemStyle } from "./chatItemStyles";
+import { chatDisclosureStyle, chatItemStyle } from "./chatItemStyles";
 import { useDisclosureViewport } from "./ActivityRow";
 
 export interface ReasoningBlockProps extends ComponentProps<"div"> {
@@ -94,10 +94,7 @@ export function ReasoningBlock({
         ) : canToggle ? (
           <CollapsibleTrigger
             ref={button}
-            className={cn(
-              "flex min-h-6 max-w-full items-center gap-1 py-0.5 leading-[18px]",
-              chatItemStyle,
-            )}
+            className={cn(chatDisclosureStyle, chatItemStyle)}
           >
             {excerpt}
             <CollapsibleChevron size={12} />

@@ -7,7 +7,7 @@ Use `readChatSource` to show one authorized turn in UIKit. Select `dshSource` wh
 The host assigns a source ID to this import and binds it to a session and turn. A tool call and its result share a call ID. The example reads the original sequence even though the result arrived first. It renders one completed **read_report** row.
 
 ```tsx
-import { ChatThoughtChain } from '@dreamlake/uikit/chat'
+import { ChatToolCalls } from '@dreamlake/uikit/chat'
 import { dshSource, readChatSource } from '@dreamlake/uikit/chat-sources'
 
 export function ReportTool() {
@@ -28,7 +28,7 @@ export function ReportTool() {
   }
   const records = [result, call].map(value => ({ ...scope, seq: value.seq, value }))
   const { activities } = readChatSource(dshSource, scope, records)
-  return <ChatThoughtChain items={activities} />
+  return <ChatToolCalls calls={activities.filter(item => item.kind === "tool")} />
 }
 ```
 

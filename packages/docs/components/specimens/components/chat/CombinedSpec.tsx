@@ -5,7 +5,7 @@ import {
   ChatComposer,
   ChatPanel,
   ChatReply,
-  ChatThoughtChain,
+  ChatActivity,
   type ChatActivityItem,
 } from "@dreamlake/uikit/chat";
 
@@ -139,7 +139,7 @@ export function CombinedSpec() {
               sender="You"
               className="px-0"
             />
-            <ChatThoughtChain
+            <ChatActivity
               label="2 reviewers · 1 failed tool call"
               items={checks}
             />

@@ -16,8 +16,9 @@ afterEach(async () => {
   host.remove();
 });
 
-it("exposes nine components for conversation records and input", () => {
+it("exposes ten components plus the compatible name for mixed activity", () => {
   expect(Object.keys(chat).sort()).toEqual([
+    "ChatActivity",
     "ChatApproval",
     "ChatBubble",
     "ChatComposer",
@@ -27,7 +28,9 @@ it("exposes nine components for conversation records and input", () => {
     "ChatReply",
     "ChatThink",
     "ChatThoughtChain",
+    "ChatToolCalls",
   ]);
+  expect(chat.ChatThoughtChain).toBe(chat.ChatActivity);
 });
 
 it("copies the visible blocks in order and keeps saved actions and directives inert", async () => {
@@ -220,4 +223,105 @@ it("disables permission changes inside custom toolbars during a run", async () =
       '[aria-label="Permissions: Read only"]',
     )!.disabled,
   ).toBe(true);
+});
+
+it("shows a tool-only transcript without a summary, parent activity or invented result", async () => {
+  const calls: chat.ChatToolCall[] = [
+    { id: "a", label: "Read checklist", status: "running", progress: "2 of 3" },
+  ];
+  await act(() => root.render(<chat.ChatToolCalls calls={[]} />));
+  expect(host.innerHTML).toBe("");
+  await act(() => root.render(<chat.ChatToolCalls calls={calls} />));
+  const trigger = host.querySelector("button")!;
+  expect(trigger.textContent).toBe("1 tool call · working…");
+  expect(
+    host.querySelector("[data-chat-activity], [data-reasoning-preview]"),
+  ).toBeNull();
+  await act(() => trigger.click());
+  expect(host.textContent).toContain("2 of 3");
+  expect(host.querySelector("li button")).toBeNull();
+  await act(() =>
+    root.render(
+      <chat.ChatToolCalls
+        expanded
+        calls={[
+          {
+            ...calls[0],
+            status: "failed",
+            detail: "Expired report",
+            latencyMs: -1,
+          },
+        ]}
+      />,
+    ),
+  );
+  expect(host.querySelectorAll("button")).toHaveLength(1);
+  await act(() => host.querySelector<HTMLButtonElement>("li button")!.click());
+  expect(host.textContent).toContain("Expired report");
+  expect(host.textContent).not.toMatch(/Input|Result|-1 ms/);
+});
+
+it("keys independent receipt disclosures by attempt and renders authorized text literally", async () => {
+  const first: chat.ChatToolCall = {
+    id: "a",
+    label: "Read trace",
+    status: "failed",
+    input: "<img src=x>",
+    result: "expired",
+    latencyMs: 0,
+  };
+  const retry: chat.ChatToolCall = {
+    id: "b",
+    label: "Read trace",
+    status: "running",
+    name: "read_log",
+  };
+  const render = (calls: chat.ChatToolCall[]) =>
+    act(() => root.render(<chat.ChatToolCalls calls={calls} defaultOpen />));
+  await render([first, retry]);
+  expect(host.querySelector("pre")).toBeNull();
+  const buttons = () => host.querySelectorAll<HTMLButtonElement>("li button");
+  await act(() => buttons()[0].click());
+  await render([{ ...retry, status: "complete", result: "ok" }, first]);
+  expect(buttons()[0].getAttribute("aria-expanded")).toBe("false");
+  expect(buttons()[1].getAttribute("aria-expanded")).toBe("true");
+  expect(host.textContent).toContain("0 ms");
+  expect(host.querySelector("img")).toBeNull();
+  expect(host.querySelector("pre")?.textContent).toBe("<img src=x>");
+  await act(() => buttons()[0].click());
+  expect(
+    [...host.querySelectorAll('pre[aria-label="Result"]')].map(
+      (n) => n.textContent,
+    ),
+  ).toEqual(["ok", "expired"]);
+});
+
+it("groups mixed work under one heading with one released summary", async () => {
+  await act(() =>
+    root.render(
+      <chat.ChatActivity
+        defaultOpen
+        items={[
+          { id: "s", kind: "summary", label: "Thinking", status: "complete" },
+          {
+            id: "t",
+            kind: "tool",
+            label: "Read report",
+            status: "complete",
+            detail: "Passed",
+          },
+        ]}
+        renderSummary={() => (
+          <chat.ChatThink
+            expanded
+            record={{ text: "Compared runs.", status: "complete" }}
+          />
+        )}
+      />,
+    ),
+  );
+  const work = host.querySelector('[aria-label="Work details"]')!;
+  expect(work.textContent?.match(/Thinking/g)).toHaveLength(1);
+  expect(work.querySelectorAll("button")).toHaveLength(1);
+  expect(work.textContent).toContain("Compared runs.");
 });

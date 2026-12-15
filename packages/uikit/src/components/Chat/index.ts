@@ -10,7 +10,14 @@ export {
   type ChatThinkProps,
   type ChatSharedSummary,
 } from "./ChatThink";
+export { ChatActivity, type ChatActivityProps } from "./ChatActivity";
 export {
+  ChatToolCalls,
+  type ChatToolCallsProps,
+  type ChatToolCall,
+} from "./ChatToolCalls";
+export {
+  /** @deprecated Use ChatActivity for mixed work or ChatToolCalls for tools. */
   ChatThoughtChain,
   type ChatThoughtChainProps,
 } from "./ChatThoughtChain";
