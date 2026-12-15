@@ -1,0 +1,55 @@
+import type { Terminal } from "@xterm/xterm";
+import { expect, it, vi } from "vitest";
+import { terminalImages } from "../terminal";
+
+vi.mock("@xterm/addon-image", () => ({ ImageAddon: class {} }));
+
+const bytes = (s: string) => new TextEncoder().encode(s);
+function fixture() {
+  const handler = { dispose: vi.fn() };
+  const write = vi.fn((_data: Uint8Array, done: () => void) => done());
+  const loadAddon = vi.fn();
+  const term = {
+    parser: { registerOscHandler: () => handler },
+    write,
+    loadAddon,
+  } as unknown as Terminal;
+  return { term, handler, write, loadAddon };
+}
+
+it("passes plain text by identity and keeps ordered callbacks across loading", async () => {
+  const { term, write, loadAddon } = fixture();
+  const writer = terminalImages(term, () => true, vi.fn());
+  const text = bytes("normal\x1b[32m text");
+  const calls: number[] = [];
+  writer.write(text, () => calls.push(1));
+  expect(write.mock.calls[0][0]).toBe(text);
+  expect(calls).toEqual([1]);
+  writer.write(bytes("\x1bPq~\x1b\\"), () => calls.push(2));
+  await new Promise<void>((resolve) =>
+    writer.write(bytes("next"), () => {
+      calls.push(3);
+      resolve();
+    }),
+  );
+  expect(calls).toEqual([1, 2, 3]);
+  expect(loadAddon).toHaveBeenCalledOnce();
+  writer.dispose();
+});
+
+it("drops a disposed writer's pending output while a new connection installs the addon once", async () => {
+  const { term, handler, write, loadAddon } = fixture();
+  const old = terminalImages(term, () => true, vi.fn());
+  const consumed = vi.fn();
+  old.write(bytes("\x1bPq~\x1b\\"), consumed);
+  old.dispose();
+  expect(handler.dispose).toHaveBeenCalledOnce();
+  const next = terminalImages(term, () => true, vi.fn());
+  const frame = bytes("\x1bPq#1~\x1b\\");
+  await new Promise<void>((resolve) => next.write(frame, resolve));
+  expect(loadAddon).toHaveBeenCalledOnce();
+  expect(consumed).toHaveBeenCalledOnce();
+  expect(write).toHaveBeenCalledOnce();
+  expect(write.mock.calls[0][0]).toBe(frame);
+  next.dispose();
+});

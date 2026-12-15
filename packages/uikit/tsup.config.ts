@@ -25,6 +25,7 @@ export default defineConfig({
     "src/outline.ts",
     "src/chat-sources.ts",
     "src/chat.ts",
+    "src/terminal.ts",
   ],
   format: ["esm"],
   dts: true,
