@@ -14,7 +14,8 @@
     "./components/*": "./src/components/*.tsx",
     "./styles.css": "./src/styles.css",
     "./list": "./src/list.ts",
-    "./outline": "./src/outline.ts"
+    "./outline": "./src/outline.ts",
+    "./terminal": "./src/terminal.ts"
   },
   "files": [
     "dist",
@@ -39,6 +40,10 @@
       "./outline": {
         "types": "./dist/outline.d.ts",
         "import": "./dist/outline.js"
+      },
+      "./terminal": {
+        "types": "./dist/terminal.d.ts",
+        "import": "./dist/terminal.js"
       }
     }
   },
@@ -51,11 +56,19 @@
   "peerDependencies": {
     "lucide-react": ">=1.0.0",
     "react": "*",
-    "react-dom": "*"
+    "react-dom": "*",
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-image": "0.9.0"
   },
   "peerDependenciesMeta": {
     "lucide-react": {
       "optional": false
+    },
+    "@xterm/xterm": {
+      "optional": true
+    },
+    "@xterm/addon-image": {
+      "optional": true
     }
   },
   "dependencies": {
@@ -72,6 +85,8 @@
     "lucide-react": "^1.7.0",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-image": "0.9.0"
   }
 }
