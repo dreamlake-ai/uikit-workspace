@@ -50,6 +50,39 @@ import { Button, cn } from '@dreamlake/uikit'
 - **Switch** / **Toggle** / **ToggleButtons** / **PillRadio** / **ChipMulti** / **SlideToggle** / **ThemeModeToggle** — Toggles, square by default; `shape="round"` or a `*Round` preset (`SwitchRound`, `ToggleRound`, …) keeps the stadium look
 - **VirtualList** / **VirtualListFlow** — Virtualized scrolling lists
 
+## Terminal images
+
+Use the optional `@dreamlake/uikit/terminal` entry with `@xterm/xterm@6.0.0`
+and `@xterm/addon-image@0.9.0`. Open xterm with `allowProposedApi: true`.
+Give each PTY connection a writer and route all its binary output through it.
+
+```ts
+import { terminalImages } from "@dreamlake/uikit/terminal";
+
+const images = terminalImages(term, isCurrentConnection, sendInput);
+function onOutput(bytes: Uint8Array) {
+  images.write(bytes, () => acknowledge(bytes.byteLength));
+}
+// On connection teardown, before reusing or disposing xterm
+images.dispose();
+```
+
+The host owns transport, flow control, terminal reset and disposal. Check
+connection state before acknowledging or sending probe replies. Keep
+`.xterm .xterm-image-layer { pointer-events: none; }` in the host stylesheet
+so selections reach the terminal. xterm retains its image addon across
+connections. Reset the terminal when clearing private scrollback.
+
+The writer lazily handles SIXEL (`ESC P … q`) and iTerm2 OSC 1337 single
+inline files, with a 2 MiB limit per payload, 4,096 pixels per side, a
+4-million-pixel budget and a shared 16 MB cache. Use `img2sixel plot.png`
+or `imgcat plot.png` in a direct shell. Automatic detection can fail before
+the first image. Multiplexers may filter escape sequences. A separate
+Kitty subset accepts chunked direct PNG sidebar previews with explicit cell
+sizes and placement IDs (2 MiB, 1,048,576 pixels each, 16 entries and
+2,097,152 pixels total). File paths, general Kitty commands and multipart
+iTerm2 files are unsupported. Always include useful text alongside plots.
+
 ## Documentation
 
 [uikit.dreamlake.ai](https://uikit.dreamlake.ai)
