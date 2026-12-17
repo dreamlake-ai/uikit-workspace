@@ -97,7 +97,7 @@ export function ActivityRow({
       <span
         className={cn(
           compact
-            ? "col-start-2 truncate font-medium text-uikit-ink"
+            ? "min-w-0 truncate text-uikit-muted"
             : "min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
           !compact && item.kind === "tool" && tone,
           (selected || expanded) && "font-medium",
@@ -108,28 +108,26 @@ export function ActivityRow({
       <span
         className={cn(
           compact
-            ? "col-start-2 row-start-2 truncate text-uikit-11"
+            ? progress
+              ? "max-w-[40%] truncate text-uikit-11"
+              : "sr-only"
             : "min-w-0 break-words",
           tone,
         )}
       >
         {progress ?? statusText[status]}
       </span>
-      {onSelect && (
+      {onSelect && !compact && (
         <ChevronRight
           aria-hidden="true"
           size={11}
-          className={cn(
-            "shrink-0 text-uikit-muted",
-            compact && "col-start-3 row-start-1 row-span-2",
-            expanded && "rotate-90",
-          )}
+          className={cn("shrink-0 text-uikit-muted", expanded && "rotate-90")}
         />
       )}
     </>
   );
   const row = compact
-    ? "grid h-11 w-full min-w-0 grid-cols-[14px_minmax(0,1fr)_12px] grid-rows-2 items-center gap-x-1.5 px-2 py-1 text-uikit-12 leading-4 [&>:first-child]:row-span-2"
+    ? "flex h-[22px] w-full min-w-0 items-center gap-1.5 px-1 text-uikit-12 leading-4"
     : "flex w-fit max-w-full min-w-0 items-center gap-1 px-1 text-uikit-12 leading-[18px] text-uikit-muted";
   return onSelect ? (
     <ChatHoverFallback>
