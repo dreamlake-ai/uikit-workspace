@@ -83,8 +83,12 @@ export class VirtualImages {
     const geometry = [cols, rows, width, height, active.viewportY].join("/");
     if (geometry !== this.geometry) {
       this.geometry = geometry;
-      surface.width = Math.max(1, Math.round(width * scale));
-      surface.height = Math.max(1, Math.round(height * scale));
+      // Scrolling needs a full repaint, but resetting the backing store
+      // on each new viewport discards a correctly sized canvas.
+      const w = Math.max(1, Math.round(width * scale));
+      const h = Math.max(1, Math.round(height * scale));
+      if (surface.width !== w) surface.width = w;
+      if (surface.height !== h) surface.height = h;
       start = 0;
       end = rows - 1;
     }
