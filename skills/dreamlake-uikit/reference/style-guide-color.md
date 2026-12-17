@@ -13,6 +13,12 @@ shares `--rail-bg` with `--panel-bg`. Dark collapses `--panel-bg` onto `--bg`; p
 lift via 1px `--faint` + shadow alone, and `--rail-bg` _drops_ below `--bg` so the rail
 recedes into a deeper plane.
 
+The viewport scrollbar uses `--bg` so an embedded page keeps its own theme.
+Panel and code scrollbar tracks and corners stay transparent.
+Native controls follow the system color scheme until you set
+`data-theme="light"` or `data-theme="dark"` on the document root. Keep the
+scrolling surface on its own background token so both axes blend into it.
+
 `--uikit-segment-thumb` and `--uikit-segment-track` are the two surfaces of a
 segmented control (Tabs `segment`, ToggleButtons `primary`/`secondary`). Both themes
 use one recipe: the thumb **is** the page (`--bg`), and the track is a recess

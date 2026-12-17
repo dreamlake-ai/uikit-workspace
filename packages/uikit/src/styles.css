@@ -982,6 +982,12 @@ html[data-theme="dark"] .uikit-chat-window {
    In `base` it still applies to elements that declare no transition of their
    own, and any utility now wins as authored. */
 @layer base {
+  /* Native viewport gutters can be opaque even with a transparent track.
+     Match the system unless the document explicitly selects a theme. */
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+
   * {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
@@ -996,8 +1002,15 @@ html[data-theme="dark"] .uikit-chat-window {
     height: 6px;
   }
 
-  *::-webkit-scrollbar-track {
-    background: transparent;
+  /* WebKit paints each part independently, including the intersection
+     of horizontal and vertical scrollbars on nested scroll containers. */
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-track-piece,
+  *::-webkit-scrollbar-button,
+  *::-webkit-scrollbar-corner,
+  *::-webkit-resizer {
+    background-color: transparent;
   }
 
   *::-webkit-scrollbar-thumb {
@@ -1008,6 +1021,20 @@ html[data-theme="dark"] .uikit-chat-window {
 
   *.is-scrolling::-webkit-scrollbar-thumb {
     background: var(--faint);
+  }
+}
+
+/* A transparent viewport scrollbar in an iframe can show the parent page.
+   Keep the viewport opaque in the active theme and nested tracks clear. */
+@media (forced-colors: none) {
+  :root, :root[data-theme] {
+    scrollbar-color: color-mix(in srgb, var(--uikit-muted) 45%, transparent) var(--bg);
+  }
+
+  :root::-webkit-scrollbar,
+  :root::-webkit-scrollbar-track,
+  :root::-webkit-scrollbar-corner {
+    background-color: var(--bg);
   }
 }
 
