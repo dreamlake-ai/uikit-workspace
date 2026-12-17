@@ -206,14 +206,7 @@ export function ChatActivity({
                 aria-label="Work details"
                 className="ms-1.5 border-s border-current/15 ps-3"
               >
-                <ul
-                  aria-label="Turn activity"
-                  className={cn(
-                    "m-0 list-none p-0",
-                    compact &&
-                      "[&>li:nth-child(odd)]:bg-uikit-ink-5 [&>li]:rounded-md",
-                  )}
-                >
+                <ul aria-label="Turn activity" className="m-0 list-none p-0">
                   {ordered.map(({ item, depth, parentLabel }) => (
                     <ActivityBranch
                       key={item.id}

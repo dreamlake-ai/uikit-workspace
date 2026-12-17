@@ -86,7 +86,7 @@ export function ActivityBranch({
         <span
           aria-hidden="true"
           data-chat-parent-guide=""
-          className="pointer-events-none absolute inset-y-0 border-s border-current/15 after:absolute after:top-1/2 after:w-2 after:border-t after:border-current/15"
+          className="pointer-events-none absolute inset-y-0 border-s border-current/15 after:absolute after:top-[11px] after:w-2 after:border-t after:border-current/15"
           style={{ insetInlineStart: indent - 12 }}
         />
       )}
