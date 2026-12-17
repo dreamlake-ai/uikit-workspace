@@ -1,8 +1,10 @@
 import type { IMarker, Terminal } from "@xterm/xterm";
 
+import { VirtualImages } from "./terminalKittyVirtual";
+
 // These are the direct, inline PNG commands used by sidebar previews.
 const TRANSMIT =
-  /^a=T,t=d,f=100,c=([1-9]\d{0,3}),r=([1-9]\d{0,3}),q=2,i=([1-9]\d{0,9}),m=([01]),C=1$/;
+  /^a=T,t=d,f=100,c=([1-9]\d{0,3}),r=([1-9]\d{0,3}),q=2,i=([1-9]\d{0,9})(,U=1)?,m=([01]),C=1$/;
 const CONTINUE = /^m=([01]),q=2$/;
 const PLACE =
   /^a=p,i=([1-9]\d{0,9}),c=([1-9]\d{0,3}),r=([1-9]\d{0,3}),C=1,q=2$/;
@@ -17,6 +19,7 @@ type Transmission = {
   id: string;
   columns: number;
   rows: number;
+  virtual: boolean;
   chunks: string[];
   size: number;
 };
@@ -56,6 +59,7 @@ function pngBytes(encoded: string) {
 }
 
 export class KittyImages {
+  private virtual = new VirtualImages();
   private pending?: Transmission;
   private images = new Map<string, ImageEntry>();
   private pixels = 0;
@@ -67,10 +71,11 @@ export class KittyImages {
     private active: () => boolean,
   ) {
     this.subscriptions = [
-      term.onRender(() => this.refresh()),
+      term.onRender(({ start, end }) => this.refresh(start, end)),
       term.onResize(() => this.refresh()),
       term.onScroll(() => this.refresh()),
       term.buffer.onBufferChange(() => {
+        this.virtual.clear();
         for (const id of this.images.keys()) this.remove(id);
         this.pending = undefined;
       }),
@@ -90,12 +95,13 @@ export class KittyImages {
           id: first[3],
           columns: +first[1],
           rows: +first[2],
+          virtual: Boolean(first[4]),
           chunks: [],
           size: 0,
         };
       const pending = this.pending;
       if (!pending) return true;
-      const more = (first?.[4] ?? continuation?.[1]) === "1";
+      const more = (first?.[5] ?? continuation?.[1]) === "1";
       if (
         payload.length > 4096 ||
         payload.length % 4 !== 0 ||
@@ -117,6 +123,7 @@ export class KittyImages {
     const move = PLACE.exec(header);
     if (move) {
       const image = this.images.get(move[1]);
+      this.hideVirtual(move[1]);
       if (image) this.place(image, +move[2], +move[3]);
     }
     const remove = DELETE.exec(header);
@@ -124,11 +131,13 @@ export class KittyImages {
     else if (remove) {
       const image = this.images.get(remove[2]);
       if (image) this.unplace(image);
+      this.hideVirtual(remove[2]);
     }
     return true;
   }
 
   private async display(image: Transmission) {
+    if (image.virtual && (+image.id > 0xffffff || image.rows > 6)) return true;
     const bytes = pngBytes(image.chunks.join(""));
     if (!bytes) return true;
     let bitmap: ImageBitmap | undefined;
@@ -156,7 +165,14 @@ export class KittyImages {
       const entry = { canvas };
       this.images.set(image.id, entry);
       this.pixels += pixels;
-      this.place(entry, image.columns, image.rows);
+      if (image.virtual) {
+        this.virtual.tiles.set(+image.id, {
+          canvas,
+          columns: image.columns,
+          rows: image.rows,
+        });
+        this.refresh();
+      } else this.place(entry, image.columns, image.rows);
     } catch {
       // Invalid images must never interrupt terminal text or keyboard handling.
     } finally {
@@ -178,8 +194,19 @@ export class KittyImages {
     this.refresh();
   }
 
-  private refresh() {
+  private refresh(start?: number, end?: number) {
     if (!this.active() || this.images.size === 0) return;
+    if (!this.layer) {
+      const screen = this.term.element?.querySelector(".xterm-screen");
+      if (!screen) return;
+      this.layer = screen.ownerDocument.createElement("div");
+      this.layer.className = "xterm-kitty-image-layer";
+      this.layer.setAttribute("aria-hidden", "true");
+      this.layer.style.cssText =
+        "position:absolute;inset:0;overflow:hidden;pointer-events:none";
+      screen.append(this.layer);
+    }
+    this.virtual.render(this.term, this.layer, start, end);
     const { cols, rows } = this.term;
     const buffer = this.term.buffer.active;
     for (const { placement, canvas } of this.images.values()) {
@@ -193,16 +220,6 @@ export class KittyImages {
       ) {
         canvas.remove();
         continue;
-      }
-      if (!this.layer) {
-        const screen = this.term.element?.querySelector(".xterm-screen");
-        if (!screen) return;
-        this.layer = screen.ownerDocument.createElement("div");
-        this.layer.className = "xterm-kitty-image-layer";
-        this.layer.setAttribute("aria-hidden", "true");
-        this.layer.style.cssText =
-          "position:absolute;inset:0;overflow:hidden;pointer-events:none";
-        screen.append(this.layer);
       }
       const layout = `${cols}/${rows}/${row}`;
       if (placement.layout !== layout) {
@@ -220,7 +237,14 @@ export class KittyImages {
     image.placement?.marker.dispose();
   }
 
+  private hideVirtual(id: string) {
+    if (!this.virtual.tiles.delete(+id)) return;
+    if (!this.virtual.tiles.size) this.virtual.clear();
+    else this.refresh();
+  }
+
   private remove(id: string) {
+    this.hideVirtual(id);
     const image = this.images.get(id);
     if (!image) return;
     this.unplace(image);
@@ -230,6 +254,7 @@ export class KittyImages {
   }
 
   dispose() {
+    this.virtual.clear();
     for (const subscription of this.subscriptions) subscription.dispose();
     for (const id of this.images.keys()) this.remove(id);
     this.pending = undefined;
