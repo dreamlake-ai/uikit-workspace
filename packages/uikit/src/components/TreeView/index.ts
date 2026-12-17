@@ -19,3 +19,5 @@ export type { TreeDataItem, TreeDataItemWithMeta } from "./types";
 
 export { TreeBranchGuides } from "./TreeBranchGuides";
 export type { TreeBranchGuidesProps } from "./TreeBranchGuides";
+export { TreeBranchList } from "./TreeBranchList";
+export type { TreeBranchListProps } from "./TreeBranchList";
