@@ -1,6 +1,9 @@
 import type { Terminal } from "@xterm/xterm";
 import { expect, it, vi } from "vitest";
-import { terminalInlineImages } from "./terminalInlineImages";
+import {
+  routeAlternateImages,
+  terminalInlineImages,
+} from "./terminalInlineImages";
 
 vi.mock("@xterm/addon-image", () => ({
   ImageAddon: class {
@@ -77,5 +80,39 @@ it("recognizes SIXEL with and without parameters at every boundary", async () =>
         }),
       );
     }
+  }
+});
+
+it("routes alternate-screen bitmaps only to the current preview and releases them", () => {
+  const active = { type: "normal" };
+  const terminal = { buffer: { active } } as unknown as Terminal;
+  const inline = vi.fn();
+  const storage = { addImage: inline as (bitmap: object) => void };
+  const first = vi.fn();
+  const old = terminalInlineImages(terminal, () => true, first);
+  routeAlternateImages(terminal, { _storage: storage });
+  const image = { close: vi.fn(), width: 10, height: 5 };
+  storage.addImage(image);
+  expect(inline).toHaveBeenCalledWith(image);
+  expect(image.close).not.toHaveBeenCalled();
+  active.type = "alternate";
+  const current = vi.fn();
+  const stream = terminalInlineImages(terminal, () => true, current);
+  old.detach();
+  const drawImage = vi.fn();
+  const canvas = { getContext: () => ({ drawImage }) };
+  vi.stubGlobal("document", { createElement: () => canvas });
+  try {
+    storage.addImage(image);
+    expect(current).toHaveBeenCalledWith(canvas);
+    expect(drawImage).toHaveBeenCalledWith(image, 0, 0);
+    expect(image.close).toHaveBeenCalledOnce();
+    expect(first).not.toHaveBeenCalled();
+    expect(inline).toHaveBeenCalledOnce();
+    stream.detach();
+    storage.addImage(image);
+    expect(current).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
   }
 });
