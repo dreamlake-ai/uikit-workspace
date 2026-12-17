@@ -10,6 +10,36 @@ const IMAGE_ADDON_LOAD_MS = 2000;
 type Renderer = { pending?: Promise<void>; installing?: () => boolean };
 const imageRenderers = new WeakMap<Terminal, Renderer>();
 
+type Preview = (image: HTMLCanvasElement | null) => void;
+const previews = new WeakMap<Terminal, Preview>();
+
+// The addon writes cells and advances the cursor. An alternate-screen
+// application owns the entire grid, so divert decoded bitmaps before either
+// operation. Explicit Kitty placements have their own layout and lifetime.
+export function routeAlternateImages(terminal: Terminal, addon: object) {
+  type Bitmap = HTMLCanvasElement | ImageBitmap;
+  const storage = (addon as { _storage?: { addImage(image: Bitmap): void } })
+    ._storage;
+  if (!storage) return;
+  const inline = storage.addImage.bind(storage);
+  storage.addImage = (image) => {
+    const preview = previews.get(terminal);
+    if (!preview || terminal.buffer.active.type !== "alternate")
+      return inline(image);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.drawImage(image, 0, 0);
+      preview(canvas);
+    } finally {
+      if ("close" in image) image.close();
+    }
+  };
+}
+
 function activateImages(terminal: Terminal, isCurrent: () => boolean) {
   const renderer: Renderer = { installing: isCurrent };
   imageRenderers.set(terminal, renderer);
@@ -39,6 +69,7 @@ function activateImages(terminal: Terminal, isCurrent: () => boolean) {
         });
         renderer.installing = undefined;
         terminal.loadAddon(addon);
+        routeAlternateImages(terminal, addon);
         return guardDecoders(addon);
       })
       .catch(() => imageRenderers.delete(terminal))
@@ -54,14 +85,19 @@ function activateImages(terminal: Terminal, isCurrent: () => boolean) {
 export function terminalInlineImages(
   terminal: Terminal,
   isCurrent: () => boolean,
+  preview?: Preview,
 ) {
+  const show: Preview = (image) => {
+    if (isCurrent()) preview?.(image);
+  };
+  if (preview) previews.set(terminal, show);
   // A reconnect can reuse xterm before the previous dynamic import settles.
   // Transfer the pending installation without retaining the old socket.
   const existing = imageRenderers.get(terminal);
   if (existing?.installing) existing.installing = isCurrent;
   let matched = 0;
   let sixel = false;
-  return (data: Uint8Array): Promise<void> | undefined => {
+  const prepare = (data: Uint8Array): Promise<void> | undefined => {
     const renderer = imageRenderers.get(terminal);
     if (renderer) return renderer.pending;
     for (let cursor = 0; cursor < data.length; ) {
@@ -108,6 +144,10 @@ export function terminalInlineImages(
     }
     return undefined;
   };
+  prepare.detach = () => {
+    if (previews.get(terminal) === show) previews.delete(terminal);
+  };
+  return prepare;
 }
 
 // Compatibility boundary for the pinned addon-image 0.9.0. Its public API

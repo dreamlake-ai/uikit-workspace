@@ -7,10 +7,13 @@ export function terminalImages(
   terminal: Terminal,
   isCurrent: () => boolean,
   reply: (data: string) => void,
+  preview?: (image: HTMLCanvasElement | null) => void,
 ) {
   let disposed = false;
   const active = () => !disposed && isCurrent();
-  const prepare = terminalInlineImages(terminal, active);
+  const clearPreview = () => preview?.(null);
+  const bufferChange = preview && terminal.buffer.onBufferChange(clearPreview);
+  const prepare = terminalInlineImages(terminal, active, preview);
   const kitty = terminalKittyStream(terminal, active, reply);
   return {
     write(data: Uint8Array, consumed: () => void) {
@@ -23,7 +26,11 @@ export function terminalImages(
       });
     },
     dispose() {
+      if (disposed) return;
       disposed = true;
+      bufferChange?.dispose();
+      clearPreview();
+      prepare.detach();
       kitty.dispose();
     },
   };
