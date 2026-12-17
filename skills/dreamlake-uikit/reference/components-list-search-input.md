@@ -20,7 +20,8 @@ the input, without changing the query. Each × removes only its own filter.
 ## Tag filters
 
 Pass `{ tag: true, label: "size-m", onRemove }` for a removable `#size-m` badge.
-Tag filters wrap with the input and omit the slash. Long names truncate and
+Use `SearchFilterBadge` for the same neutral button outside the input.
+Tag filters wrap while the slash stays with the input. Long names truncate and
 retain their full accessible removal label. The field scrolls after three rows.
 
 ## Standard underline

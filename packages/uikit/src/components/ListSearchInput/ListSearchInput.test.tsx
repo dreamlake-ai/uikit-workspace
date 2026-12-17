@@ -166,6 +166,10 @@ it('removes a tag independently and restores input focus without editing the que
   ]
   act(() => root.render(<ListSearchInput query="crew" onQuery={vi.fn()} filters={filters} />))
   const button = container.querySelector<HTMLButtonElement>('[aria-label="Remove #size-m filter"]')!
+  expect(container.querySelectorAll('button.uikit-search-filter')).toHaveLength(2)
+  expect(container.querySelector('.uikit-search-field [data-search-separator]')?.textContent).toBe(
+    '/'
+  )
   act(() => button.click())
   expect(remove).toHaveBeenCalledTimes(1)
   expect(keep).not.toHaveBeenCalled()
