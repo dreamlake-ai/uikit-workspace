@@ -10,7 +10,7 @@ for (const width of [390, 1280]) {
     test("one command highlight and a searchable workspace preserve the draft", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-composer/");
+      await page.goto("/chat/chat-composer/");
       await page.waitForLoadState("networkidle");
       const panel = page.getByRole("region", { name: "Release review" });
       const input = panel.getByRole("textbox", {
@@ -48,7 +48,7 @@ for (const width of [390, 1280]) {
     test("layout links restore closed sessions while external links keep native targets", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-panel/");
+      await page.goto("/chat/chat-panel/");
       await page.waitForLoadState("networkidle");
       const panel = page.getByRole("region", { name: "Release conversation" });
       const input = panel.getByRole("textbox");
@@ -71,7 +71,7 @@ for (const width of [390, 1280]) {
     test("a command previews Markdown without sending and preserves the original source", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-composer/");
+      await page.goto("/chat/chat-composer/");
       await page.waitForLoadState("networkidle");
       const input = page
         .getByRole("textbox", { name: "Message", exact: true })
@@ -94,7 +94,7 @@ for (const width of [390, 1280]) {
       );
     });
     test("edits related answers before confirming once", async ({ page }) => {
-      await page.goto("/components/chat/chat-questions/");
+      await page.goto("/chat/chat-questions/");
       await page.waitForLoadState("networkidle");
       const group = page
         .getByRole("region", { name: "Agent questions" })
@@ -120,7 +120,7 @@ for (const width of [390, 1280]) {
     test("two session drafts and ten frames produce a single reply", async ({
       page,
     }) => {
-      await page.goto("/components/chat/");
+      await page.goto("/chat/");
       await page.waitForLoadState("networkidle");
       const panel = page.locator("[data-chat-specimen]");
       const input = panel.getByRole("textbox");
@@ -167,7 +167,7 @@ for (const width of [390, 1280]) {
     test("inspect attachments, retry, and expand the long request in place", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-bubble/");
+      await page.goto("/chat/chat-bubble/");
       await page.waitForLoadState("networkidle");
       const log = page.getByRole("button", { name: /browser.log/ });
       const position = await log.boundingBox();
@@ -202,7 +202,7 @@ for (const width of [390, 1280]) {
     test("preserves the draft and selection when cancelling commands and guards slash submissions", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-composer/");
+      await page.goto("/chat/chat-composer/");
       await page.waitForLoadState("networkidle");
       const editor = page
         .getByRole("group", { name: "Message composer", exact: true })
@@ -279,7 +279,7 @@ for (const width of [390, 1280]) {
     test("renders a single answer with linked references and separate thinking and tool records", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-reply/");
+      await page.goto("/chat/chat-reply/");
       await page.waitForLoadState("networkidle");
       const reply = page.locator("[data-chat-role=assistant]").first();
       await expect(reply.getByRole("tab")).toHaveCount(0);
@@ -292,7 +292,7 @@ for (const width of [390, 1280]) {
         await expect(target.locator("#" + id)).toBeInViewport();
         await target.close();
       }
-      await page.goto("/components/chat/chat-think/");
+      await page.goto("/chat/chat-think/");
       await page.waitForLoadState("networkidle");
       const thinking = page.getByRole("button", {
         name: "Thinking",
@@ -318,7 +318,7 @@ for (const width of [390, 1280]) {
       ).toContainText("commit IDs");
       await thinking.press("Escape");
       await expect(thinking).toHaveAttribute("aria-expanded", "false");
-      await page.goto("/components/chat/chat-tool-calls/");
+      await page.goto("/chat/chat-tool-calls/");
       await page.waitForLoadState("networkidle");
       await page
         .getByRole("button", { name: "Read sign-in trace, Complete" })
@@ -344,7 +344,7 @@ for (const width of [390, 1280]) {
     test("one activity header groups a public summary and tools independently from the reply", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-activity/");
+      await page.goto("/chat/chat-activity/");
       await page.waitForLoadState("networkidle");
       const activity = page.locator("[data-chat-activity]").first();
       const toggle = activity.getByRole("button", {
@@ -384,7 +384,7 @@ for (const width of [390, 1280]) {
     test("supports descriptions, full row hit areas and free answers", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-questions/");
+      await page.goto("/chat/chat-questions/");
       await page.waitForLoadState("networkidle");
       const group = page
         .getByRole("region", { name: "Agent questions" })
@@ -419,7 +419,7 @@ for (const width of [390, 1280]) {
     test("keeps prompts aligned and session drafts separate, and sends contextual follow-ups", async ({
       page,
     }) => {
-      await page.goto("/components/chat/chat-panel/");
+      await page.goto("/chat/chat-panel/");
       await page.waitForLoadState("networkidle");
       const first = page.getByRole("region", {
         name: "New agent conversation",
@@ -466,7 +466,7 @@ for (const width of [390, 1280]) {
       await expect(loaded.getByRole("textbox")).toHaveValue(
         "Inspect the callback",
       );
-      await page.goto("/components/chat/chat-prompts/");
+      await page.goto("/chat/chat-prompts/");
       await page.waitForLoadState("networkidle");
       await page
         .getByRole("button", {

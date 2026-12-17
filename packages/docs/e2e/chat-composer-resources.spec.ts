@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("insert an authorized resource at the caret and choose native permissions", async ({
   page,
 }) => {
-  await page.goto("/components/chat/chat-composer/");
+  await page.goto("/chat/chat-composer/");
   await page.waitForLoadState("networkidle");
   const composer = page
     .getByRole("group", { name: "Message composer", exact: true })

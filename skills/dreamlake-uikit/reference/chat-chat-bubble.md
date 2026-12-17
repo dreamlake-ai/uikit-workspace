@@ -1,0 +1,43 @@
+# ChatBubble
+
+Use ChatBubble for a message the user sent. The text sits in a right-aligned bubble with the sender and Copy together underneath.
+
+The optional attachment slot displays previews supplied by the host. The Built-in Agent composer supports resource references and has no general file upload button. The preview floats beside its file so the other attachments stay in place. Press Escape to dismiss it.
+
+Open **unit-tests.csv** to see the three suite totals or **browser.log** to see when the redirect stalled. Select **Retry** to move the local message from failed to sent, then try Reply. Choose **View source** to inspect the original punctuation. Copy preserves the Markdown, including `:memo[release-checklist]`. Expand the last request to see the whole checklist.
+
+## Smallest example
+
+```tsx
+import { ChatBubble } from "@dreamlake/uikit/chat";
+
+<ChatBubble sender="You" format="markdown" source="Check **PR #42** against :memo[release-checklist]." />
+```
+
+## Props
+
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `source` | `string` | Omitted | Render the original permitted text and use it for Copy. |
+| `toggleFormat` | `boolean` | false | Offer View source or Preview Markdown on a live source-backed message. The original text remains available for Copy. |
+| `format` | `"text" \| "markdown"` | "text" | Set explicitly for known rich user content. |
+| `sender` | `string` | Omitted | Show recorded attribution beside Copy. |
+| `label` | `string` | Accessible name falls back to sender or role | Name the article; it can also supply the signature in conversation appearance. |
+| `timestamp` | `string` | Omitted | Display a formatted recorded time without moving Copy. |
+| `dateTime` | `string` | Omitted | Machine-readable value for the time element. |
+| `status` | `string` | Omitted | Display the host’s status for this message. |
+| `children` | `ReactNode` | Body from source | Override the rendered body and keep the original source for Copy. |
+| `attachments` | `ReactNode` | Omitted | Place authorized files above the bubble. Use `ChatBubble.Attachment` with a label, optional kind and preview children. |
+| `actions` | `ReactNode` | Omitted | Extra actions supplied by the host. Pass only actions allowed in this view. |
+| `references` | `Record<string, { title: string, href: string }>` | Omitted | Map exact directive text to a title and a link this viewer may open. Omit the map for inert previews. |
+| `renderDirective` | `ChatContentProps["renderDirective"]` | Omitted | Render DreamLake directives through a live, authorized renderer. |
+| `onCopyText` | `(source: string) => void \| Promise<void>` | Browser clipboard | Copy the original string. Success and failure are announced. |
+| `onReply` | `() => void` | Omitted | Enable the live Reply action. |
+| `onFork` | `() => void` | Omitted | Handle Fork in the live host. |
+| `onRewind` | `() => void` | Omitted | Handle Rewind in the live host. |
+| `readOnly` | `boolean` | false | Suppress the built-in live actions and live directive renderer. |
+| `className` | `string` | Omitted | Add classes to the article. |
+
+Plain text preserves the punctuation the user typed. Set `format="markdown"` for rich user content that the host recognizes. Copy uses the original source, including directive syntax. The built-in Memo badge displays the supplied identifier without fetching anything. Use `references` to provide a resolved title and authorized link. A live `renderDirective` can override the preview. The 240 px fold keeps the composer in reach. Links and controls in rich content remain reachable.
+
+[See the assembled chat.](/chat/#assembled-chat)

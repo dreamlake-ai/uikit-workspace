@@ -23,6 +23,8 @@ import type { ChatActivityItem } from "./types";
 export interface ChatActivityProps {
   items: readonly ChatActivityItem[];
   label?: string;
+  /** One stable line while folded, with a short public description of the work. */
+  brief?: string;
   children?: ReactNode;
   defaultOpen?: boolean;
   onSelect?: (item: ChatActivityItem) => void;
@@ -33,6 +35,7 @@ export interface ChatActivityProps {
 export function ChatActivity({
   items,
   label,
+  brief,
   children,
   defaultOpen = false,
   onSelect,
@@ -70,7 +73,9 @@ export function ChatActivity({
   ]
     .filter(Boolean)
     .join(" · ");
+  const compact = brief !== undefined;
   const expandable =
+    compact ||
     items.some((item) => item.parentId || !staysVisible(item)) ||
     Children.toArray(children).length > 0 ||
     (!!renderSummary && items.some((entry) => entry.kind === "summary"));
@@ -114,12 +119,14 @@ export function ChatActivity({
         {onSelect || (!entry.detail?.trim() && !renderDetail) ? (
           <ActivityRow
             item={entry}
+            compact={compact}
             actionLabel={actionLabel}
             onSelect={onSelect}
           />
         ) : (
           <ActivityDisclosure
             item={entry}
+            compact={compact}
             actionLabel={actionLabel}
             open={expandedIds.has(entry.id)}
             onOpenChange={(next) => toggleDetail(entry.id, next)}
@@ -136,22 +143,44 @@ export function ChatActivity({
   if (!items.length && !children) return null;
   const header = (
     <>
-      {running > 0 && <Spinner size={12} aria-hidden="true" />}
-      <span className="min-w-0 break-words">
+      {!compact && running > 0 && <Spinner size={12} aria-hidden="true" />}
+      <span
+        className={
+          compact ? "min-w-0 max-w-[65%] truncate" : "min-w-0 break-words"
+        }
+      >
         {label ?? (counts || "Activity")}
       </span>
+      {compact && brief && (
+        <span aria-hidden="true" className="min-w-0 truncate text-uikit-muted">
+          · {brief}
+        </span>
+      )}
+      {compact && running > 0 && <Spinner size={12} aria-hidden="true" />}
     </>
   );
   const headingStyle = cn(
     expandable ? chatDisclosureStyle : "py-1 text-uikit-12 leading-4",
+    compact && "h-7 w-full ms-0 px-0 overflow-hidden whitespace-nowrap",
     attention ? "text-[var(--tone-amber-text)]" : "text-uikit-muted",
   );
   return (
     <ChatHoverSurface>
-      <div data-chat-activity="" className="min-w-0 text-uikit-ink">
+      <div
+        data-chat-activity=""
+        data-chat-compact={compact || undefined}
+        className="min-w-0 text-uikit-ink"
+      >
         <Collapsible open={open} onOpenChange={setOpen}>
           {expandable ? (
-            <CollapsibleTrigger className={`${headingStyle} ${chatItemStyle}`}>
+            <CollapsibleTrigger
+              title={
+                compact
+                  ? [label ?? counts, brief].filter(Boolean).join(" · ")
+                  : undefined
+              }
+              className={`${headingStyle} ${chatItemStyle}`}
+            >
               {header}
               <CollapsibleChevron size={12} />
             </CollapsibleTrigger>
@@ -163,7 +192,7 @@ export function ChatActivity({
               {running} running. {attention} need attention.
             </span>
           )}
-          {!open && (
+          {!compact && !open && (
             <div className="ms-2">
               <FoldedActivityRows items={items} expandedIds={expandedIds}>
                 {(entry) => row(entry, false)}
@@ -177,7 +206,14 @@ export function ChatActivity({
                 aria-label="Work details"
                 className="ms-1.5 border-s border-current/15 ps-3"
               >
-                <ul aria-label="Turn activity" className="m-0 list-none p-0">
+                <ul
+                  aria-label="Turn activity"
+                  className={cn(
+                    "m-0 list-none p-0",
+                    compact &&
+                      "[&>li:nth-child(odd)]:bg-uikit-ink-5 [&>li]:rounded-md",
+                  )}
+                >
                   {ordered.map(({ item, depth, parentLabel }) => (
                     <ActivityBranch
                       key={item.id}

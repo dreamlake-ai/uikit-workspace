@@ -15,7 +15,7 @@ UIKit calls background colors **surfaces**. A document or file preview normally 
 
 The tab strip remains on the workspace background. Set `--uikit-document-surface` to the content fill. Do not assume that a UI “panel” uses `--panel-bg`: document panels use `--bg`. In dark mode `--panel-bg` and `--bg` can be the same color; their semantic roles remain distinct. See [Color](reference/style-guide-color.md) for the full surface stack.
 
-The floating [ChatPanel](/components/chat/chat-panel/) uses its window fill for the active tab. Keep the history button, empty strip and inactive tabs on one continuous workspace background.
+The floating [ChatPanel](/chat/chat-panel/) uses its window fill for the active tab. Keep the history button, empty strip and inactive tabs on one continuous workspace background.
 
 In a [Tabbed container](reference/components-tabbed-container.md), the selected tab uses a light border on three sides and opens onto the matching code surface. The tab strip scrolls horizontally when it overflows.
 

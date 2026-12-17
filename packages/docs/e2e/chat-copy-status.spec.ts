@@ -9,7 +9,7 @@ for (const direction of ["ltr", "rtl"] as const) {
         value: { writeText: async () => undefined },
       });
     });
-    await page.goto("/components/chat/#assembled-chat");
+    await page.goto("/chat/#assembled-chat");
     await page.waitForLoadState("networkidle");
     const message = page
       .locator("[data-chat-specimen] [data-chat-role=assistant]")
