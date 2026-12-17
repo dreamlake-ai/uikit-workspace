@@ -71,9 +71,10 @@ export class KittyImages {
     private active: () => boolean,
   ) {
     this.subscriptions = [
+      // xterm emits onScroll synchronously for every line of output.
+      // Both output and scrollback navigation paint in a batched onRender.
       term.onRender(({ start, end }) => this.refresh(start, end)),
       term.onResize(() => this.refresh()),
-      term.onScroll(() => this.refresh()),
       term.buffer.onBufferChange(() => {
         this.virtual.clear();
         for (const id of this.images.keys()) this.remove(id);
