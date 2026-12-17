@@ -53,3 +53,40 @@ it("drops a disposed writer's pending output while a new connection installs the
   expect(write.mock.calls[0][0]).toBe(frame);
   next.dispose();
 });
+
+it("only reports the compatibility identity on an enabled, active tmux connection", () => {
+  const { term } = fixture();
+  const dispose = vi.fn();
+  const register = vi.fn(() => ({ dispose }));
+  Object.assign(term.parser, { registerCsiHandler: register });
+  const reply = vi.fn();
+  const shell = terminalImages(term, () => true, reply);
+  expect(register).not.toHaveBeenCalled();
+  shell.dispose();
+  let current = true;
+  const writer = terminalImages(term, () => current, reply, undefined, true);
+  expect(register).toHaveBeenCalledWith(
+    { prefix: ">", final: "q" },
+    expect.any(Function),
+  );
+  const answer = (
+    register.mock.calls[0] as unknown as [
+      unknown,
+      (params: number[]) => boolean,
+    ]
+  )[1];
+  vi.stubGlobal("createImageBitmap", vi.fn());
+  try {
+    answer([1]);
+    answer([0]);
+    current = false;
+    answer([0]);
+    expect(reply).toHaveBeenCalledExactlyOnceWith(
+      "\x1bP>|kitty(DreamLake)\x1b\\",
+    );
+    writer.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

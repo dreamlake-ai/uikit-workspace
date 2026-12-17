@@ -66,11 +66,26 @@ export function terminalKittyStream(
   term: Terminal,
   isCurrent: () => boolean,
   reply: (data: string) => void,
+  tmuxGraphics = false,
 ) {
   let renderer: KittyImages | undefined;
   let disposed = false;
   let loading: Promise<KittyImages | undefined> | undefined;
   const active = () => !disposed && isCurrent();
+  // tmux queries XTVERSION on attach. Its clients use client_termtype to
+  // decide whether RGB placeholder cells can carry pane-local graphics.
+  const version =
+    tmuxGraphics &&
+    term.parser.registerCsiHandler({ prefix: ">", final: "q" }, (params) => {
+      if (
+        active() &&
+        typeof createImageBitmap === "function" &&
+        params.length === 1 &&
+        params[0] === 0
+      )
+        reply("\x1bP>|kitty(DreamLake)\x1b\\");
+      return true;
+    });
   const handler = term.parser.registerOscHandler(KITTY_OSC, (data) => {
     if (!active() || typeof createImageBitmap !== "function") return true;
     const id = probeId(data);
@@ -104,6 +119,7 @@ export function terminalKittyStream(
     transform: kittyStream(),
     dispose() {
       disposed = true;
+      if (version) version.dispose();
       handler.dispose();
       renderer?.dispose();
     },
