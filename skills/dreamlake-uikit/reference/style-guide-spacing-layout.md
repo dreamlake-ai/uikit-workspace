@@ -4,7 +4,7 @@ Eleven spacing steps from 2 to 40px. There's no token — values are used inline
 padding lives between 6–18px; the 2px row gap is sacred. The big jumps at the top
 (20 → 28 → 40) are for section breathing room, not row rhythm.
 
-In search badges, leave 2px between the hash and the tag name and 4px between badges. Reserve a 24px square for removal.
+In search badges, leave 2px between the hash and the tag name and 4px between badges. Use the neutral SearchFilterBadge with 6px leading padding, a 3px gap before the 12px × and 4px trailing padding. The entire badge removes the filter. Keep one slash beside the input when badges wrap.
 
 ## Spacing scale
 

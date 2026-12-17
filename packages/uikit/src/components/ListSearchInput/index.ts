@@ -1,2 +1,2 @@
-export { ListSearchInput } from './ListSearchInput'
+export { ListSearchInput, SearchFilterBadge } from './ListSearchInput'
 export type { ListSearchInputProps } from './ListSearchInput'

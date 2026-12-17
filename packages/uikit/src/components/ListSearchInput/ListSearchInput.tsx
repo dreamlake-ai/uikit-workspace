@@ -1,4 +1,5 @@
-import { useRef, type RefObject, type KeyboardEventHandler } from 'react'
+import { X } from 'lucide-react'
+import { useRef, type ButtonHTMLAttributes, type RefObject, type KeyboardEventHandler } from 'react'
 import { cn } from '../../lib/utils'
 
 export interface SearchFilter {
@@ -6,6 +7,35 @@ export interface SearchFilter {
   /** Render a hashtag badge. Supply the name without the hash. */
   tag?: boolean
   onRemove: () => void
+}
+
+/** A removable list filter. The entire badge is one button. */
+export function SearchFilterBadge({
+  label,
+  tag,
+  onRemove,
+  ...props
+}: SearchFilter & Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'onMouseDown'>) {
+  const name = tag ? `#${label}` : label
+  return (
+    <button
+      type="button"
+      className="uikit-search-filter"
+      title={name}
+      aria-label={`Remove ${name} filter`}
+      onClick={(event) => {
+        event.stopPropagation()
+        onRemove()
+      }}
+      {...props}
+    >
+      <span className="uikit-search-filter-label">
+        {tag && <span aria-hidden="true">#</span>}
+        {label}
+      </span>
+      <X size={12} aria-hidden="true" />
+    </button>
+  )
 }
 
 export interface ListSearchInputProps {
@@ -52,70 +82,55 @@ export function ListSearchInput({
       data-has-query={query.length > 0 || undefined}
     >
       {chips.map((chip, index) => (
-        <span
+        <SearchFilterBadge
           key={`${chip.label}:${index}`}
-          className="uikit-search-filter"
-          data-tag={chip.tag || undefined}
-        >
-          {chip.tag ? (
-            <span className="uikit-search-tag-label" title={`#${chip.label}`}>
-              <span aria-hidden="true">#</span>
-              {chip.label}
-            </span>
-          ) : (
-            chip.label
-          )}
-          <button
-            type="button"
-            aria-label={`Remove ${chip.tag ? '#' : ''}${chip.label} filter`}
-            onClick={() => removeFilter(chip)}
-            className="uikit-search-filter-remove"
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-        </span>
+          {...chip}
+          onRemove={() => removeFilter(chip)}
+        />
       ))}
-      {(hasLeadingContent || chips.length > 0) && (
-        <span aria-hidden="true" data-search-separator className="uikit-search-separator">
-          /
-        </span>
-      )}
-      <input
-        ref={inputRef}
-        type="search"
-        autoComplete="off"
-        data-1p-ignore
-        data-lpignore="true"
-        data-form-type="other"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={query}
-        className="uikit-search-input"
-        data-has-query={query.length > 0 || undefined}
-        onChange={(event) => onQuery(event.target.value)}
-        onKeyDown={(event) => {
-          onKeyDown?.(event)
-          if (event.defaultPrevented || event.nativeEvent.isComposing) return
-          if (
-            event.key === 'Backspace' &&
-            chips.length > 0 &&
-            event.currentTarget.selectionStart === 0 &&
-            event.currentTarget.selectionEnd === 0 &&
-            !event.altKey &&
-            !event.ctrlKey &&
-            !event.metaKey &&
-            !event.shiftKey
-          ) {
-            event.preventDefault()
-            removeFilter(chips[chips.length - 1])
-          }
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            event.stopPropagation()
-            event.currentTarget.blur()
-          }
-        }}
-      />
+      <div className="uikit-search-field">
+        {(hasLeadingContent || chips.length > 0) && (
+          <span aria-hidden="true" data-search-separator className="uikit-search-separator">
+            /
+          </span>
+        )}
+        <input
+          ref={inputRef}
+          type="search"
+          autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-form-type="other"
+          aria-label={placeholder}
+          placeholder={placeholder}
+          value={query}
+          className="uikit-search-input"
+          data-has-query={query.length > 0 || undefined}
+          onChange={(event) => onQuery(event.target.value)}
+          onKeyDown={(event) => {
+            onKeyDown?.(event)
+            if (event.defaultPrevented || event.nativeEvent.isComposing) return
+            if (
+              event.key === 'Backspace' &&
+              chips.length > 0 &&
+              event.currentTarget.selectionStart === 0 &&
+              event.currentTarget.selectionEnd === 0 &&
+              !event.altKey &&
+              !event.ctrlKey &&
+              !event.metaKey &&
+              !event.shiftKey
+            ) {
+              event.preventDefault()
+              removeFilter(chips[chips.length - 1])
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              event.currentTarget.blur()
+            }
+          }}
+        />
+      </div>
     </div>
   )
 }
