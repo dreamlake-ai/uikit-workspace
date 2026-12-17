@@ -8,13 +8,14 @@ export function terminalImages(
   isCurrent: () => boolean,
   reply: (data: string) => void,
   preview?: (image: HTMLCanvasElement | null) => void,
+  tmuxGraphics = false,
 ) {
   let disposed = false;
   const active = () => !disposed && isCurrent();
   const clearPreview = () => preview?.(null);
   const bufferChange = preview && terminal.buffer.onBufferChange(clearPreview);
   const prepare = terminalInlineImages(terminal, active, preview);
-  const kitty = terminalKittyStream(terminal, active, reply);
+  const kitty = terminalKittyStream(terminal, active, reply, tmuxGraphics);
   return {
     write(data: Uint8Array, consumed: () => void) {
       if (!active()) return consumed();
