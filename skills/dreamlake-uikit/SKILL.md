@@ -62,18 +62,18 @@ file that matches the question; each is a self-contained markdown page.
 
 **Chat**
 
-- `reference/components-chat.md` — Chat: Build the Built-in Agent conversation from ten components.
-- `reference/components-chat-chat-panel.md` — ChatPanel: Keep a conversation, recent sessions and a draft in one bounded panel.
-- `reference/components-chat-chat-bubble.md` — ChatBubble: Use ChatBubble for a message the user sent.
-- `reference/components-chat-chat-reply.md` — ChatReply: Use ChatReply for an agent answer.
-- `reference/components-chat-chat-think.md` — ChatThink: Use ChatThink for a summary the source explicitly shared.
-- `reference/components-chat-chat-tool-calls.md` — ChatToolCalls: Inspect individual tool calls, their inputs and recorded results.
-- `reference/components-chat-chat-activity.md` — ChatActivity: Group the work in a single turn or follow delegated tasks.
-- `reference/components-chat-chat-prompts.md` — ChatPrompts: Use ChatPrompts to offer a starting question or a follow-up after a reply.
-- `reference/components-chat-chat-composer.md` — ChatComposer: Place a multiline composer at the foot of a conversation.
-- `reference/components-chat-chat-questions.md` — ChatQuestions: Ask one question or switch among related questions from the same call.
-- `reference/components-chat-chat-approval.md` — ChatApproval: Use ChatApproval when a person must authorize a specific action.
-- `reference/components-chat-chat-sources.md` — Chat sources: Read an authorized DSH turn or a direct vendor log and pass display data to UIKit Chat.
+- `reference/chat.md` — Chat: Build the Built-in Agent conversation from ten components.
+- `reference/chat-chat-panel.md` — ChatPanel: Keep a conversation, recent sessions and a draft in one bounded panel.
+- `reference/chat-chat-bubble.md` — ChatBubble: Use ChatBubble for a message the user sent.
+- `reference/chat-chat-reply.md` — ChatReply: Use ChatReply for an agent answer.
+- `reference/chat-chat-think.md` — ChatThink: Use ChatThink for a summary the source explicitly shared.
+- `reference/chat-chat-tool-calls.md` — ChatToolCalls: Inspect individual tool calls, their inputs and recorded results.
+- `reference/chat-chat-activity.md` — ChatActivity: Group the work in a single turn or follow delegated tasks.
+- `reference/chat-chat-prompts.md` — ChatPrompts: Use ChatPrompts to offer a starting question or a follow-up after a reply.
+- `reference/chat-chat-composer.md` — ChatComposer: Place a multiline composer at the foot of a conversation.
+- `reference/chat-chat-questions.md` — ChatQuestions: Ask one question or switch among related questions from the same call.
+- `reference/chat-chat-approval.md` — ChatApproval: Use ChatApproval when a person must authorize a specific action.
+- `reference/chat-chat-sources.md` — Chat sources: Read an authorized DSH turn or a direct vendor log and pass display data to UIKit Chat.
 
 **Lists & search**
 

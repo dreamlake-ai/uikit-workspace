@@ -4,11 +4,11 @@ import { ChatReply } from "@dreamlake/uikit/chat";
 const references = {
   ":memo[release-checklist]": {
     title: "Release checklist",
-    href: "/components/chat/chat-reply/#release-checklist",
+    href: "/chat/chat-reply/#release-checklist",
   },
   ":artifact[release/sign-in]": {
     title: "Sign-in trace",
-    href: "/components/chat/chat-reply/#sign-in-trace",
+    href: "/chat/chat-reply/#sign-in-trace",
   },
 };
 

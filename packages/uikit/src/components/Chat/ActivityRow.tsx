@@ -49,6 +49,7 @@ interface ActivityRowProps {
   expanded?: boolean;
   controls?: string;
   buttonRef?: Ref<HTMLButtonElement>;
+  compact?: boolean;
   actionLabel?: string;
 }
 
@@ -59,6 +60,7 @@ export function ActivityRow({
   expanded,
   controls,
   buttonRef,
+  compact,
   actionLabel,
 }: ActivityRowProps) {
   const { status } = item;
@@ -94,27 +96,41 @@ export function ActivityRow({
       )}
       <span
         className={cn(
-          "min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
-          item.kind === "tool" && tone,
+          compact
+            ? "col-start-2 truncate font-medium text-uikit-ink"
+            : "min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]",
+          !compact && item.kind === "tool" && tone,
           (selected || expanded) && "font-medium",
         )}
       >
         {item.label}
       </span>
-      <span className={cn("min-w-0 break-words", tone)}>
+      <span
+        className={cn(
+          compact
+            ? "col-start-2 row-start-2 truncate text-uikit-11"
+            : "min-w-0 break-words",
+          tone,
+        )}
+      >
         {progress ?? statusText[status]}
       </span>
       {onSelect && (
         <ChevronRight
           aria-hidden="true"
           size={11}
-          className={cn("shrink-0 text-uikit-muted", expanded && "rotate-90")}
+          className={cn(
+            "shrink-0 text-uikit-muted",
+            compact && "col-start-3 row-start-1 row-span-2",
+            expanded && "rotate-90",
+          )}
         />
       )}
     </>
   );
-  const row =
-    "flex w-fit max-w-full min-w-0 items-center gap-1 px-1 text-uikit-12 leading-[18px] text-uikit-muted";
+  const row = compact
+    ? "grid h-11 w-full min-w-0 grid-cols-[14px_minmax(0,1fr)_12px] grid-rows-2 items-center gap-x-1.5 px-2 py-1 text-uikit-12 leading-4 [&>:first-child]:row-span-2"
+    : "flex w-fit max-w-full min-w-0 items-center gap-1 px-1 text-uikit-12 leading-[18px] text-uikit-muted";
   return onSelect ? (
     <ChatHoverFallback>
       <button
@@ -212,12 +228,14 @@ export function ActivityDisclosure({
   open,
   onOpenChange,
   children,
+  compact,
   actionLabel,
 }: {
   item: ChatActivityItem;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children: ReactNode | (() => ReactNode);
+  compact?: boolean;
   actionLabel?: string;
 }) {
   const [local, setLocal] = useState(false);
@@ -260,6 +278,7 @@ export function ActivityDisclosure({
         onSelect={() => toggle(!expanded)}
         expanded={visible}
         controls={regionId}
+        compact={compact}
         actionLabel={actionLabel}
       />
       <div ref={detail} id={regionId} hidden={!visible}>

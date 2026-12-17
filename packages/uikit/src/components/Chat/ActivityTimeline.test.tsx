@@ -299,3 +299,31 @@ it.each([
     expect(document.activeElement).toBe(row);
   },
 );
+
+it("keeps one brief mounted as calls settle and nests explicit subprocesses", async () => {
+  const show = (status: ChatActivityItem["status"]) =>
+    act(() =>
+      root.render(
+        <ActivityTimeline
+          brief="Review builds"
+          items={[
+            { ...first, status },
+            { ...second, parentId: first.id },
+          ]}
+        />,
+      ),
+    );
+  await show("running");
+  const toggle = host.querySelector("button")!;
+  expect(toggle.textContent).toContain("Review builds");
+  expect(host.querySelectorAll("button")).toHaveLength(1);
+  await show("failed");
+  expect(host.querySelector("button")).toBe(toggle);
+  expect(host.querySelectorAll("button")).toHaveLength(1);
+  await act(() => toggle.click());
+  expect(host.querySelector('[aria-level="2"]')?.textContent).toContain(
+    "Read tests",
+  );
+  await show("complete");
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+});

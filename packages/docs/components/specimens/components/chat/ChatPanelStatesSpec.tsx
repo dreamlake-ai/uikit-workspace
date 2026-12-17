@@ -12,7 +12,7 @@ const sessions = [
     title: "Release checks",
     question: "Can we merge PR #42?",
     reply:
-      "**Wait for the sign-in check.** The unit tests passed, but the browser never reached the dashboard. Read the [report review](#report-review) here or open the [sign-in trace](/components/chat/chat-reply/#sign-in-trace).",
+      "**Wait for the sign-in check.** The unit tests passed, but the browser never reached the dashboard. Read the [report review](#report-review) here or open the [sign-in trace](/chat/chat-reply/#sign-in-trace).",
   },
   {
     id: "report",

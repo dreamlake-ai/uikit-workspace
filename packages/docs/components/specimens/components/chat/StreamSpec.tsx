@@ -164,7 +164,7 @@ export function StreamSpec() {
           references={{
             ":memo[release-checklist]": {
               title: "Release checklist",
-              href: "/components/chat/chat-reply/#release-checklist",
+              href: "/chat/chat-reply/#release-checklist",
             },
           }}
         />

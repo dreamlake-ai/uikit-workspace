@@ -7,7 +7,7 @@ import ts from 'typescript'
 const docs = fileURLToPath(new URL('../', import.meta.url))
 const source = path.resolve(docs, '../uikit/src')
 const entry = path.join(source, 'components/Chat/index.ts')
-const pages = path.join(docs, 'pages/components/chat')
+const pages = path.join(docs, 'pages/chat')
 const config = ts.readConfigFile(path.join(source, '../tsconfig.json'), ts.sys.readFile)
 const options = ts.parseJsonConfigFileContent(config.config, ts.sys, path.dirname(source)).options
 const program = ts.createProgram([entry], options)
@@ -34,7 +34,7 @@ for (const exported of checker.getExportsOfModule(module)) {
     problems.push(name + ': missing reference page')
     continue
   }
-  if (!overview.includes('href="/components/chat/' + slug + '/"')) {
+  if (!overview.includes('href="/chat/' + slug + '/"')) {
     problems.push(name + ': missing from the component index')
   }
   const page = fs.readFileSync(file, 'utf8')

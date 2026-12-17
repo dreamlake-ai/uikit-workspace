@@ -11,7 +11,8 @@ import type { ChatActivityItem } from "./types";
 export function orderActivity(items: readonly ChatActivityItem[]) {
   const nodes = new Map(items.map((item) => [item.id, item]));
   const parentOf = (item: ChatActivityItem) =>
-    item.parentId && nodes.get(item.parentId)?.kind === "agent"
+    item.parentId &&
+    ["agent", "tool"].includes(nodes.get(item.parentId)?.kind ?? "")
       ? item.parentId
       : undefined;
   const children = new Map<string, ChatActivityItem[]>();
@@ -85,7 +86,7 @@ export function ActivityBranch({
         <span
           aria-hidden="true"
           data-chat-parent-guide=""
-          className="pointer-events-none absolute inset-y-0 border-s border-current/15"
+          className="pointer-events-none absolute inset-y-0 border-s border-current/15 after:absolute after:top-1/2 after:w-2 after:border-t after:border-current/15"
           style={{ insetInlineStart: indent - 12 }}
         />
       )}

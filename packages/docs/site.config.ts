@@ -99,7 +99,8 @@ initDocs({
     { id: 'overview', label: 'Overview', numeral: 'I', landing: '/', urlPrefix: '/overview' },
     { id: 'style-guide', label: 'Style guide', numeral: 'II', landing: '/style-guide', urlPrefix: '/style-guide' },
     { id: 'components', label: 'Components', numeral: 'III', landing: '/components/button', urlPrefix: '/components' },
-    { id: 'pipeline', label: 'Pipeline View', numeral: 'IV', landing: '/pipeline-view/pipeline-graph', urlPrefix: '/pipeline-view' },
-    { id: 'workflow', label: 'Workflow View', numeral: 'V', landing: '/workflow-view/workflow-canvas', urlPrefix: '/workflow-view' },
+    { id: 'chat', label: 'Chat', numeral: 'IV', landing: '/chat', urlPrefix: '/chat' },
+    { id: 'pipeline', label: 'Pipeline View', numeral: 'V', landing: '/pipeline-view/pipeline-graph', urlPrefix: '/pipeline-view' },
+    { id: 'workflow', label: 'Workflow View', numeral: 'VI', landing: '/workflow-view/workflow-canvas', urlPrefix: '/workflow-view' },
   ],
 })

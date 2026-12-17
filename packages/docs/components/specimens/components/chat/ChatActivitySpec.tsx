@@ -37,5 +37,7 @@ const items: ChatActivityItem[] = [
   },
 ];
 export function ChatActivitySpec() {
-  return <ChatActivity items={items} defaultOpen />;
+  return (
+    <ChatActivity brief="Review sign-in checks" items={items} defaultOpen />
+  );
 }
