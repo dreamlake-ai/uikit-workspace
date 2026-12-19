@@ -87,6 +87,8 @@ export function ChatComposerSpec() {
       composer={
         <ChatComposer
           inputRef={input}
+          nativeFieldSizing
+          className="[&_textarea]:[field-sizing:content] [&_textarea]:min-h-[84px] [&_textarea]:max-h-[240px]"
           maxLength={4000}
           value={draft}
           onValueChange={(text) => {

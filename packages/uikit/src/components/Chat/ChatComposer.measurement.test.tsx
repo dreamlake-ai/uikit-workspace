@@ -138,3 +138,24 @@ it("follows a host font change at fixed dimensions and ignores neighboring recei
     style.remove();
   }
 });
+
+it("skips layout reads for native sizing and restores the measured fallback", async () => {
+  const supports = vi.fn(() => true);
+  vi.stubGlobal("CSS", { supports });
+  const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(105);
+  const update = async (value: string, nativeFieldSizing = true) => {
+    await act(async () => {
+      root.render(<ChatComposer value={value} nativeFieldSizing={nativeFieldSizing} />);
+    });
+  };
+  await update("A");
+  await update("Another");
+  expect(height).not.toHaveBeenCalled();
+  await update("Another", false);
+  expect(host.querySelector("textarea")!.style.height).toBe("105px");
+  await update("Another");
+  expect(host.querySelector("textarea")!.style.height).toBe("");
+  supports.mockReturnValue(false);
+  await update("Fallback");
+  expect(host.querySelector("textarea")!.style.height).toBe("105px");
+});

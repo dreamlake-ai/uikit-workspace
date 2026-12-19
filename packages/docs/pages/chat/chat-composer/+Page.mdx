@@ -46,11 +46,16 @@ export function Draft() {
 }
 ```
 
+## Textarea sizing
+
+The release review example lets the browser grow the textarea between 84 and 240 px. If a host supplies `field-sizing: content` and its own height bounds, it can enable `nativeFieldSizing` to avoid measuring the draft on every keystroke. Browsers without support keep measured sizing.
+
 ## Props
 
 | Prop | Type | Default | Use |
 | --- | --- | --- | --- |
 | `value` | `string` | Unset | Controlled draft. With neither value nor children, show the disabled saved input. |
+| `nativeFieldSizing` | `boolean` | `false` | Let supporting browsers size the textarea when the host supplies the CSS. |
 | `onValueChange` | `(value: string) => void` | Unset | Update the host draft as the user types. Required for editing. |
 | `onSend` | `() => void` | Unset | Submit a permitted draft while idle. |
 | `onStop` | `() => void` | Unset | Stop an outstanding response when the queue action is unavailable. |
