@@ -52,6 +52,7 @@ it("follows measured content, pauses before a wheel changes the offset, and resu
     expect(capture).not.toHaveBeenCalled();
     await Promise.resolve();
     expect(capture).toHaveBeenCalledTimes(1);
+    node.dispatchEvent(new WheelEvent("wheel", { deltaY: -1000 }));
     node.scrollTop = 100;
     node.dispatchEvent(new Event("scroll"));
     const notify = vi.fn();
@@ -109,5 +110,207 @@ it("restores the same row after prepending and discards a stale session restore"
   } finally {
     await act(() => root.unmount());
     vi.unstubAllGlobals();
+  }
+});
+
+async function scrollFixture(
+  run: (fixture: {
+    node: HTMLDivElement;
+    content: HTMLElement;
+    input: HTMLInputElement;
+    button: HTMLButtonElement;
+    api: ReturnType<typeof useChatScroll>;
+    grow: (height: number) => void;
+    resize: () => void;
+  }) => void | Promise<void>,
+) {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  let resize = () => {};
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  let height = 2648;
+  const client = vi
+    .spyOn(HTMLElement.prototype, "clientHeight", "get")
+    .mockReturnValue(584);
+  const extent = vi
+    .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+    .mockImplementation(() => height);
+  let api!: ReturnType<typeof useChatScroll>;
+  function Transcript() {
+    api = useChatScroll();
+    return (
+      <div ref={api.container} tabIndex={0}>
+        <p>Restored transcript</p>
+        <input aria-label="Inline editor" />
+        <button>Inspect output</button>
+      </div>
+    );
+  }
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(() => root.render(<Transcript />));
+    await run({
+      node: api.container.current!,
+      content: host.querySelector("p")!,
+      input: host.querySelector("input")!,
+      button: host.querySelector("button")!,
+      api,
+      grow: (next) => {
+        height = next;
+      },
+      resize: () => resize(),
+    });
+  } finally {
+    await act(() => root.unmount());
+    host.remove();
+    client.mockRestore();
+    extent.mockRestore();
+    vi.unstubAllGlobals();
+  }
+}
+
+it("keeps following when a clamp and content growth coalesce before the scroll event", async () => {
+  await scrollFixture(({ node, grow, resize }) => {
+    expect(node.scrollTop).toBe(2064);
+    // content-visibility resolves a smaller estimate, clamping the browser.
+    // It then expands another section before the queued scroll event arrives.
+    grow(1756);
+    node.scrollTop = 1172;
+    grow(9659);
+    node.scrollTop = 636;
+    node.dispatchEvent(new Event("scroll"));
+    expect(node.scrollTop).toBe(9075);
+    grow(10000);
+    resize();
+    expect(node.scrollTop).toBe(9416);
+  });
+});
+
+it.each([
+  "ArrowUp",
+  "PageUp",
+  "Home",
+  "Shift+Space",
+  "wheel",
+  "touch",
+  "scrollbar",
+  "selection",
+  "middle-button",
+])(
+  "%s input detaches even inside the bottom threshold and reattaches at the bottom",
+  async (kind) => {
+    await scrollFixture(({ node, content, grow, resize }) => {
+      if (kind === "wheel")
+        node.dispatchEvent(new WheelEvent("wheel", { deltaY: -8 }));
+      else if (kind === "touch") node.dispatchEvent(new Event("touchstart"));
+      else if (kind === "scrollbar" || kind === "middle-button")
+        node.dispatchEvent(
+          new MouseEvent("pointerdown", {
+            button: kind === "middle-button" ? 1 : 0,
+            bubbles: true,
+          }),
+        );
+      else if (kind === "selection") {
+        content.dispatchEvent(
+          new MouseEvent("pointerdown", { button: 0, bubbles: true }),
+        );
+        document.dispatchEvent(new MouseEvent("pointermove", { buttons: 1 }));
+        document.dispatchEvent(new MouseEvent("pointerup"));
+      } else
+        node.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: kind === "Shift+Space" ? " " : kind,
+            shiftKey: kind === "Shift+Space",
+            bubbles: true,
+          }),
+        );
+      node.scrollTop = 2056;
+      node.dispatchEvent(new Event("scroll"));
+      grow(9659);
+      resize();
+      expect(node.scrollTop).toBe(2056);
+      node.scrollTop = 9075;
+      node.dispatchEvent(new Event("scroll"));
+      grow(10000);
+      resize();
+      expect(node.scrollTop).toBe(9416);
+    });
+  },
+);
+
+it("does not infer scrolling from a text click, toolbar pointer, or nested editing key", async () => {
+  await scrollFixture(({ node, content, input, button, grow, resize }) => {
+    Object.defineProperty(node, "clientWidth", {
+      configurable: true,
+      value: 300,
+    });
+    for (const target of [node, content, button]) {
+      target.dispatchEvent(
+        new MouseEvent("pointerdown", { button: 0, bubbles: true }),
+      );
+      document.dispatchEvent(new MouseEvent("pointerup"));
+    }
+    button.dispatchEvent(
+      new MouseEvent("pointerdown", { button: 1, bubbles: true }),
+    );
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Home", bubbles: true }),
+    );
+    grow(9659);
+    resize();
+    expect(node.scrollTop).toBe(9075);
+  });
+});
+
+it("honors explicit pause for programmatic inspection and upward input cancels an anchor restore", async () => {
+  await scrollFixture(({ api, node, content, grow, resize }) => {
+    api.pause();
+    node.scrollTop = 100;
+    node.dispatchEvent(new Event("scroll"));
+    grow(9659);
+    resize();
+    expect(node.scrollTop).toBe(100);
+    const restore = api.preserveAnchor(content);
+    node.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }),
+    );
+    const rect = content.getBoundingClientRect();
+    vi.spyOn(content, "getBoundingClientRect").mockReturnValue({
+      ...rect,
+      top: 300,
+    });
+    restore();
+    expect(node.scrollTop).toBe(100);
+  });
+});
+
+it("removes document drag listeners when the transcript unmounts", async () => {
+  const add = vi.spyOn(document, "addEventListener");
+  const remove = vi.spyOn(document, "removeEventListener");
+  try {
+    await scrollFixture(({ content }) => {
+      content.dispatchEvent(
+        new MouseEvent("pointerdown", { button: 0, bubbles: true }),
+      );
+    });
+    for (const type of ["pointermove", "pointerup", "pointercancel"]) {
+      const registration = add.mock.calls.find(([event]) => event === type);
+      expect(registration).toBeDefined();
+      expect(remove).toHaveBeenCalledWith(type, registration![1]);
+    }
+  } finally {
+    add.mockRestore();
+    remove.mockRestore();
   }
 });
