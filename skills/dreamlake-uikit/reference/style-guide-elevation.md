@@ -39,7 +39,11 @@ turns through three page positions without selecting or opening an item.
 
 Only the pages move. The wrapper and thumbnail well keep their size and position.
 Keep the well transparent and unclipped. In collection tiles, use
-`uikit-collection-icon--preview-stack`. Keep the menu above the pages. Touch input
+`uikit-collection-icon--preview-stack`. Put menus in `PreviewSurface.actions`,
+6px inside the visible stationary card and above every page. Never anchor a
+preview menu to the surrounding tile, thumbnail well, or animated page. The
+shared surface owns these coordinates and paint order; product CSS must not
+override them. Keep menu controls outside the primary button in the DOM. Touch input
 and reduced motion keep the covers still. A single cover stays flat. One
 surrounding link or button owns navigation and the accessible name.
 

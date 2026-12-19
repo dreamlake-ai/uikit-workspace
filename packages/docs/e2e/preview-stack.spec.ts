@@ -1,5 +1,36 @@
 import { expect, test } from "@playwright/test";
 
+async function expectAllMenusOnTheirCards(
+  page: import("@playwright/test").Page,
+) {
+  for (const surface of await page.locator(".uikit-preview-surface").all()) {
+    await surface.scrollIntoViewIfNeeded();
+    const stack = surface.locator(".uikit-preview-stack");
+    const layers = stack.locator(".uikit-preview-stack-layer");
+    const card = (await layers
+      .nth((await layers.count()) > 1 ? 1 : 0)
+      .boundingBox())!;
+    const menu = surface.getByRole("button", { name: /^More actions for/ });
+    const bounds = (await menu.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(card.x + 4);
+    expect(bounds.y).toBeGreaterThanOrEqual(card.y + 4);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(
+      card.x + card.width - 4,
+    );
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(
+      card.y + card.height - 4,
+    );
+    expect(
+      await menu.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+        );
+      }),
+    ).toBe(true);
+  }
+}
+
 test("book covers share one left edge, turn on hover, and keep one folder action", async ({
   page,
 }, testInfo) => {
@@ -20,7 +51,31 @@ test("book covers share one left edge, turn on hover, and keep one folder action
   const front = layers.nth(0);
   const middle = layers.nth(1);
   const rear = layers.nth(2);
-  const well = first.locator(".uikit-collection-icon--preview-stack");
+  const surface = first.locator("..");
+  const well = surface.locator("..");
+  const menu = surface.getByRole("button", {
+    name: "More actions for Load plates into dish rack",
+  });
+  const assertMenuInsideCard = async () => {
+    const card = (await middle.boundingBox())!;
+    const control = (await menu.boundingBox())!;
+    expect(control.x).toBeGreaterThanOrEqual(card.x + 4);
+    expect(control.y).toBeGreaterThanOrEqual(card.y + 4);
+    expect(control.x + control.width).toBeLessThanOrEqual(
+      card.x + card.width - 4,
+    );
+    expect(control.y + control.height).toBeLessThanOrEqual(
+      card.y + card.height - 4,
+    );
+    expect(
+      await menu.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+        );
+      }),
+    ).toBe(true);
+  };
   await expect(layers).toHaveCount(3);
   await expect(stack).toHaveAttribute("aria-hidden", "true");
   await expect(stack).toHaveAttribute("inert", "");
@@ -37,6 +92,8 @@ test("book covers share one left edge, turn on hover, and keep one folder action
   const wellBounds = await well.boundingBox();
   const middleBounds = await middle.boundingBox();
   const rest = await front.evaluate((el) => getComputedStyle(el).transform);
+  await assertMenuInsideCard();
+  const menuBounds = await menu.boundingBox();
   const widths: number[] = [];
   for (const [pose, fraction] of [0.15, 0.5, 0.85].entries()) {
     await page.mouse.move(
@@ -45,6 +102,8 @@ test("book covers share one left edge, turn on hover, and keep one folder action
     );
     await expect(stack).toHaveAttribute("data-page", String(pose));
     await page.waitForTimeout(420);
+    await assertMenuInsideCard();
+    expect(await menu.boundingBox()).toEqual(menuBounds);
     widths.push((await front.boundingBox())!.width);
     expect(await stack.boundingBox()).toEqual(wrapperBounds);
     expect(await well.boundingBox()).toEqual(wellBounds);
@@ -83,6 +142,12 @@ test("book covers share one left edge, turn on hover, and keep one folder action
   expect(widths[0]).toBeGreaterThan(widths[1] + 10);
   expect(widths[1]).toBeGreaterThan(widths[2] + 10);
   await expect(example.getByRole("status")).toHaveText("Choose a collection");
+  await menu.click();
+  await expect(
+    page.getByRole("menuitem", { name: "Open collection" }),
+  ).toBeVisible();
+  await expect(example.getByRole("status")).toHaveText("Choose a collection");
+  await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
   await expect(stack).not.toHaveAttribute("data-page");
   await first.focus();
@@ -94,9 +159,7 @@ test("book covers share one left edge, turn on hover, and keep one folder action
     "Opened: Load plates into dish rack",
   );
   await page.keyboard.press("Tab");
-  await expect(
-    example.getByRole("button", { name: "Pick up the mug 198 episodes" }),
-  ).toBeFocused();
+  await expect(menu).toBeFocused();
   const single = example
     .getByRole("button", { name: "Single environment 1 environment" })
     .locator(".uikit-preview-stack-layer");
@@ -116,6 +179,8 @@ test("book covers share one left edge, turn on hover, and keep one folder action
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     )
     .toBe(true);
+  await assertMenuInsideCard();
+  await expectAllMenusOnTheirCards(page);
   await example.screenshot({
     path: testInfo.outputPath("preview-stack-dark-narrow.png"),
   });
@@ -135,6 +200,16 @@ test("touch opens the collection without turning decorative pages", async ({
   const stack = first.locator(".uikit-preview-stack");
   const front = stack.locator('[data-depth="0"]');
   const rest = await front.evaluate((el) => getComputedStyle(el).transform);
+  const menu = first.locator("..").getByRole("button", {
+    name: "More actions for Load plates into dish rack",
+  });
+  await expectAllMenusOnTheirCards(page);
+  await menu.tap();
+  await expect(
+    page.getByRole("menuitem", { name: "Open collection" }),
+  ).toBeVisible();
+  await expect(example.getByRole("status")).toHaveText("Choose a collection");
+  await page.keyboard.press("Escape");
   await first.tap();
   await expect(example.getByRole("status")).toHaveText(
     "Opened: Load plates into dish rack",

@@ -1571,6 +1571,43 @@ html[data-theme="dark"] .uikit-chat-window {
 @media (prefers-reduced-motion: reduce) { .uikit-drawer-panel { animation: none; } }
 
 /* Collection pages share the middle cover's left edge as their book hinge. */
+/* The fixed card and its controls share one geometry contract. Never position
+   preview menus against a surrounding tile or the animated page bounds. */
+.uikit-preview-stack,
+.uikit-preview-surface:has(.uikit-preview-stack:not([data-layers="1"])) {
+  --uikit-preview-card-top: 4%;
+  --uikit-preview-card-right: 6%;
+  --uikit-preview-card-bottom: 8%;
+  --uikit-preview-card-left: 6%;
+}
+.uikit-preview-stack[data-layers="1"] {
+  --uikit-preview-card-top: 0%;
+  --uikit-preview-card-right: 0%;
+  --uikit-preview-card-bottom: 0%;
+  --uikit-preview-card-left: 0%;
+}
+.uikit-preview-surface {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+}
+.uikit-preview-surface-actions {
+  position: absolute;
+  top: calc(var(--uikit-preview-card-top, 0%) + 6px);
+  right: calc(var(--uikit-preview-card-right, 0%) + 6px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+/* Contain the 3D pages below sibling controls, even when they turn toward us. */
+.uikit-preview-surface > :not(.uikit-preview-surface-actions) {
+  position: relative;
+  z-index: 0;
+}
+.uikit-preview-surface .uikit-preview-stack { height: 100%; }
 .uikit-preview-stack {
   display: block;
   position: relative;
@@ -1588,7 +1625,7 @@ html[data-theme="dark"] .uikit-chat-window {
 .uikit-preview-stack[data-page="2"] { --uikit-preview-turn: 2; }
 .uikit-preview-stack-layer {
   position: absolute;
-  inset: 4% 6% 8% 6%;
+  inset: var(--uikit-preview-card-top) var(--uikit-preview-card-right) var(--uikit-preview-card-bottom) var(--uikit-preview-card-left);
   overflow: hidden;
   border-radius: 5px;
   background: transparent;
@@ -1619,7 +1656,7 @@ html[data-theme="dark"] .uikit-chat-window {
   backdrop-filter: blur(8px);
   transform: rotateY(calc(8deg - var(--uikit-preview-fan) * (26deg + var(--uikit-preview-turn) * 14deg)));
 }
-.uikit-preview-stack[data-layers="1"] .uikit-preview-stack-layer { inset: 0; transform: none; }
+.uikit-preview-stack[data-layers="1"] .uikit-preview-stack-layer { transform: none; }
 :is(button, a, [role="button"]):focus-visible .uikit-preview-stack { --uikit-preview-fan: 1; }
 @media (hover: hover) {
   :is(button, a, [role="button"]):hover .uikit-preview-stack { --uikit-preview-fan: 1; }
