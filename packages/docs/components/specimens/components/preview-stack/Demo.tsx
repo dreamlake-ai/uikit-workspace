@@ -1,8 +1,15 @@
 import { useState } from "react";
+import { MoreHorizontal } from "lucide-react";
 import {
   CollectionLayoutProvider,
   CollectionRowBody,
   PreviewStack,
+  PreviewSurface,
+  Button,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
 } from "@dreamlake/uikit";
 
 function Scene({ variation }: { variation: number }) {
@@ -65,10 +72,8 @@ export function Demo() {
             "Pick up the mug",
             "Single environment",
           ].map((title, index) => (
-            <button
-              type="button"
+            <div
               key={title}
-              onClick={() => setOpened(title)}
               style={{
                 padding: 0,
                 border: 0,
@@ -81,20 +86,61 @@ export function Demo() {
               <CollectionRowBody
                 classNames={{ icon: "uikit-collection-icon--preview-stack" }}
                 icon={null}
+                iconInteractive="navigation"
                 name={title}
                 detail={index === 2 ? "1 environment" : "198 episodes"}
                 thumbnail={
-                  <PreviewStack
-                    previews={Array.from(
-                      { length: index === 2 ? 1 : 3 },
-                      (_, variation) => (
-                        <Scene key={variation} variation={variation + index} />
-                      ),
-                    )}
-                  />
+                  <PreviewSurface
+                    actions={
+                      <DropdownMenu align="end">
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            icon
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`More actions for ${title}`}
+                          >
+                            <MoreHorizontal size={14} aria-hidden />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuItem onSelect={() => setOpened(title)}>
+                            Open collection
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    }
+                  >
+                    <button
+                      type="button"
+                      aria-label={`${title} ${index === 2 ? "1 environment" : "198 episodes"}`}
+                      onClick={() => setOpened(title)}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        height: "100%",
+                        padding: 0,
+                        border: 0,
+                        background: "none",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <PreviewStack
+                        previews={Array.from(
+                          { length: index === 2 ? 1 : 3 },
+                          (_, variation) => (
+                            <Scene
+                              key={variation}
+                              variation={variation + index}
+                            />
+                          ),
+                        )}
+                      />
+                    </button>
+                  </PreviewSurface>
                 }
               />
-            </button>
+            </div>
           ))}
         </div>
         <output aria-live="polite" style={{ display: "block", marginTop: 16 }}>

@@ -18,8 +18,11 @@ Wrap the stack and its title in one native link or button. Opening the collectio
 belongs to that wrapper; the stack is decorative, inert and pointer-transparent.
 Its previews are hidden from assistive technology so duplicate image descriptions
 do not repeat the collection name. Use noninteractive image or thumbnail nodes.
-Keep menus outside the primary action in the DOM, but place them over the cover
-with a higher stacking level. Moving onto a menu must not open the collection. The stack does not fetch files, resolve
+Use `PreviewSurface actions={menu}` around the preview action to keep the menu
+inside the visible card, above all turning pages. The menu is a sibling of the
+native preview button, never nested inside it. Do not position menus against the
+tile or the larger thumbnail well: a stack’s stationary card is inset from both.
+Moving onto or opening a menu must not open the collection. The stack does not fetch files, resolve
 permissions, create an episode list or start playback.
 
 ```tsx
@@ -32,6 +35,33 @@ permissions, create an episode list or start playback.
   <span>{collection.name}</span>
 </a>
 ```
+
+## Menus on previews
+
+`PreviewSurface` owns both the anchor and the stacking order. Its action slot
+sits 6px inside the stationary card, including all three book poses. A single
+cover or ordinary image uses its full preview bounds. The menu remains fixed
+when the deck turns. Leave `PreviewStack` decorative; place controls in the
+sibling action slot so they remain available to keyboard and touch users.
+
+```tsx
+<PreviewSurface actions={<CollectionMenu collection={collection} />}>
+  <button type="button" aria-label={collection.name} onClick={openCollection}>
+    <PreviewStack previews={covers} />
+  </button>
+</PreviewSurface>
+```
+
+In `CollectionRowBody`, put this surface in `thumbnail` and set `iconInteractive="navigation"` for its native navigation button.
+Use a neutral outer row, not a button containing other buttons. Make the preview
+action fill the surface. Actions stop propagation without preventing their native
+behavior. Do not add page-specific absolute coordinates or z-index overrides.
+
+| PreviewSurface prop | Type        | Purpose                                               |
+| ------------------- | ----------- | ----------------------------------------------------- |
+| `children`          | `ReactNode` | Preview, optionally inside its native button or link. |
+| `actions`           | `ReactNode` | Independent overlay controls inside the visible card. |
+| `className`         | `string`    | Additional classes on the surface.                    |
 
 ## Content and sizing
 

@@ -135,8 +135,8 @@ export interface CollectionRowBodyProps {
     >
   >;
   icon: ReactNode;
-  /** Keep an icon control accessible and independent of row navigation. */
-  iconInteractive?: boolean;
+  /** Expose icon controls. true isolates widget events; "navigation" keeps row arrow keys. */
+  iconInteractive?: boolean | "navigation";
   /** Optional preview used only in the compact grid presentation. */
   thumbnail?: ReactNode;
   name: ReactNode;
@@ -185,10 +185,14 @@ export function CollectionRowBody({
           data-interactive={iconInteractive || undefined}
           aria-hidden={pinned || iconInteractive ? undefined : true}
           onClick={
-            iconInteractive ? (event) => event.stopPropagation() : undefined
+            iconInteractive === true
+              ? (event) => event.stopPropagation()
+              : undefined
           }
           onKeyDown={
-            iconInteractive ? (event) => event.stopPropagation() : undefined
+            iconInteractive === true
+              ? (event) => event.stopPropagation()
+              : undefined
           }
         >
           {tile && thumbnail ? (

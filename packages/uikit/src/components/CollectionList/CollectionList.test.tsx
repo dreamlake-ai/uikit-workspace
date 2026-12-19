@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { PreviewSurface } from "../PreviewStack";
 import {
   CollectionList,
   CollectionRow,
@@ -283,5 +284,57 @@ it("keeps compact selection, disclosure and native source links independent", ()
   } finally {
     act(() => root.unmount());
     host.remove();
+  }
+});
+
+it("keeps preview navigation keys while isolating sibling menu actions", () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const rowKey = vi.fn(),
+    opened = vi.fn(),
+    menu = vi.fn();
+  try {
+    act(() =>
+      root.render(
+        <CollectionList grid columns={2}>
+          <CollectionRow
+            name="Collection"
+            icon={null}
+            iconInteractive="navigation"
+            onKeyDown={rowKey}
+            thumbnail={
+              <PreviewSurface
+                actions={<button onClick={menu}>More actions</button>}
+              >
+                <button onClick={opened}>Open collection</button>
+              </PreviewSurface>
+            }
+          />
+        </CollectionList>,
+      ),
+    );
+    const [openButton, menuButton] = host.querySelectorAll("button");
+    expect(menuButton.closest('[aria-hidden="true"], [inert]')).toBeNull();
+    expect(host.querySelector("button button")).toBeNull();
+    act(() =>
+      openButton.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      ),
+    );
+    expect(rowKey).toHaveBeenCalledOnce();
+    act(() =>
+      menuButton.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      ),
+    );
+    expect(rowKey).toHaveBeenCalledOnce();
+    act(() => menuButton.click());
+    expect(menu).toHaveBeenCalledOnce();
+    expect(opened).not.toHaveBeenCalled();
+    act(() => openButton.click());
+    expect(opened).toHaveBeenCalledOnce();
+  } finally {
+    act(() => root.unmount());
   }
 });

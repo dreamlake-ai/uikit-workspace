@@ -142,6 +142,9 @@ keeps the compact list presentation. Entries stay mounted when switching.
 
 Use `iconInteractive` when the leading icon is a button. Its accessible name stays
 exposed and clicks or keyboard actions stay independent of row navigation.
+Use `iconInteractive="navigation"` for a native preview navigation button: its
+arrow keys continue to the collection keyboard handler. Keep independent menus
+in `PreviewSurface.actions`, which isolates their events in either mode.
 
 ### Stacked collection previews
 
@@ -150,7 +153,10 @@ For a folder containing several representative covers, pass a
 `classNames={{ icon: "uikit-collection-icon--preview-stack" }}` on
 `CollectionRowBody`. This shared modifier removes the gray thumbnail backing and
 clipping so the covers can pull apart on hover or keyboard focus. The surrounding
-collection action remains the single navigation target.
+collection action remains the single navigation target. To add a menu, wrap the
+native preview button in `PreviewSurface actions={menu}` inside `thumbnail`.
+Use a neutral row wrapper and `iconInteractive="navigation"`; do not nest
+buttons or position the menu against the outer tile.
 
 ### Moving hover for compact trees
 
