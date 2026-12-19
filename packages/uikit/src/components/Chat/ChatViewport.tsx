@@ -58,11 +58,21 @@ export function useChatScroll({
     const previous = position.current;
     // The same movement can arrive from the DOM and a virtual-list callback.
     if (top === previous.top && extent === previous.extent) return;
-    if (top < previous.top && extent >= previous.extent) pause();
+    // A browser clamp and later layout growth can coalesce into one scroll
+    // event. Geometry alone cannot distinguish that from scrolling upward.
+    // Reader input pauses first; only then does movement update that intent.
+    if (!following.current && top < previous.top && extent >= previous.extent)
+      pause();
     else if (extent - top <= bottomThreshold) following.current = followOutput;
-    else if (top !== previous.top && extent === previous.extent) pause();
+    else if (
+      !following.current &&
+      top !== previous.top &&
+      extent === previous.extent
+    )
+      pause();
     position.current = { top, extent };
-  }, [bottomThreshold, followOutput, pause]);
+    if (following.current) follow();
+  }, [bottomThreshold, followOutput, follow, pause]);
   const listeners = useRef({ follow, onScroll });
   useLayoutEffect(() => {
     listeners.current = { follow, onScroll };
@@ -82,6 +92,7 @@ export function useChatScroll({
     bound.current = node;
     if (!node) return;
     let focused: HTMLElement | null = null;
+    let selecting = false;
     const release = () => {
       focused = null;
     };
@@ -92,6 +103,35 @@ export function useChatScroll({
     const wheel = (event: WheelEvent) => {
       release();
       if (event.deltaY < 0) pause();
+      else if (event.deltaY > 0) readerMotion.current++;
+    };
+    const pointer = (event: PointerEvent) => {
+      release();
+      selecting = false;
+      const interactive =
+        event.target instanceof Element &&
+        event.target.closest(
+          'button, summary, a, input, textarea, [contenteditable="true"], [role="button"], [data-chat-inspect]',
+        );
+      // Middle-button browser autoscroll is reader intent, except on controls
+      // such as links where it opens a new tab instead.
+      if (event.button === 1 && !interactive) pause();
+      if (event.button !== 0 || interactive) return;
+      if (event.target === node) {
+        const bounds = node.getBoundingClientRect();
+        const x = event.clientX - bounds.left;
+        // Native scrollbars occupy space outside the client area (including
+        // a left scrollbar in RTL). Blank scrollport clicks keep following.
+        if (x < node.clientLeft || x >= node.clientLeft + node.clientWidth)
+          pause();
+      }
+      selecting = true;
+    };
+    const pointerMove = (event: PointerEvent) => {
+      if (selecting && event.buttons === 1) pause();
+    };
+    const pointerEnd = () => {
+      selecting = false;
     };
     const press = (event: Event) => {
       if (
@@ -109,11 +149,33 @@ export function useChatScroll({
     };
     const key = (event: KeyboardEvent) => {
       if (
-        ["PageUp", "PageDown", "End", "Home", "ArrowDown", "ArrowUp"].includes(
-          event.key,
-        )
+        event.defaultPrevented ||
+        event.isComposing ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            'input, textarea, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="slider"]',
+          ))
       )
+        return;
+      if (
+        [
+          "PageUp",
+          "PageDown",
+          "End",
+          "Home",
+          "ArrowDown",
+          "ArrowUp",
+          " ",
+        ].includes(event.key)
+      ) {
         release();
+        readerMotion.current++;
+        if (
+          ["PageUp", "Home", "ArrowUp"].includes(event.key) ||
+          (event.key === " " && event.shiftKey)
+        )
+          pause();
+      }
     };
     const measure = () => {
       listeners.current.follow();
@@ -133,7 +195,10 @@ export function useChatScroll({
     };
     const scroll = () => listeners.current.onScroll();
     node.addEventListener("focusin", focus);
-    node.addEventListener("pointerdown", release);
+    node.addEventListener("pointerdown", pointer);
+    node.ownerDocument.addEventListener("pointermove", pointerMove);
+    node.ownerDocument.addEventListener("pointerup", pointerEnd);
+    node.ownerDocument.addEventListener("pointercancel", pointerEnd);
     node.addEventListener("keydown", key);
     node.addEventListener("wheel", wheel, { passive: true });
     node.addEventListener("touchstart", touch, { passive: true });
@@ -174,7 +239,10 @@ export function useChatScroll({
       if (frame !== undefined && typeof cancelAnimationFrame === "function")
         cancelAnimationFrame(frame);
       node.removeEventListener("focusin", focus);
-      node.removeEventListener("pointerdown", release);
+      node.removeEventListener("pointerdown", pointer);
+      node.ownerDocument.removeEventListener("pointermove", pointerMove);
+      node.ownerDocument.removeEventListener("pointerup", pointerEnd);
+      node.ownerDocument.removeEventListener("pointercancel", pointerEnd);
       node.removeEventListener("keydown", key);
       resize?.disconnect();
       mutation?.disconnect();
