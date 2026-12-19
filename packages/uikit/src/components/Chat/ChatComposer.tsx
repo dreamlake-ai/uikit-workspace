@@ -32,6 +32,8 @@ export interface ChatComposerProps extends Omit<
   "onChange" | "onSubmit"
 > {
   readOnly?: boolean;
+  /** The host supplies field-sizing: content and its own height limits. */
+  nativeFieldSizing?: boolean;
   inputRef?: ComponentProps<"textarea">["ref"];
   value?: string;
   onValueChange?: (value: string) => void;
@@ -66,6 +68,7 @@ export function ChatComposer({
   disabled = false,
   value,
   inputRef,
+  nativeFieldSizing = false,
   onValueChange,
   onSend,
   onStop,
@@ -198,10 +201,17 @@ export function ChatComposer({
   useLayoutEffect(() => {
     const node = input.current;
     if (!node) return;
+    // Reading scrollHeight forces synchronous layout on every keystroke.
+    // Only skip it when the host and browser can both size this editor.
+    if (nativeFieldSizing && globalThis.CSS?.supports?.("field-sizing", "content")) {
+      node.style.removeProperty("height");
+      alignContextWithScroll();
+      return;
+    }
     node.style.height = "auto";
     node.style.height = `${Math.min(240, Math.max(84, node.scrollHeight))}px`;
     alignContextWithScroll();
-  }, [hasEditor, value]);
+  }, [hasEditor, value, nativeFieldSizing]);
   const inactive = disabled || readOnly || saved;
   const editable = !inactive && !!onValueChange;
   const picker = useComposerPicker(
