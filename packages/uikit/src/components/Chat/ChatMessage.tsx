@@ -275,7 +275,7 @@ function UserBubble({
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [source, block]);
+  }, [source, block, children]);
   return (
     <div
       data-chat-user-bubble=""
@@ -406,7 +406,7 @@ export function ChatMessage({
       {user && files}
       {styled && user && body != null ? (
         <UserBubble
-          source={children == null ? source : undefined}
+          source={source}
           block={
             format === "markdown" ||
             (children != null && typeof children === "object")

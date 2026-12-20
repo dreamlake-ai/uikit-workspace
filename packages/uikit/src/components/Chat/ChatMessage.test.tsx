@@ -124,6 +124,54 @@ it("keeps the long-request toggle usable when ResizeObserver is unavailable", as
   expect(host.querySelector("[aria-controls]")).toBeNull();
 });
 
+it("folds a custom source-backed body but keeps replacement editors and links reachable", async () => {
+  let resize!: (height: number) => void;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(
+        report: (entries: { contentRect: { height: number } }[]) => void,
+      ) {
+        resize = (height) => report([{ contentRect: { height } }]);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const source = "A long native request";
+  const renderBody = (body: React.ReactNode) =>
+    act(() =>
+      root.render(
+        <ChatMessage role="user" source={source}>
+          {body}
+        </ChatMessage>,
+      ),
+    );
+  await renderBody(<span>{source}</span>);
+  await act(() => resize(480));
+  const clip = host.querySelector("[data-chat-user-text]")!;
+  const toggle = () => host.querySelector<HTMLButtonElement>("[aria-controls]");
+  expect(toggle()?.textContent).toBe("Show all");
+  expect(clip.classList.contains("max-h-60")).toBe(true);
+  await act(() => toggle()!.click());
+  expect(toggle()?.textContent).toBe("Show less");
+  await act(() => toggle()!.click());
+
+  // Same source, new host content: editing and reference navigation cannot be clipped.
+  await renderBody(
+    <textarea aria-label="Edit message" defaultValue={source} />,
+  );
+  expect(toggle()).toBeNull();
+  expect(clip.classList.contains("max-h-60")).toBe(false);
+  await act(() => resize(480));
+  expect(toggle()).toBeNull();
+  await renderBody(<a href="/report">Read the report</a>);
+  expect(clip.classList.contains("max-h-60")).toBe(false);
+  await renderBody(<span>{source}</span>);
+  await act(() => resize(480));
+  expect(toggle()?.textContent).toBe("Show all");
+});
+
 it("shows a user attachment before the bubble, attribution and time below, and copies exact source after confirmation", async () => {
   const source = "**31** unit checks passed.\n\n::memo[Review]";
   let finish!: () => void;
