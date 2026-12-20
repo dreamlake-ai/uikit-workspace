@@ -82,6 +82,16 @@ export function ChatBubbleSpec() {
           PR #42 added to the reply draft.
         </p>
       )}
+      <ChatBubble
+        sender="You"
+        format="markdown"
+        source="First column | Second column"
+      >
+        <div className="grid w-full grid-cols-2 gap-3">
+          <p>First column</p>
+          <p>Second column</p>
+        </div>
+      </ChatBubble>
       <ChatBubble sender="You" source={releaseRequest}>
         <span className="whitespace-pre-wrap">{releaseRequest}</span>
       </ChatBubble>

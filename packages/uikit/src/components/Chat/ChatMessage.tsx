@@ -219,10 +219,12 @@ function UserBubble({
   children,
   source,
   block,
+  format,
 }: {
   children: ReactNode;
   source?: string;
   block: boolean;
+  format: "text" | "markdown";
 }) {
   const content = useRef<HTMLDivElement>(null);
   const [sizing, setSizing] = useState<{
@@ -281,7 +283,7 @@ function UserBubble({
       data-chat-user-bubble=""
       className={cn(
         "msg-user-bubble ml-auto max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start",
-        block && !source ? "w-full" : "w-fit",
+        block && (format === "markdown" || !source) ? "w-full" : "w-fit",
       )}
     >
       <div
@@ -407,6 +409,7 @@ export function ChatMessage({
       {styled && user && body != null ? (
         <UserBubble
           source={source}
+          format={format}
           block={
             format === "markdown" ||
             (children != null && typeof children === "object")

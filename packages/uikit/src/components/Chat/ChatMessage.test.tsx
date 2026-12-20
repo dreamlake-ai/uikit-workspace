@@ -27,6 +27,38 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it("gives source-backed block requests available width while plain requests hug their text", async () => {
+  await act(() =>
+    root.render(
+      <>
+        <ChatMessage role="user" source="Plain request" />
+        <ChatMessage
+          role="user"
+          source=":::row\nRich request\n:::"
+          format="markdown"
+        >
+          <div style={{ width: "100%" }}>Rich request</div>
+        </ChatMessage>
+        <ChatMessage role="user" source="Decorated plain request" format="text">
+          <span>Decorated plain request</span>
+        </ChatMessage>
+        <ChatMessage role="user" appearance="conversation">
+          <div style={{ width: "100%" }}>Unsourced block</div>
+        </ChatMessage>
+      </>,
+    ),
+  );
+  const bubbles = host.querySelectorAll("[data-chat-user-bubble]");
+  expect(bubbles[0].classList.contains("w-fit")).toBe(true);
+  expect(bubbles[0].classList.contains("w-full")).toBe(false);
+  expect(bubbles[1].classList.contains("w-full")).toBe(true);
+  expect(bubbles[1].classList.contains("w-fit")).toBe(false);
+  expect(bubbles[2].classList.contains("w-fit")).toBe(true);
+  expect(bubbles[2].classList.contains("w-full")).toBe(false);
+  expect(bubbles[3].classList.contains("w-full")).toBe(true);
+  expect(bubbles[3].classList.contains("w-fit")).toBe(false);
+});
+
 it("restores short requests without forced layout and measures natural content through a collapsed request", async () => {
   const sizes = new Map<Element, (height: number) => void>();
   vi.stubGlobal(
