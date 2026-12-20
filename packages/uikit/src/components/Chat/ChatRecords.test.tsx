@@ -16,7 +16,7 @@ afterEach(async () => {
   host.remove();
 });
 
-it("exposes ten components", () => {
+it("exposes the public chat components and resource style helper", () => {
   expect(Object.keys(chat).sort()).toEqual([
     "ChatActivity",
     "ChatApproval",
@@ -26,8 +26,10 @@ it("exposes ten components", () => {
     "ChatPrompts",
     "ChatQuestions",
     "ChatReply",
+    "ChatResource",
     "ChatThink",
     "ChatToolCalls",
+    "chatResourceStyles",
   ]);
 });
 
