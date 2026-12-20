@@ -35,10 +35,10 @@ export function ChatComposerSlotsSpec() {
           }
           eyebrowLeading={
             <span>
-              {running ? "Reading the selected Memos…" : "Medium (default)"}
+              {running ? "Reading the selected Memos…" : "GPT-6 · Medium"}
             </span>
           }
-          eyebrowTrailing={<span>12k tokens</span>}
+          eyebrowTrailing={<span>12k</span>}
           inputTrailing={
             <button
               type="button"

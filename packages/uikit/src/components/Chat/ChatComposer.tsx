@@ -46,7 +46,7 @@ export interface ChatComposerProps extends Omit<
   /** Shared compact row above the editor, for activity, model and usage hints. */
   eyebrowLeading?: ReactNode;
   eyebrowTrailing?: ReactNode;
-  /** Fixed control at the input's top-right; the editor reserves inline space. */
+  /** Fixed control inside the editor cell's top-right; content reserves inline space. */
   inputTrailing?: ReactNode;
   overlays?: ReactNode;
   menus?: ReactNode;
@@ -312,34 +312,39 @@ export function ChatComposer({
                 {beforeInput}
               </div>
             )}
+            {(eyebrowLeading != null || eyebrowTrailing != null) && (
+              <div
+                data-chat-composer-slot="eyebrow"
+                inert={inactive}
+                className="flex min-w-0 shrink-0 items-center justify-between gap-3 px-1 text-uikit-12 leading-5 text-uikit-muted"
+              >
+                <div
+                  data-chat-composer-slot="eyebrow-leading"
+                  className="empty:hidden min-w-0 max-w-full shrink truncate"
+                >
+                  {eyebrowLeading}
+                </div>
+                {eyebrowTrailing != null && (
+                  <div
+                    data-chat-composer-slot="eyebrow-trailing"
+                    className="empty:hidden min-w-0 max-w-[40%] shrink truncate text-end"
+                  >
+                    {eyebrowTrailing}
+                  </div>
+                )}
+              </div>
+            )}
             <div
               data-chat-editor-surface=""
-              className={cn(
-                "relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent",
-                eyebrowLeading != null || eyebrowTrailing != null
-                  ? "pt-7"
-                  : "pt-3",
-              )}
+              className="relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
             >
-              {(eyebrowLeading != null || eyebrowTrailing != null) && (
+              {inputTrailing != null && (
                 <div
-                  data-chat-composer-slot="eyebrow"
-                  className="pointer-events-none absolute inset-x-3 top-0 z-10 flex min-w-0 items-center justify-between gap-3 text-uikit-12 text-uikit-muted"
+                  data-chat-composer-slot="input-trailing"
+                  inert={inactive}
+                  className="absolute end-[14px] top-3 z-[3]"
                 >
-                  <div
-                    data-chat-composer-slot="eyebrow-leading"
-                    className="pointer-events-auto empty:hidden min-w-0 max-w-full shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 shadow-sm backdrop-blur-sm"
-                  >
-                    {eyebrowLeading}
-                  </div>
-                  {eyebrowTrailing != null && (
-                    <div
-                      data-chat-composer-slot="eyebrow-trailing"
-                      className="pointer-events-auto empty:hidden min-w-0 max-w-[40%] shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 text-end shadow-sm backdrop-blur-sm"
-                    >
-                      {eyebrowTrailing}
-                    </div>
-                  )}
+                  {inputTrailing}
                 </div>
               )}
               {(permissions || toolbar != null) && (
@@ -347,7 +352,10 @@ export function ChatComposer({
                   role="group"
                   aria-label="Composer tools"
                   inert={inactive}
-                  className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5"
+                  className={cn(
+                    "mb-2 flex min-w-0 flex-wrap items-center gap-1.5",
+                    inputTrailing != null && "pe-8",
+                  )}
                 >
                   <ComposerPending.Provider value={pending}>
                     {toolbar}
@@ -365,7 +373,10 @@ export function ChatComposer({
                   role="group"
                   aria-label="Attachments"
                   inert={inactive}
-                  className="mb-2 flex flex-wrap gap-1"
+                  className={cn(
+                    "mb-2 flex flex-wrap gap-1",
+                    inputTrailing != null && "pe-8",
+                  )}
                 >
                   {attachments}
                 </div>
@@ -375,15 +386,6 @@ export function ChatComposer({
                 data-chat-composer-slot="input"
                 className="relative min-h-0 min-w-0"
               >
-                {inputTrailing != null && (
-                  <div
-                    data-chat-composer-slot="input-trailing"
-                    inert={inactive}
-                    className="absolute end-0 top-0 z-[3]"
-                  >
-                    {inputTrailing}
-                  </div>
-                )}
                 {context != null && (
                   <div className="pointer-events-none absolute inset-0 z-[2] overflow-clip">
                     <span

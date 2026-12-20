@@ -326,13 +326,13 @@ it("renders named composer slots and keeps the trailing input control clear of t
   ).toBe("Medium (default)12k tokens");
   expect(
     host.querySelector('[data-chat-composer-slot="eyebrow"]')?.className,
-  ).toContain("absolute");
+  ).not.toContain("absolute");
   expect(
     host.querySelector('[data-chat-composer-slot="eyebrow-leading"]')
       ?.className,
-  ).toContain("backdrop-blur-sm");
+  ).not.toMatch(/rounded|border|bg-|shadow|backdrop/);
   expect(host.querySelector("[data-chat-editor-surface]")?.className).toContain(
-    "pt-7",
+    "pt-3",
   );
   expect(
     host.querySelector('[data-chat-composer-slot="input-trailing"]')
@@ -353,7 +353,7 @@ it("renders named composer slots and keeps the trailing input control clear of t
   expect(host.querySelector("textarea")?.style.paddingInlineEnd).toBe("32px");
 });
 
-it("anchors the eyebrow inside the editor while tall starter content stays outside", async () => {
+it("keeps the eyebrow directly above and outside the editor after tall starters", async () => {
   await open("", 0, 0, {
     beforeInput: (
       <div data-starters style={{ height: 500 }}>
@@ -366,10 +366,42 @@ it("anchors the eyebrow inside the editor while tall starter content stays outsi
   const editor = host.querySelector("[data-chat-editor-surface]");
   const eyebrow = host.querySelector('[data-chat-composer-slot="eyebrow"]');
   const starters = host.querySelector("[data-starters]");
-  expect(eyebrow?.parentElement).toBe(editor);
+  expect(eyebrow?.nextElementSibling).toBe(editor);
+  expect(editor?.contains(eyebrow)).toBe(false);
+  expect(eyebrow?.parentElement).toBe(editor?.parentElement);
   expect(editor?.contains(starters)).toBe(false);
   expect(starters?.compareDocumentPosition(editor!)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
   expect(host.querySelectorAll("textarea")).toHaveLength(1);
+});
+
+it("keeps Expand in the editor corner when attachments and tools precede the input", async () => {
+  const input = await open("Retained draft", 0, 0, {
+    eyebrowLeading: <span>Model</span>,
+    inputTrailing: <button type="button">Expand</button>,
+    toolbar: <button type="button">Permissions</button>,
+    attachments: <span>Attached Memo</span>,
+  });
+  const editor = host.querySelector("[data-chat-editor-surface]");
+  const control = host.querySelector(
+    '[data-chat-composer-slot="input-trailing"]',
+  );
+  expect(control?.parentElement).toBe(editor);
+  expect(control?.className).toContain("top-3");
+  expect(control?.className).toContain("end-[14px]");
+  expect(host.querySelector('[aria-label="Attachments"]')?.className).toContain(
+    "pe-8",
+  );
+  expect(
+    host.querySelector('[aria-label="Composer tools"]')?.className,
+  ).toContain("pe-8");
+  await open("Retained draft", 0, 0, {
+    eyebrowLeading: <span>Reading…</span>,
+    inputTrailing: <button type="button">Collapse</button>,
+    status: "streaming",
+  });
+  expect(host.querySelector("textarea")).toBe(input);
+  expect(input.value).toBe("Retained draft");
+  expect(document.activeElement).toBe(input);
 });
