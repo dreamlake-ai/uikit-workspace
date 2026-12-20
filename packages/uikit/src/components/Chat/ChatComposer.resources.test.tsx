@@ -311,3 +311,44 @@ it("reserves namespace Backspace for an idle editor at a collapsed start", async
   expect(search()).toBeNull();
   expect(namespace.onChange).not.toHaveBeenCalled();
 });
+
+it("renders named composer slots and keeps the trailing input control clear of text", async () => {
+  await open("A long draft", 0, 0, {
+    eyebrowLeading: <span>Medium (default)</span>,
+    eyebrowTrailing: <span>12k tokens</span>,
+    inputTrailing: <button type="button">Expand</button>,
+    footerLeading: <button type="button">Attach</button>,
+    footerTrailing: <button type="button">History</button>,
+    statusLabel: null,
+  });
+  expect(
+    host.querySelector('[data-chat-composer-slot="eyebrow"]')?.textContent,
+  ).toBe("Medium (default)12k tokens");
+  expect(
+    host.querySelector('[data-chat-composer-slot="eyebrow"]')?.className,
+  ).toContain("absolute");
+  expect(
+    host.querySelector('[data-chat-composer-slot="eyebrow-leading"]')
+      ?.className,
+  ).toContain("backdrop-blur-sm");
+  expect(host.querySelector("[data-chat-editor-surface]")?.className).toContain(
+    "pt-7",
+  );
+  expect(
+    host.querySelector('[data-chat-composer-slot="input-trailing"]')
+      ?.textContent,
+  ).toBe("Expand");
+  expect(
+    host.querySelector('[data-chat-composer-slot="footer-leading"]')
+      ?.textContent,
+  ).toBe("Attach");
+  expect(
+    host.querySelector('[data-chat-composer-slot="footer-trailing"]')
+      ?.textContent,
+  ).toContain("History");
+  expect(
+    host.querySelector('[data-chat-composer-slot="footer-leading"]')
+      ?.textContent,
+  ).not.toContain("Thinking");
+  expect(host.querySelector("textarea")?.style.paddingInlineEnd).toBe("32px");
+});
