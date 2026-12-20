@@ -4,7 +4,7 @@ import {
   AudioLines,
   Check,
   Copy,
-  GitFork,
+  GitBranchPlus,
   Reply,
   RotateCcw,
   Square,
@@ -34,6 +34,8 @@ export interface ChatMessageProps extends Omit<
   source?: string;
   format?: "text" | "markdown";
   sender?: string;
+  /** Authorized identity icon. Opts into a leading avatar/name and trailing actions. */
+  avatar?: ReactNode;
   timestamp?: string;
   dateTime?: string;
   status?: string;
@@ -258,6 +260,7 @@ export function ChatMessage({
   source,
   format = role === "user" ? "text" : "markdown",
   sender,
+  avatar,
   timestamp,
   dateTime,
   status,
@@ -282,6 +285,7 @@ export function ChatMessage({
     : source != null || sender != null;
   const user = role === "user";
   const signature = sender ?? (styled ? label : undefined);
+  const leadingIdentity = avatar != null;
   const otherActions =
     actions != null ||
     (!readOnly && (onReply || onSpeak || onFork || onRewind));
@@ -342,21 +346,36 @@ export function ChatMessage({
         body
       )}
       {!user && files}
-      {(showControls || signature || timestamp || status) && (
+      {(showControls || signature || avatar || timestamp || status) && (
         <ChatHoverSurface>
           <div
             data-chat-message-footer=""
             className={cn(
               "mt-1 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5",
-              user ? "justify-end" : "justify-start",
+              user && !leadingIdentity ? "justify-end" : "justify-start",
             )}
           >
+            {leadingIdentity && (
+              <div
+                data-chat-message-identity=""
+                className="mr-auto inline-flex min-w-0 items-center gap-1.5"
+              >
+                <span data-chat-avatar="" aria-hidden="true" className="inline-flex shrink-0">
+                  {avatar}
+                </span>
+                {signature && (
+                  <span data-chat-message-signature="" className="min-w-0 break-words font-uikit-mono text-uikit-11 font-medium text-uikit-muted">
+                    {signature}
+                  </span>
+                )}
+              </div>
+            )}
             {timestamp && (
               <time
                 dateTime={dateTime}
                 className={cn(
                   "min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted",
-                  !user && "order-1",
+                  !user && !leadingIdentity && "order-1",
                   showControls &&
                     "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-75 pointer-fine:group-focus-within/chat-message:opacity-75",
                 )}
@@ -369,7 +388,7 @@ export function ChatMessage({
                 role="group"
                 aria-label="Message actions"
                 className={
-                  user
+                  user || leadingIdentity
                     ? "flex min-w-0 flex-wrap items-center justify-end gap-0.5"
                     : "contents"
                 }
@@ -402,7 +421,7 @@ export function ChatMessage({
                 )}
                 {!readOnly && onFork && (
                   <MessageAction label="Fork from here" onClick={onFork}>
-                    <GitFork size={13} aria-hidden="true" />
+                    <GitBranchPlus size={13} aria-hidden="true" />
                   </MessageAction>
                 )}
                 {actions}
@@ -421,13 +440,13 @@ export function ChatMessage({
                 }
                 className={cn(
                   "inline-flex min-w-0 max-w-full items-center gap-0.5",
-                  user ? "justify-end" : "order-first",
+                  leadingIdentity || user ? "justify-end" : "order-first",
                 )}
               >
                 {!!source && (
                   <MessageCopy source={source} onCopyText={onCopyText} />
                 )}
-                {signature && (
+                {!leadingIdentity && signature && (
                   <span
                     data-chat-message-signature=""
                     className={cn(

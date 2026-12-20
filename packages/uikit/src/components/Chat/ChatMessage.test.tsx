@@ -465,3 +465,36 @@ it("keeps a host's portaled playback trigger in the assistant footer with a lead
   );
   expect(sender.parentElement).toBe(actions.nextElementSibling);
 });
+
+it.each(['user', 'assistant'] as const)(
+  'places %s avatar and name before actions with Copy last',
+  async (role) => {
+    const fork = vi.fn()
+    const copy = vi.fn()
+    await act(() =>
+      root.render(
+        <ChatMessage
+          role={role}
+          source="Reply text"
+          sender="Tom"
+          avatar={<span data-test-avatar="" />}
+          onFork={fork}
+          onCopyText={copy}
+        />
+      )
+    )
+    const footer = host.querySelector('[data-chat-message-footer]')!
+    const identity = footer.firstElementChild!
+    expect(identity.hasAttribute('data-chat-message-identity')).toBe(true)
+    expect(identity.firstElementChild!.hasAttribute('data-chat-avatar')).toBe(true)
+    expect(identity.lastElementChild!.textContent).toBe('Tom')
+    const buttons = [...footer.querySelectorAll<HTMLButtonElement>('button')]
+    expect(buttons.at(-1)!.hasAttribute('data-chat-copy')).toBe(true)
+    const forkButton = footer.querySelector<HTMLButtonElement>('[aria-label="Fork from here"]')!
+    expect(forkButton.querySelector('.lucide-git-branch-plus')).not.toBeNull()
+    await act(() => forkButton.click())
+    expect(fork).toHaveBeenCalledTimes(1)
+    await act(() => buttons.at(-1)!.click())
+    expect(copy).toHaveBeenCalledWith('Reply text')
+  }
+)
