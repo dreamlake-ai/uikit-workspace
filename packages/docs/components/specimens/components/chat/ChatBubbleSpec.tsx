@@ -6,6 +6,9 @@ export function ChatBubbleSpec() {
   const [reply, setReply] = useState(false);
   return (
     <div className="mx-auto grid w-full max-w-xl gap-3">
+      <p className="text-uikit-12 text-uikit-muted">
+        Hover or focus a message action for a one-second hint.
+      </p>
       <ChatBubble
         sender="You"
         timestamp="10:41"

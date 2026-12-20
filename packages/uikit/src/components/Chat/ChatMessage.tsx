@@ -22,6 +22,8 @@ import { flushSync } from "react-dom";
 import { cn } from "../../lib/utils";
 import { chatItemStyle } from "./chatItemStyles";
 import { ChatContent, type ChatContentProps } from "./ChatContent";
+import { Tooltip, TooltipContent } from "../Tooltip";
+import { useComposedRef } from "../../lib/useModalPresence";
 
 export interface ChatMessageProps extends Omit<
   ComponentProps<"article">,
@@ -56,21 +58,91 @@ const actionStyle = cn(
   chatItemStyle,
   "inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink aria-pressed:text-uikit-ink pointer-coarse:size-9 [&_svg]:size-3 [&_svg]:stroke-[1.75]",
 );
+/** Compact action with transient help; the floating surface mounts only while
+ * needed so a long transcript does not allocate an observer per action. */
 export function MessageAction({
   label,
   children,
+  onClick,
+  onMouseEnter,
+  onMouseLeave,
+  onFocus,
+  onBlur,
+  onKeyDown,
+  disabled,
+  title: _title,
+  className,
+  ref,
   ...props
 }: ComponentProps<"button"> & { label: string }) {
+  const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const mergedRef = useComposedRef(button, ref);
+  const [hint, setHint] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const showHint = (open: boolean) => {
+    clearTimeout(timer.current);
+    setHint(open && !disabled);
+    if (open && !disabled)
+      timer.current = setTimeout(() => setHint(false), 1000);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (disabled) showHint(false);
+  }, [disabled]);
+  const visible = hint && !disabled;
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      className={actionStyle}
-      {...props}
-    >
-      {children}
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        className={cn(actionStyle, className)}
+        {...props}
+        ref={mergedRef}
+        aria-describedby={
+          [props["aria-describedby"], visible ? id : undefined]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+        disabled={disabled}
+        onMouseEnter={(event) => {
+          showHint(true);
+          onMouseEnter?.(event);
+        }}
+        onMouseLeave={(event) => {
+          showHint(false);
+          onMouseLeave?.(event);
+        }}
+        onFocus={(event) => {
+          showHint(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          showHint(false);
+          onBlur?.(event);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") showHint(false);
+          onKeyDown?.(event);
+        }}
+        onClick={(event) => {
+          showHint(false);
+          onClick?.(event);
+        }}
+      >
+        {children}
+      </button>
+      {visible && button.current && (
+        <Tooltip
+          open
+          onOpenChange={showHint}
+          anchorRect={button.current}
+          showArrow={false}
+        >
+          <TooltipContent id={id}>{label}</TooltipContent>
+        </Tooltip>
+      )}
+    </>
   );
 }
 
@@ -360,11 +432,18 @@ export function ChatMessage({
                 data-chat-message-identity=""
                 className="mr-auto inline-flex min-w-0 items-center gap-1.5"
               >
-                <span data-chat-avatar="" aria-hidden="true" className="inline-flex shrink-0">
+                <span
+                  data-chat-avatar=""
+                  aria-hidden="true"
+                  className="inline-flex shrink-0"
+                >
                   {avatar}
                 </span>
                 {signature && (
-                  <span data-chat-message-signature="" className="min-w-0 break-words font-uikit-mono text-uikit-11 font-medium text-uikit-muted">
+                  <span
+                    data-chat-message-signature=""
+                    className="min-w-0 break-words font-uikit-mono text-uikit-11 font-medium text-uikit-muted"
+                  >
                     {signature}
                   </span>
                 )}
