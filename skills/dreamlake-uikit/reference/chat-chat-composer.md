@@ -32,37 +32,43 @@ The release review example lets the browser grow the textarea between 84 and 240
 
 ## Props
 
-| Prop | Type | Default | Use |
-| --- | --- | --- | --- |
-| `value` | `string` | Unset | Controlled draft. With neither value nor children, show the disabled saved input. |
-| `nativeFieldSizing` | `boolean` | `false` | Let supporting browsers size the textarea when the host supplies the CSS. |
-| `onValueChange` | `(value: string) => void` | Unset | Update the host draft as the user types. Required for editing. |
-| `onSend` | `() => void` | Unset | Submit a permitted draft while idle. |
-| `onStop` | `() => void` | Unset | Stop an outstanding response when the queue action is unavailable. |
-| `onQueue` | `() => void` | Unset | Queue an eligible follow-up during submitting or streaming. |
-| `status` | `"idle" \| "submitting" \| "streaming"` | Idle, or streaming if busy | Select status text and send, queue or stop controls. |
-| `busy` | `boolean` | `false` | Fallback for status. An explicit status takes precedence. |
-| `canSend` | `boolean` | Nonblank trimmed value | Override when an attachment alone can be sent. |
-| `disabled` | `boolean` | `false` | Disable the fieldset and its actions. |
-| `readOnly` | `boolean` | `false` | Make the editor and its action slots inert. |
-| `inputRef` | `React.Ref<HTMLTextAreaElement>` | None | Focus the built-in editor or restore a selection. |
-| `maxLength` | `number` | 8000 | Maximum draft length in the built-in textarea. |
-| `sendLabel` | `string` | `"Send message"` | Accessible name for the idle submit action. |
-| `placeholder` | `string` | Depends on view | “Write a message…” while idle, “Steer the agent…” during a response, or “Saved conversation · read only” for a saved input. |
-| `namespace` | `{ value, options, onChange, disabled? }` | None | Controlled workspace prefix. Each option supplies `slug` and `name`. The host supplies permitted workspaces and updates the resource scope when the selected slug changes. Takes precedence over `context`. |
-| `context` | `ReactNode` | None | Context prefix inside the editor. |
-| `contextPlacement` | `"first-line" \| "gutter"` | `"first-line"` | Reserve space on the first line or on every line. |
-| `permissions` | `ChatComposerPermissionsProps` | None | Show the Built-in Agent permission control. Disable it while a turn is submitting or streaming. |
-| `commands` | `ChatComposerCommands` | Unset | Supply `scopeKey`, `options` with a name (without slash) and description, and `onSelect(name, args?)`. The host owns effects and authorization. Change the scope when switching sessions. |
-| `resources` | `ChatComposerResources` | None | Search the options supplied for the current access scope. Choosing a row replaces the reference at the caret. |
-| `toolbar` | `ReactNode` | None | Resource and capability controls above the input. |
-| `attachments` | `ReactNode` | None | Chips and quotes above the draft. |
-| `actions` | `ReactNode` | None | Controls beside the status and submit action. |
-| `beforeInput` | `ReactNode` | None | Content before the editor surface. |
-| `overlays` | `ReactNode` | None | Host overlay content outside the editor shell. |
-| `menus` | `ReactNode` | None | Inline menu after the textarea. |
-| `footer` | `ReactNode` | None | Content below the editor surface. |
-| `children` | `ReactNode` | None | Replace the whole editor with a host surface. Read-only and disabled still gate it. |
+| Prop                | Type                                      | Default                    | Use                                                                                                                                                                                                         |
+| ------------------- | ----------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`             | `string`                                  | Unset                      | Controlled draft. With neither value nor children, show the disabled saved input.                                                                                                                           |
+| `nativeFieldSizing` | `boolean`                                 | `false`                    | Let supporting browsers size the textarea when the host supplies the CSS.                                                                                                                                   |
+| `onValueChange`     | `(value: string) => void`                 | Unset                      | Update the host draft as the user types. Required for editing.                                                                                                                                              |
+| `onSend`            | `() => void`                              | Unset                      | Submit a permitted draft while idle.                                                                                                                                                                        |
+| `onStop`            | `() => void`                              | Unset                      | Stop an outstanding response when the queue action is unavailable.                                                                                                                                          |
+| `onQueue`           | `() => void`                              | Unset                      | Queue an eligible follow-up during submitting or streaming.                                                                                                                                                 |
+| `status`            | `"idle" \| "submitting" \| "streaming"`   | Idle, or streaming if busy | Select status text and send, queue or stop controls.                                                                                                                                                        |
+| `busy`              | `boolean`                                 | `false`                    | Fallback for status. An explicit status takes precedence.                                                                                                                                                   |
+| `canSend`           | `boolean`                                 | Nonblank trimmed value     | Override when an attachment alone can be sent.                                                                                                                                                              |
+| `disabled`          | `boolean`                                 | `false`                    | Disable the fieldset and its actions.                                                                                                                                                                       |
+| `readOnly`          | `boolean`                                 | `false`                    | Make the editor and its action slots inert.                                                                                                                                                                 |
+| `inputRef`          | `React.Ref<HTMLTextAreaElement>`          | None                       | Focus the built-in editor or restore a selection.                                                                                                                                                           |
+| `maxLength`         | `number`                                  | 8000                       | Maximum draft length in the built-in textarea.                                                                                                                                                              |
+| `sendLabel`         | `string`                                  | `"Send message"`           | Accessible name for the idle submit action.                                                                                                                                                                 |
+| `placeholder`       | `string`                                  | Depends on view            | “Write a message…” while idle, “Steer the agent…” during a response, or “Saved conversation · read only” for a saved input.                                                                                 |
+| `namespace`         | `{ value, options, onChange, disabled? }` | None                       | Controlled workspace prefix. Each option supplies `slug` and `name`. The host supplies permitted workspaces and updates the resource scope when the selected slug changes. Takes precedence over `context`. |
+| `context`           | `ReactNode`                               | None                       | Context prefix inside the editor.                                                                                                                                                                           |
+| `contextPlacement`  | `"first-line" \| "gutter"`                | `"first-line"`             | Reserve space on the first line or on every line.                                                                                                                                                           |
+| `permissions`       | `ChatComposerPermissionsProps`            | None                       | Show the Built-in Agent permission control. Disable it while a turn is submitting or streaming.                                                                                                             |
+| `commands`          | `ChatComposerCommands`                    | Unset                      | Supply `scopeKey`, `options` with a name (without slash) and description, and `onSelect(name, args?)`. The host owns effects and authorization. Change the scope when switching sessions.                   |
+| `resources`         | `ChatComposerResources`                   | None                       | Search the options supplied for the current access scope. Choosing a row replaces the reference at the caret.                                                                                               |
+| `toolbar`           | `ReactNode`                               | None                       | Resource and capability controls above the input.                                                                                                                                                           |
+| `attachments`       | `ReactNode`                               | None                       | Chips and quotes above the draft.                                                                                                                                                                           |
+| `actions`           | `ReactNode`                               | None                       | Controls beside the status and submit action.                                                                                                                                                               |
+| `eyebrowLeading`    | `ReactNode`                               | None                       | Leading content in the shared compact row above the editor.                                                                                                                                                 |
+| `eyebrowTrailing`   | `ReactNode`                               | None                       | Trailing content in the shared compact row above the editor.                                                                                                                                                |
+| `inputTrailing`     | `ReactNode`                               | None                       | Fixed top-right editor control; reserves 32px at the textarea's inline end.                                                                                                                                 |
+| `footerLeading`     | `ReactNode`                               | None                       | Bottom-row content at the left, before the trailing controls.                                                                                                                                               |
+| `footerTrailing`    | `ReactNode`                               | None                       | Bottom-row content immediately before the built-in send control.                                                                                                                                            |
+| `statusLabel`       | `ReactNode \| null`                       | Automatic status text      | Override the composer status label; `null` hides it.                                                                                                                                                        |
+| `beforeInput`       | `ReactNode`                               | None                       | Content before the editor surface.                                                                                                                                                                          |
+| `overlays`          | `ReactNode`                               | None                       | Host overlay content outside the editor shell.                                                                                                                                                              |
+| `menus`             | `ReactNode`                               | None                       | Inline menu after the textarea.                                                                                                                                                                             |
+| `footer`            | `ReactNode`                               | None                       | Content below the editor surface.                                                                                                                                                                           |
+| `children`          | `ReactNode`                               | None                       | Replace the whole editor with a host surface. Read-only and disabled still gate it.                                                                                                                         |
 
 Standard React `fieldset` attributes pass through, including `id`, `className`, `ref`, accessible names and DOM events. The component excludes native `onChange` and `onSubmit`.
 
@@ -98,14 +104,22 @@ export function ProjectDraft({ openCommands }: { openCommands: () => void }) {
     <ChatComposer
       value={draft}
       onValueChange={setDraft}
-      namespace={{ value: workspace, onChange: setWorkspace, options: [
-        { slug: "release", name: "Release engineering" },
-        { slug: "qa", name: "Quality assurance" }
-      ] }}
+      namespace={{
+        value: workspace,
+        onChange: setWorkspace,
+        options: [
+          { slug: "release", name: "Release engineering" },
+          { slug: "qa", name: "Quality assurance" },
+        ],
+      }}
       toolbar={
         <ChatComposer.Toolbar namespace={workspace}>
-          <button type="button" aria-label="Open in-chat slash commands"
-            className={ChatComposer.toolbarButtonClass()} onClick={openCommands}>
+          <button
+            type="button"
+            aria-label="Open in-chat slash commands"
+            className={ChatComposer.toolbarButtonClass()}
+            onClick={openCommands}
+          >
             <Command size={13} aria-hidden />
           </button>
         </ChatComposer.Toolbar>
@@ -115,14 +129,14 @@ export function ProjectDraft({ openCommands }: { openCommands: () => void }) {
 }
 ```
 
-| Toolbar prop | Type | Default | Use |
-| --- | --- | --- | --- |
-| `beforeNamespace` | `ReactNode` | None | Place a quote or switching status before the namespace. |
-| `namespace` | `string \| null` | None | Show “Resources ·” and the current namespace. |
-| `status` | `ReactNode` | None | Place a live status after the namespace. |
-| `children` | `ReactNode` | None | Supply the commands, project instructions, permissions, dictation or model controls available to this reader. |
-| `controlsId` | `string` | None | Connect the host’s expand button to the capability group with `aria-controls`. |
-| `hideControls` | `boolean` | `false` | Hide the capability group while keeping the namespace and status visible. |
+| Toolbar prop      | Type             | Default | Use                                                                                                           |
+| ----------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `beforeNamespace` | `ReactNode`      | None    | Place a quote or switching status before the namespace.                                                       |
+| `namespace`       | `string \| null` | None    | Show “Resources ·” and the current namespace.                                                                 |
+| `status`          | `ReactNode`      | None    | Place a live status after the namespace.                                                                      |
+| `children`        | `ReactNode`      | None    | Supply the commands, project instructions, permissions, dictation or model controls available to this reader. |
+| `controlsId`      | `string`         | None    | Connect the host’s expand button to the capability group with `aria-controls`.                                |
+| `hideControls`    | `boolean`        | `false` | Hide the capability group while keeping the namespace and status visible.                                     |
 
 `ChatComposer.toolbarButtonClass(active?: boolean)` returns the Built-in Agent’s compact icon-button classes. The default is inactive. The host supplies a button or link, its accessible name and the permitted action.
 

@@ -43,6 +43,11 @@ export interface ChatComposerProps extends Omit<
   status?: "idle" | "submitting" | "streaming";
   maxLength?: number;
   beforeInput?: ReactNode;
+  /** Shared compact row above the editor, for activity, model and usage hints. */
+  eyebrowLeading?: ReactNode;
+  eyebrowTrailing?: ReactNode;
+  /** Fixed control at the input's top-right; the editor reserves inline space. */
+  inputTrailing?: ReactNode;
   overlays?: ReactNode;
   menus?: ReactNode;
   footer?: ReactNode;
@@ -61,6 +66,12 @@ export interface ChatComposerProps extends Omit<
   resources?: ChatComposerResources;
   commands?: ChatComposerCommands;
   actions?: ReactNode;
+  /** Bottom-row content before the trailing history/send controls. */
+  footerLeading?: ReactNode;
+  /** Bottom-row content immediately before the built-in send control. */
+  footerTrailing?: ReactNode;
+  /** Override or hide the built-in status label without changing send behavior. */
+  statusLabel?: ReactNode | null;
 }
 export function ChatComposer({
   children,
@@ -77,6 +88,9 @@ export function ChatComposer({
   onQueue,
   maxLength = 8000,
   beforeInput,
+  eyebrowLeading,
+  eyebrowTrailing,
+  inputTrailing,
   overlays,
   menus,
   footer,
@@ -88,6 +102,9 @@ export function ChatComposer({
   resources,
   commands,
   actions,
+  footerLeading,
+  footerTrailing,
+  statusLabel,
   attachments,
   namespace,
   context: customContext,
@@ -242,6 +259,21 @@ export function ChatComposer({
       : pending
         ? "Steer the agent…"
         : "Write a message…");
+  const slotLayout =
+    eyebrowLeading != null ||
+    eyebrowTrailing != null ||
+    inputTrailing != null ||
+    footerLeading != null ||
+    footerTrailing != null ||
+    statusLabel !== undefined;
+  const resolvedStatusLabel =
+    statusLabel === undefined
+      ? status === "streaming"
+        ? "Responding…"
+        : status === "submitting"
+          ? "Thinking…"
+          : ""
+      : statusLabel;
   return (
     <fieldset
       data-chat-composer-root=""
@@ -273,16 +305,42 @@ export function ChatComposer({
           )}
           <div
             data-composer-shell=""
-            className="flex min-h-0 w-full min-w-0 flex-col gap-1.5"
+            className="relative flex min-h-0 w-full min-w-0 flex-col gap-1.5"
           >
             {beforeInput && (
               <div className="contents" inert={inactive}>
                 {beforeInput}
               </div>
             )}
+            {(eyebrowLeading != null || eyebrowTrailing != null) && (
+              <div
+                data-chat-composer-slot="eyebrow"
+                className="pointer-events-none absolute inset-x-3 top-0 z-10 flex min-w-0 items-center justify-between gap-3 text-uikit-12 text-uikit-muted"
+              >
+                <div
+                  data-chat-composer-slot="eyebrow-leading"
+                  className="pointer-events-auto empty:hidden min-w-0 max-w-full shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 shadow-sm backdrop-blur-sm"
+                >
+                  {eyebrowLeading}
+                </div>
+                {eyebrowTrailing != null && (
+                  <div
+                    data-chat-composer-slot="eyebrow-trailing"
+                    className="pointer-events-auto empty:hidden min-w-0 max-w-[40%] shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 text-end shadow-sm backdrop-blur-sm"
+                  >
+                    {eyebrowTrailing}
+                  </div>
+                )}
+              </div>
+            )}
             <div
               data-chat-editor-surface=""
-              className="relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
+              className={cn(
+                "relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent",
+                eyebrowLeading != null || eyebrowTrailing != null
+                  ? "pt-7"
+                  : "pt-3",
+              )}
             >
               {(permissions || toolbar != null) && (
                 <div
@@ -314,8 +372,18 @@ export function ChatComposer({
               )}
               <div
                 data-chat-editor-input=""
+                data-chat-composer-slot="input"
                 className="relative min-h-0 min-w-0"
               >
+                {inputTrailing != null && (
+                  <div
+                    data-chat-composer-slot="input-trailing"
+                    inert={inactive}
+                    className="absolute end-0 top-0 z-[3]"
+                  >
+                    {inputTrailing}
+                  </div>
+                )}
                 {context != null && (
                   <div className="pointer-events-none absolute inset-0 z-[2] overflow-clip">
                     <span
@@ -410,6 +478,11 @@ export function ChatComposer({
                     if (submit) submit();
                   }}
                   className="relative block max-h-60 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-uikit-ui text-uikit-14 leading-5 max-[860px]:text-[16px] max-[860px]:leading-[22px] text-uikit-ink placeholder:text-uikit-muted focus-visible:outline-none"
+                  style={
+                    inputTrailing != null
+                      ? { paddingInlineEnd: "32px" }
+                      : undefined
+                  }
                 />
               </div>
               {picker.menu}
@@ -419,50 +492,102 @@ export function ChatComposer({
                 </div>
               )}
               <ChatHoverSurface>
-                <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
+                {slotLayout ? (
                   <div
-                    inert={inactive}
-                    className="flex min-w-0 items-center gap-2"
+                    data-chat-composer-slot="footer"
+                    className="mt-1 flex min-w-0 items-center justify-between gap-2"
                   >
-                    {actions && (
-                      <span className="contents" inert={inactive}>
+                    <div
+                      data-chat-composer-slot="footer-leading"
+                      inert={inactive}
+                      className="flex min-w-0 flex-1 items-center gap-2"
+                    >
+                      <ComposerPending.Provider value={pending}>
+                        {footerLeading}
                         {actions}
-                      </span>
-                    )}
+                      </ComposerPending.Provider>
+                      {resolvedStatusLabel != null &&
+                        resolvedStatusLabel !== "" && (
+                          <span
+                            data-chat-composer-status=""
+                            role="status"
+                            className="min-w-0 truncate font-mono text-[10px] text-uikit-muted"
+                          >
+                            {resolvedStatusLabel}
+                          </span>
+                        )}
+                    </div>
+                    <div
+                      data-chat-composer-slot="footer-trailing"
+                      inert={inactive}
+                      className="flex shrink-0 items-center gap-1"
+                    >
+                      {footerTrailing}
+                      <button
+                        type="button"
+                        aria-label={actionLabel}
+                        title={actionLabel}
+                        disabled={!click}
+                        className={cn(
+                          chatHoverItem,
+                          "inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35",
+                        )}
+                        onClick={click || undefined}
+                      >
+                        {pending ? (
+                          submit ? (
+                            <ListPlus size={14} />
+                          ) : (
+                            <Square size={12} />
+                          )
+                        ) : (
+                          <CornerDownLeft size={14} />
+                        )}
+                      </button>
+                    </div>
                   </div>
-                  <span
-                    data-chat-composer-status=""
-                    role="status"
-                    className="min-w-0 flex-1 truncate pe-2 text-end font-mono text-[10px] text-uikit-muted"
-                  >
-                    {status === "streaming"
-                      ? "Responding…"
-                      : status === "submitting"
-                        ? "Thinking…"
-                        : ""}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={actionLabel}
-                    title={actionLabel}
-                    disabled={!click}
-                    className={cn(
-                      chatHoverItem,
-                      "inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35",
-                    )}
-                    onClick={click || undefined}
-                  >
-                    {pending ? (
-                      submit ? (
-                        <ListPlus size={14} />
+                ) : (
+                  <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1">
+                    <div
+                      inert={inactive}
+                      className="flex min-w-0 items-center gap-2"
+                    >
+                      {actions && (
+                        <span className="contents" inert={inactive}>
+                          {actions}
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      data-chat-composer-status=""
+                      role="status"
+                      className="min-w-0 flex-1 truncate pe-2 text-end font-mono text-[10px] text-uikit-muted"
+                    >
+                      {resolvedStatusLabel}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={actionLabel}
+                      title={actionLabel}
+                      disabled={!click}
+                      className={cn(
+                        chatHoverItem,
+                        "inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-transparent text-uikit-muted focus-visible:outline-2 focus-visible:outline-current disabled:opacity-35",
+                      )}
+                      onClick={click || undefined}
+                    >
+                      {pending ? (
+                        submit ? (
+                          <ListPlus size={14} />
+                        ) : (
+                          <Square size={12} />
+                        )
                       ) : (
-                        <Square size={12} />
-                      )
-                    ) : (
-                      <CornerDownLeft size={14} />
-                    )}
-                  </button>
-                </div>
+                        <CornerDownLeft size={14} />
+                      )}
+                    </button>
+                  </div>
+                )}
               </ChatHoverSurface>
             </div>
             {footer && (
