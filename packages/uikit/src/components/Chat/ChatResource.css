@@ -1,0 +1,100 @@
+.uikit-chat-resource-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 6px;
+  text-align: start;
+  color: var(--ink);
+}
+.uikit-chat-resource-row:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.uikit-chat-resource-row .uikit-chat-resource-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+  white-space: normal;
+}
+.uikit-chat-resource-row .uikit-chat-resource-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 26px;
+  color: var(--muted, var(--uikit-muted));
+}
+.uikit-chat-resource-row .uikit-chat-resource-icon > :is(img, svg) {
+  max-width: 22px;
+  max-height: 26px;
+  object-fit: contain;
+}
+.uikit-chat-resource-row .uikit-chat-resource-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.uikit-chat-resource-row .uikit-chat-resource-title {
+  display: block;
+  overflow-wrap: anywhere;
+  font: 500 13px/18px var(--f-ui, ui-sans-serif, system-ui, sans-serif);
+}
+.uikit-chat-resource-row .uikit-chat-resource-meta {
+  display: block;
+  color: var(--muted, var(--uikit-muted));
+  font: 400 11px/16px var(--f-ui, ui-sans-serif, system-ui, sans-serif);
+}
+.uikit-chat-resource-row .uikit-chat-resource-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding-inline-end: 4px;
+}
+.uikit-chat-resource-row .uikit-chat-resource-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 4px;
+  border-radius: 4px;
+  color: var(--muted, var(--uikit-muted));
+}
+.uikit-chat-resource-row
+  :is(.uikit-chat-resource-link, .uikit-chat-resource-action):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.uikit-chat-resource-row .uikit-chat-resource-link[aria-disabled="true"] {
+  color: var(--muted, var(--uikit-muted));
+  cursor: default;
+}
+.uikit-chat-resource-row .uikit-chat-resource-action[aria-disabled="true"] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .uikit-chat-resource-row .uikit-chat-resource-link {
+    min-height: 44px;
+  }
+  .uikit-chat-resource-row .uikit-chat-resource-action {
+    width: 36px;
+    height: 36px;
+  }
+}

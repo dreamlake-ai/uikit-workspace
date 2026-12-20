@@ -7,6 +7,8 @@ description: Use ChatReply for an agent answer.
 
 import { ChatReplySpec } from '../../../components/specimens/components/chat/ChatReplySpec'
 import source from '../../../components/specimens/components/chat/ChatReplySpec.tsx?raw'
+import { ChatResourceSpec } from '../../../components/specimens/components/chat/ChatResourceSpec'
+import resourceSource from '../../../components/specimens/components/chat/ChatResourceSpec.tsx?raw'
 
 # ChatReply
 
@@ -20,7 +22,17 @@ Use ChatReply for an agent answer. Pass the authorized Markdown or the ordered b
 
 Open either reference to read the example checklist or sign-in trace in another tab. A [ChatPanel](/chat/chat-panel/) can route each link to a workspace view or a browser tab through `resolveLink`. Copy preserves the original Markdown.
 
-## Smallest example
+## Document entries
+
+Standalone documents use compact `ChatResource` rows: a small icon, a wrapping title, quiet type/version and an optional action at the right. The main link and new-tab action are separate keyboard targets. Inline references keep their place in prose.
+
+<Preview source={resourceSource} filename="ChatResourceSpec.tsx">
+  <ChatResourceSpec />
+</Preview>
+
+Import `ChatResource` and `chatResourceStyles` from `@dreamlake/uikit/chat`. Put host-authorized sibling actions in `actions`; apply `chatResourceStyles.action` to each control. Hosts that retain their own document DOM can use the same `root`, `link`, `icon`, `content`, `title`, `meta`, `actions` and `action` slots. Apply `root` only to standalone rows. UIKit does not resolve access or fetch previews.
+
+## Smallest reply
 
 ```tsx
 import { ChatReply } from "@dreamlake/uikit/chat";
