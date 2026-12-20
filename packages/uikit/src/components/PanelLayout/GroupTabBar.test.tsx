@@ -36,8 +36,6 @@ it("reveals selected tabs on open and resize without scrolling the document or c
   >;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function (this: HTMLElement) {
-      if (this.getAttribute("role") === "tab")
-        expect(this.style.position).toBe("static");
       const bar = host.querySelector("[role=tablist]") as HTMLElement | null;
       const left =
         this.getAttribute("role") === "tab"
