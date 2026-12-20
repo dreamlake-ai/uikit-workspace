@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Command } from "lucide-react";
+import { Command, UserRound, Sparkles } from "lucide-react";
 import {
   ChatBubble,
   ChatComposer,
@@ -171,6 +171,7 @@ export function CombinedSpec() {
         {tab === "handoff" ? (
           <ChatReply
             sender="Release editor"
+            avatar={<Sparkles size={16} />}
             source="The release note covers the sign-in fix. Should I include the browser rerun and the unit test totals?"
           />
         ) : (
@@ -178,6 +179,7 @@ export function CombinedSpec() {
             <ChatBubble
               source="Which PRs are open, and did the tests pass?"
               sender="You"
+              avatar={<UserRound size={16} />}
               className="px-0"
             />
             <ChatActivity
@@ -186,6 +188,7 @@ export function CombinedSpec() {
             />
             <ChatReply
               sender="PR reviewer"
+              avatar={<Sparkles size={16} />}
               className="px-0"
               source="**PR #42 is open.** All 18 unit tests passed. The integration report expired, so rerun sign-in before merging."
             />
@@ -195,6 +198,7 @@ export function CombinedSpec() {
           <ChatBubble
             key={index}
             sender="You"
+              avatar={<UserRound size={16} />}
             source={source}
             format="markdown"
           />
