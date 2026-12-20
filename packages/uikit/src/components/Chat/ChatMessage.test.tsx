@@ -236,9 +236,14 @@ it("shows a user attachment before the bubble, attribution and time below, and c
   const footer = bubble.nextElementSibling!;
   const sender = footer.querySelector("[data-chat-message-signature]")!;
   expect(sender.textContent).toBe("River");
-  expect(sender.parentElement?.querySelector("button:first-child")).toBe(
-    footer.querySelector("[data-chat-copy]"),
+  expect(sender.parentElement).toBe(
+    footer.querySelector("[data-chat-message-identity]"),
   );
+  expect(
+    sender.parentElement?.compareDocumentPosition(
+      footer.querySelector("[data-chat-copy]")!,
+    ),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(sender.parentElement?.querySelector("time")).toBeNull();
   expect(footer.querySelector("time")?.dateTime).toBe("2026-01-01T10:30:00Z");
   await act(async () =>
@@ -583,10 +588,10 @@ it("keeps a host's portaled playback trigger in the assistant footer with a lead
   const actions = host.querySelector('[aria-label="Message actions"]')!;
   expect(actions.querySelector("button")?.textContent).toBe("Read reply aloud");
   const sender = host.querySelector("[data-chat-message-signature]")!;
-  expect(sender.parentElement?.querySelector("button:first-child")).toBe(
-    host.querySelector("[data-chat-copy]"),
-  );
-  expect(sender.parentElement).toBe(actions.nextElementSibling);
+  expect(sender.parentElement).toBe(actions.previousElementSibling);
+  expect(
+    actions.nextElementSibling?.querySelector("[data-chat-copy]"),
+  ).not.toBeNull();
 });
 
 it.each(["user", "assistant"] as const)(
@@ -623,5 +628,39 @@ it.each(["user", "assistant"] as const)(
     expect(fork).toHaveBeenCalledTimes(1);
     await act(() => buttons.at(-1)!.click());
     expect(copy).toHaveBeenCalledWith("Reply text");
+  },
+);
+
+it.each(["user", "assistant"] as const)(
+  "keeps %s identity and actions together with a centered timestamp on its own line",
+  async (role) => {
+    await act(() =>
+      root.render(
+        <ChatMessage
+          role={role}
+          sender="Tom"
+          source="Hello"
+          avatar={<span />}
+          timestamp="10:30"
+          dateTime="2026-12-20T10:30:00Z"
+          onFork={() => {}}
+        />,
+      ),
+    );
+    const footer = host.querySelector("[data-chat-message-footer]")!;
+    const identity = footer.querySelector("[data-chat-message-identity]")!;
+    const actions = footer.querySelector('[aria-label="Message actions"]')!;
+    const timestamp = footer.querySelector("time")!;
+    expect(identity.className).not.toContain("mr-auto");
+    expect(identity.nextElementSibling).toBe(actions);
+    expect(footer.lastElementChild).toBe(timestamp);
+    expect(
+      actions.querySelector('[aria-label="Fork from here"]'),
+    ).not.toBeNull();
+    expect(timestamp.className).toContain("order-last");
+    expect(timestamp.className).toContain("basis-full");
+    expect(timestamp.className).toContain("text-center");
+    expect(timestamp.dateTime).toBe("2026-12-20T10:30:00Z");
+    expect(identity.querySelector("time")).toBeNull();
   },
 );
