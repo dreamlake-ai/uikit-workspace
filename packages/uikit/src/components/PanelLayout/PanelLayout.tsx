@@ -638,7 +638,8 @@ export const PanelLayout = forwardRef<PanelLayoutHandle, PanelLayoutProps>(
     useEffect(() => {
       if (!shortcutKey || compact) return;
       const onKey = (e: KeyboardEvent) => {
-        const t = e.target as HTMLElement | null;
+        // Inputs inside a shadow root are retargeted to their host at window.
+        const t = (e.composedPath()[0] ?? e.target) as HTMLElement | null;
         if (
           t &&
           (t.tagName === "INPUT" ||
