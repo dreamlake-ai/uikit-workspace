@@ -36,7 +36,7 @@ export interface ChatMessageProps extends Omit<
   source?: string;
   format?: "text" | "markdown";
   sender?: string;
-  /** Authorized identity icon. Opts into a leading avatar/name and trailing actions. */
+  /** Authorized identity icon beside the name and message actions. */
   avatar?: ReactNode;
   timestamp?: string;
   dateTime?: string;
@@ -430,18 +430,20 @@ export function ChatMessage({
               user && !leadingIdentity ? "justify-end" : "justify-start",
             )}
           >
-            {leadingIdentity && (
+            {(avatar || signature) && (
               <div
                 data-chat-message-identity=""
-                className="mr-auto inline-flex min-w-0 items-center gap-1.5"
+                className="inline-flex min-w-0 items-center gap-1.5"
               >
-                <span
-                  data-chat-avatar=""
-                  aria-hidden="true"
-                  className="inline-flex shrink-0"
-                >
-                  {avatar}
-                </span>
+                {avatar && (
+                  <span
+                    data-chat-avatar=""
+                    aria-hidden="true"
+                    className="inline-flex shrink-0"
+                  >
+                    {avatar}
+                  </span>
+                )}
                 {signature && (
                   <span
                     data-chat-message-signature=""
@@ -451,19 +453,6 @@ export function ChatMessage({
                   </span>
                 )}
               </div>
-            )}
-            {timestamp && (
-              <time
-                dateTime={dateTime}
-                className={cn(
-                  "min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted",
-                  !user && !leadingIdentity && "order-1",
-                  showControls &&
-                    "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-75 pointer-fine:group-focus-within/chat-message:opacity-75",
-                )}
-              >
-                {timestamp}
-              </time>
             )}
             {otherActions && (
               <div
@@ -514,34 +503,28 @@ export function ChatMessage({
                 {status}
               </span>
             )}
-            {(signature || source) && (
+            {source && (
               <div
                 role={!otherActions && source ? "group" : undefined}
                 aria-label={
                   !otherActions && source ? "Message actions" : undefined
                 }
+                className="inline-flex min-w-0 max-w-full items-center gap-0.5"
+              >
+                <MessageCopy source={source} onCopyText={onCopyText} />
+              </div>
+            )}
+            {timestamp && (
+              <time
+                dateTime={dateTime}
                 className={cn(
-                  "inline-flex min-w-0 max-w-full items-center gap-0.5",
-                  leadingIdentity || user ? "justify-end" : "order-first",
+                  "order-last w-full min-w-0 basis-full text-center font-uikit-mono text-uikit-11 text-uikit-muted",
+                  showControls &&
+                    "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-75 pointer-fine:group-focus-within/chat-message:opacity-75",
                 )}
               >
-                {!!source && (
-                  <MessageCopy source={source} onCopyText={onCopyText} />
-                )}
-                {!leadingIdentity && signature && (
-                  <span
-                    data-chat-message-signature=""
-                    className={cn(
-                      "min-w-0 break-words text-end font-uikit-mono font-medium text-uikit-muted",
-                      readOnly
-                        ? "text-uikit-11"
-                        : "text-[10px] uppercase tracking-[0.06em]",
-                    )}
-                  >
-                    {signature}
-                  </span>
-                )}
-              </div>
+                {timestamp}
+              </time>
             )}
           </div>
         </ChatHoverSurface>

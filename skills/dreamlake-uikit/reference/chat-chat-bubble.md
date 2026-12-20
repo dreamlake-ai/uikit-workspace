@@ -6,6 +6,8 @@ The optional attachment slot displays previews supplied by the host. The Built-i
 
 Open **unit-tests.csv** to see the three suite totals or **browser.log** to see when the redirect stalled. Select **Retry** to move the local message from failed to sent, then try Reply. Choose **View source** to inspect the original punctuation. Copy preserves the Markdown, including `:memo[release-checklist]`. Expand the last request to see the whole checklist.
 
+Plain text bubbles hug their text. Markdown bodies use the available message width, including when `source` is supplied for Copy and folding. Set `format="markdown"` for host-rendered rich blocks; decorated `format="text"` bodies retain the plain-text width.
+
 Source-backed requests taller than 240px fold behind **Show all**, including custom `children` supplied by the host. Keep `source` set to the original text for Copy and sizing. Bodies with links, buttons or editor controls stay expanded so those controls remain reachable; replacing a folded body with an editor removes the fold immediately.
 
 ## Smallest example
@@ -46,3 +48,5 @@ Plain text preserves the punctuation the user typed. Set `format="markdown"` for
 [See the assembled chat.](/chat/#assembled-chat)
 
 Signature actions use icon buttons with a brief hint on hover or keyboard focus. The hint disappears after one second, or immediately on click, Escape or leaving the control. The accessible name stays intact; the hint uses the shared theme-aware Tooltip and does not change the signature's geometry.
+
+The signature groups the avatar, sender name and action buttons together. The timestamp appears centered on its own line below, so it does not separate the name from the actions.
