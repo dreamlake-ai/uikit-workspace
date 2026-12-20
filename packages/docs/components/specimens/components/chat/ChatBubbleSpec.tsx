@@ -1,6 +1,23 @@
 import { useState } from "react";
 import { ChatBubble } from "@dreamlake/uikit/chat";
 
+const releaseRequest = [
+  "Include these details in the release Memo.",
+  "",
+  "Test coverage",
+  "Unit suite and run time",
+  "Browser and OS versions",
+  "First failed step",
+  "Link to the latest trace",
+  "",
+  "Release decision",
+  "Blocking checks",
+  "Who can rerun them",
+  "Next review time",
+  "Rollback owner",
+  "Open questions for the reviewer",
+].join("\n");
+
 export function ChatBubbleSpec() {
   const [sent, setSent] = useState(false);
   const [reply, setReply] = useState(false);
@@ -65,25 +82,9 @@ export function ChatBubbleSpec() {
           PR #42 added to the reply draft.
         </p>
       )}
-      <ChatBubble
-        sender="You"
-        source={[
-          "Include these details in the release Memo.",
-          "",
-          "Test coverage",
-          "Unit suite and run time",
-          "Browser and OS versions",
-          "First failed step",
-          "Link to the latest trace",
-          "",
-          "Release decision",
-          "Blocking checks",
-          "Who can rerun them",
-          "Next review time",
-          "Rollback owner",
-          "Open questions for the reviewer",
-        ].join("\n")}
-      />
+      <ChatBubble sender="You" source={releaseRequest}>
+        <span className="whitespace-pre-wrap">{releaseRequest}</span>
+      </ChatBubble>
     </div>
   );
 }
