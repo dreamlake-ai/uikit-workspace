@@ -319,7 +319,7 @@ export function ChatComposer({
               >
                 <div
                   data-chat-composer-slot="eyebrow-leading"
-                  className="pointer-events-auto empty:hidden min-w-0 max-w-[75%] flex-1 truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 shadow-sm backdrop-blur-sm"
+                  className="pointer-events-auto empty:hidden min-w-0 max-w-[75%] shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 shadow-sm backdrop-blur-sm"
                 >
                   {eyebrowLeading}
                 </div>
