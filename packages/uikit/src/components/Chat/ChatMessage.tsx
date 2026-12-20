@@ -555,11 +555,6 @@ export function ChatMessage({
                   </div>
                 </>
               )}
-              {status && (
-                <span className="order-3 min-w-0 basis-full font-uikit-mono text-uikit-11 text-uikit-muted">
-                  {status}
-                </span>
-              )}
               {source && (
                 <div
                   role={!otherActions && source ? "group" : undefined}
@@ -572,6 +567,11 @@ export function ChatMessage({
                 </div>
               )}
             </div>
+            {status && (
+              <div className="flex min-w-0 [justify-content:inherit] font-uikit-mono text-uikit-11 text-uikit-muted">
+                <span>{status}</span>
+              </div>
+            )}
             {timestamp && (
               <time
                 dateTime={dateTime}

@@ -26,6 +26,7 @@ export function ChatSignatureSpec() {
             source="The checklist is ready for review."
             onFork={() => setSelected("Fork")}
             timestamp="09:01 AM"
+            status="Not confirmed"
             actions={
               <>
                 {[

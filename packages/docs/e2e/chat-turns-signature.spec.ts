@@ -116,6 +116,16 @@ for (const theme of ["light", "dark"]) {
       footer.boundingBox(),
     ]);
     expect(thresholdCopy!.y).toBe(thresholdFork!.y);
+    const statusBox = (await compact
+      .getByText("Not confirmed", { exact: true })
+      .boundingBox())!;
+    const thresholdGroup = (await group.boundingBox())!;
+    expect(statusBox.y).toBeGreaterThanOrEqual(
+      thresholdGroup.y + thresholdGroup.height,
+    );
+    expect(
+      (await compact.locator("time").boundingBox())!.y,
+    ).toBeGreaterThanOrEqual(statusBox.y + statusBox.height);
     expect(thresholdCopy!.x + thresholdCopy!.width).toBeLessThanOrEqual(
       thresholdFooter!.x + thresholdFooter!.width,
     );

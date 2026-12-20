@@ -641,6 +641,7 @@ it.each(["user", "assistant"] as const)(
         <ChatMessage
           role={role}
           sender="Tom"
+          status="Not confirmed"
           source="Hello"
           avatar={<span />}
           timestamp="10:30"
@@ -656,6 +657,8 @@ it.each(["user", "assistant"] as const)(
     expect(identity.className).not.toContain("mr-auto");
     expect(identity.nextElementSibling).toBe(fork);
     expect(footer.lastElementChild).toBe(timestamp);
+    expect(timestamp.previousElementSibling?.textContent).toBe("Not confirmed");
+    expect(timestamp.previousElementSibling?.contains(identity)).toBe(false);
     expect(fork).not.toBeNull();
     expect(timestamp.className).toContain("order-last");
     expect(timestamp.className).toContain("basis-full");
