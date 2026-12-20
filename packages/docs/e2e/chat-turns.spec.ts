@@ -186,7 +186,13 @@ for (const width of [390, 1280]) {
             (await right(page.getByRole("button", { name: /unit-tests.csv/ }))),
         ),
       ).toBeLessThan(1);
-      const toggle = page.getByRole("button", { name: "View source" });
+      const message = page.locator("[data-chat-role=user]").nth(1);
+      const toggle = message.getByRole("button", { name: "View source" });
+      if (!(await toggle.isVisible())) {
+        await message
+          .getByRole("button", { name: "More message actions" })
+          .click();
+      }
       await toggle.click();
       await expect(page.locator("[data-chat-role=user]").nth(1)).toContainText(
         "**PR #42**",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, useLayoutEffect, useRef, useState } from "react";
+import { act, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -588,7 +588,9 @@ it("keeps a host's portaled playback trigger in the assistant footer with a lead
   const actions = host.querySelector('[aria-label="Message actions"]')!;
   expect(actions.querySelector("button")?.textContent).toBe("Read reply aloud");
   const sender = host.querySelector("[data-chat-message-signature]")!;
-  expect(sender.parentElement).toBe(actions.previousElementSibling);
+  expect(sender.parentElement?.compareDocumentPosition(actions)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
   expect(
     actions.nextElementSibling?.querySelector("[data-chat-copy]"),
   ).not.toBeNull();
@@ -612,7 +614,7 @@ it.each(["user", "assistant"] as const)(
       ),
     );
     const footer = host.querySelector("[data-chat-message-footer]")!;
-    const identity = footer.firstElementChild!;
+    const identity = footer.querySelector("[data-chat-message-identity]")!;
     expect(identity.hasAttribute("data-chat-message-identity")).toBe(true);
     expect(identity.firstElementChild!.hasAttribute("data-chat-avatar")).toBe(
       true,
@@ -639,6 +641,7 @@ it.each(["user", "assistant"] as const)(
         <ChatMessage
           role={role}
           sender="Tom"
+          status="Not confirmed"
           source="Hello"
           avatar={<span />}
           timestamp="10:30"
@@ -649,14 +652,14 @@ it.each(["user", "assistant"] as const)(
     );
     const footer = host.querySelector("[data-chat-message-footer]")!;
     const identity = footer.querySelector("[data-chat-message-identity]")!;
-    const actions = footer.querySelector('[aria-label="Message actions"]')!;
+    const fork = footer.querySelector('[aria-label="Fork from here"]')!;
     const timestamp = footer.querySelector("time")!;
     expect(identity.className).not.toContain("mr-auto");
-    expect(identity.nextElementSibling).toBe(actions);
+    expect(identity.nextElementSibling).toBe(fork);
     expect(footer.lastElementChild).toBe(timestamp);
-    expect(
-      actions.querySelector('[aria-label="Fork from here"]'),
-    ).not.toBeNull();
+    expect(timestamp.previousElementSibling?.textContent).toBe("Not confirmed");
+    expect(timestamp.previousElementSibling?.contains(identity)).toBe(false);
+    expect(fork).not.toBeNull();
     expect(timestamp.className).toContain("order-last");
     expect(timestamp.className).toContain("basis-full");
     expect(timestamp.className).toContain("text-center");
@@ -664,3 +667,54 @@ it.each(["user", "assistant"] as const)(
     expect(identity.querySelector("time")).toBeNull();
   },
 );
+
+it("discloses secondary controls without remounting their state and returns keyboard focus on Escape", async () => {
+  const mounted = vi.fn();
+  const disposed = vi.fn();
+  function HostAction() {
+    const [count, setCount] = useState(0);
+    useEffect(() => {
+      mounted();
+      return disposed;
+    }, []);
+    return <button onClick={() => setCount(count + 1)}>Task {count}</button>;
+  }
+  await act(() =>
+    root.render(
+      <ChatMessage
+        role="assistant"
+        sender="Ge · Embr"
+        source="Ready"
+        onFork={() => {}}
+        timestamp="10:30"
+        actions={<HostAction />}
+      />,
+    ),
+  );
+  const more = host.querySelector<HTMLButtonElement>(
+    '[aria-label="More message actions"]',
+  )!;
+  const group = document.getElementById(more.getAttribute("aria-controls")!)!;
+  const task = group.querySelector<HTMLButtonElement>("button")!;
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  expect(group.getAttribute("data-expanded")).toBeNull();
+  await act(() => more.click());
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  expect(document.activeElement).toBe(task);
+  await act(() => task.click());
+  await act(() =>
+    task.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    ),
+  );
+  expect(document.activeElement).toBe(more);
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  await act(() => more.click());
+  expect(group.querySelector("button")).toBe(task);
+  expect(task.textContent).toBe("Task 1");
+  expect(mounted).toHaveBeenCalledTimes(1);
+  expect(disposed).not.toHaveBeenCalled();
+  expect(
+    host.querySelector("time")?.parentElement?.lastElementChild?.tagName,
+  ).toBe("TIME");
+});
