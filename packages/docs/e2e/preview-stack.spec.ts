@@ -100,7 +100,7 @@ test("book covers share one left edge, turn on hover, and keep one folder action
       wrapperBounds.x + wrapperBounds.width * fraction,
       wrapperBounds.y + wrapperBounds.height / 2,
     );
-    await expect(stack).toHaveAttribute("data-page", String(pose));
+    await expect(stack).toHaveAttribute("data-page", String(2 - pose));
     await page.waitForTimeout(420);
     await assertMenuInsideCard();
     expect(await menu.boundingBox()).toEqual(menuBounds);
@@ -139,8 +139,8 @@ test("book covers share one left edge, turn on hover, and keep one folder action
       path: testInfo.outputPath(`preview-stack-page-${pose}.png`),
     });
   }
-  expect(widths[0]).toBeGreaterThan(widths[1] + 10);
-  expect(widths[1]).toBeGreaterThan(widths[2] + 10);
+  expect(widths[0]).toBeLessThan(widths[1] - 10);
+  expect(widths[1]).toBeLessThan(widths[2] - 10);
   await expect(example.getByRole("status")).toHaveText("Choose a collection");
   await menu.click();
   await expect(
