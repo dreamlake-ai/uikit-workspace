@@ -23,38 +23,38 @@ Open either reference to read the example checklist or sign-in trace in another 
 ## Smallest example
 
 ```tsx
-import { ChatReply } from '@dreamlake/uikit/chat'
+import { ChatReply } from "@dreamlake/uikit/chat";
 
-;<ChatReply sender="Test reviewer" source="All **18 tests** passed." />
+<ChatReply sender="Test reviewer" source="All **18 tests** passed." />
 ```
 
 ## Props
 
-| Prop              | Type                                              | Default                                      | How to use it                                                                                                                 |
-| ----------------- | ------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `source`          | `string`                                          | Omitted                                      | Render the original permitted text and use it for Copy.                                                                       |
-| `format`          | `"text" \| "markdown"`                            | "markdown"                                   | Set explicitly for known rich user content.                                                                                   |
-| `sender`          | `string`                                          | Omitted                                      | Show recorded attribution beside Copy.                                                                                        |
-| `label`           | `string`                                          | Accessible name falls back to sender or role | Name the article; it can also supply the signature in conversation appearance.                                                |
-| `timestamp`       | `string`                                          | Omitted                                      | Display a formatted recorded time without moving Copy.                                                                        |
-| `dateTime`        | `string`                                          | Omitted                                      | Machine-readable value for the time element.                                                                                  |
-| `status`          | `string`                                          | Omitted                                      | Display the host’s status for this message.                                                                                   |
-| `children`        | `ReactNode`                                       | Body from source                             | Override the rendered body and keep the original source for Copy.                                                             |
-| `attachments`     | `ReactNode`                                       | Omitted                                      | Place authorized attachments with the message.                                                                                |
-| `actions`         | `ReactNode`                                       | Omitted                                      | Extra actions supplied by the host. Pass only actions allowed in this view.                                                   |
-| `references`      | `Record<string, { title: string, href: string }>` | Omitted                                      | Map exact directive text to a title and a link this viewer may open. Omit the map for inert previews.                         |
-| `renderDirective` | `ChatContentProps["renderDirective"]`             | Omitted                                      | Render DreamLake directives through a live, authorized renderer.                                                              |
-| `onCopyText`      | `(source: string) => void \| Promise<void>`       | Browser clipboard                            | Copy the original string. Success and failure are announced.                                                                  |
-| `onReply`         | `() => void`                                      | Omitted                                      | Enable the live Reply action.                                                                                                 |
-| `onSpeak`         | `() => void`                                      | Omitted                                      | Handle Read aloud or Stop reading.                                                                                            |
-| `speaking`        | `boolean`                                         | false                                        | Show the active playback action.                                                                                              |
-| `onFork`          | `() => void`                                      | Omitted                                      | Handle Fork in the live host.                                                                                                 |
-| `onRewind`        | `() => void`                                      | Omitted                                      | Handle Rewind in the live host.                                                                                               |
-| `readOnly`        | `boolean`                                         | false                                        | Suppress the built-in live actions and live directive renderer.                                                               |
-| `className`       | `string`                                          | Omitted                                      | Add classes to the article.                                                                                                   |
-| `role`            | `"assistant" \| "system" \| "tool"`               | `"assistant"`                                | Identify the recorded origin.                                                                                                 |
-| `blocks`          | `readonly ChatReplyBlock[]`                       | Omitted                                      | Show authorized blocks in source order.                                                                                       |
-| `playback`        | `ChatPlaybackProps`                               | Omitted                                      | The footer holds the read-aloud button. Playback settings open on a separate row below it. The host owns playback and volume. |
+| Prop | Type | Default | How to use it |
+| --- | --- | --- | --- |
+| `source` | `string` | Omitted | Render the original permitted text and use it for Copy. |
+| `format` | `"text" \| "markdown"` | "markdown" | Set explicitly for known rich user content. |
+| `sender` | `string` | Omitted | Show recorded attribution beside Copy. |
+| `label` | `string` | Accessible name falls back to sender or role | Name the article; it can also supply the signature in conversation appearance. |
+| `timestamp` | `string` | Omitted | Display a formatted recorded time without moving Copy. |
+| `dateTime` | `string` | Omitted | Machine-readable value for the time element. |
+| `status` | `string` | Omitted | Display the host’s status for this message. |
+| `children` | `ReactNode` | Body from source | Override the rendered body and keep the original source for Copy. |
+| `attachments` | `ReactNode` | Omitted | Place authorized attachments with the message. |
+| `actions` | `ReactNode` | Omitted | Extra actions supplied by the host. Pass only actions allowed in this view. |
+| `references` | `Record<string, { title: string, href: string }>` | Omitted | Map exact directive text to a title and a link this viewer may open. Omit the map for inert previews. |
+| `renderDirective` | `ChatContentProps["renderDirective"]` | Omitted | Render DreamLake directives through a live, authorized renderer. |
+| `onCopyText` | `(source: string) => void \| Promise<void>` | Browser clipboard | Copy the original string. Success and failure are announced. |
+| `onReply` | `() => void` | Omitted | Enable the live Reply action. |
+| `onSpeak` | `() => void` | Omitted | Handle Read aloud or Stop reading. |
+| `speaking` | `boolean` | false | Show the active playback action. |
+| `onFork` | `() => void` | Omitted | Handle Fork in the live host. |
+| `onRewind` | `() => void` | Omitted | Handle Rewind in the live host. |
+| `readOnly` | `boolean` | false | Suppress the built-in live actions and live directive renderer. |
+| `className` | `string` | Omitted | Add classes to the article. |
+| `role` | `"assistant" \| "system" \| "tool"` | `"assistant"` | Identify the recorded origin. |
+| `blocks` | `readonly ChatReplyBlock[]` | Omitted | Show authorized blocks in source order. |
+| `playback` | `ChatPlaybackProps` | Omitted | The footer holds the read-aloud button. Playback settings open on a separate row below it. The host owns playback and volume. |
 
 Each block has a stable `id` and a `kind`. Text and Markdown take `text`. A resource takes `title` and optional `href` and `description`. A result takes `title`, readable `text` and optional literal `source`. Supply a distinct raw `source` only when readers need to compare a rendered result with its original data. Omit it for a single view. Inspect tool history in [ChatToolCalls](/chat/chat-tool-calls/). Copy uses the original source when supplied. With blocks alone, it copies their visible text and resource titles.
 
@@ -72,11 +72,11 @@ Example Memo for PR #42 · Session cookie scope
 
 Example Artifact from the recovered browser log for build 421
 
-| Time     | Browser event                                                                       |
-| -------- | ----------------------------------------------------------------------------------- |
-| 10:40:02 | The callback returns a 302 redirect and sets a session cookie scoped to `/auth`.    |
+| Time | Browser event |
+| --- | --- |
+| 10:40:02 | The callback returns a 302 redirect and sets a session cookie scoped to `/auth`. |
 | 10:40:03 | The browser requests `/dashboard` without a session cookie and returns to `/login`. |
-| 10:40:32 | The test times out waiting for the dashboard.                                       |
+| 10:40:32 | The test times out waiting for the dashboard. |
 
 [See the assembled chat.](/chat/#assembled-chat)
 

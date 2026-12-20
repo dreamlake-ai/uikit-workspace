@@ -1,4 +1,4 @@
-import { ChatHoverSurface } from './ChatHoverSurface'
+import { ChatHoverSurface } from "./ChatHoverSurface";
 import {
   AlertCircle,
   AudioLines,
@@ -8,7 +8,7 @@ import {
   Reply,
   RotateCcw,
   Square,
-} from 'lucide-react'
+} from "lucide-react";
 import {
   useEffect,
   useId,
@@ -17,117 +17,129 @@ import {
   useState,
   type ComponentProps,
   type ReactNode,
-} from 'react'
-import { flushSync } from 'react-dom'
-import { cn } from '../../lib/utils'
-import { chatItemStyle } from './chatItemStyles'
-import { ChatContent, type ChatContentProps } from './ChatContent'
+} from "react";
+import { flushSync } from "react-dom";
+import { cn } from "../../lib/utils";
+import { chatItemStyle } from "./chatItemStyles";
+import { ChatContent, type ChatContentProps } from "./ChatContent";
 
-export interface ChatMessageProps extends Omit<ComponentProps<'article'>, 'role'> {
-  role: 'user' | 'assistant' | 'system' | 'tool'
-  label?: string
-  appearance?: 'plain' | 'conversation'
+export interface ChatMessageProps extends Omit<
+  ComponentProps<"article">,
+  "role"
+> {
+  role: "user" | "assistant" | "system" | "tool";
+  label?: string;
+  appearance?: "plain" | "conversation";
   /** Visible, authorized message source. Copy uses this exact string, even when children override its rendering. */
-  source?: string
-  format?: 'text' | 'markdown'
-  sender?: string
+  source?: string;
+  format?: "text" | "markdown";
+  sender?: string;
   /** Authorized identity icon. Opts into a leading avatar/name and trailing actions. */
-  avatar?: ReactNode
-  timestamp?: string
-  dateTime?: string
-  status?: string
-  attachments?: ReactNode
-  actions?: ReactNode
-  references?: ChatContentProps['references']
-  renderDirective?: ChatContentProps['renderDirective']
-  onCopyText?: (text: string) => void | Promise<void>
-  onReply?: () => void
-  onSpeak?: () => void
-  speaking?: boolean
-  onFork?: () => void
-  onRewind?: () => void
-  readOnly?: boolean
+  avatar?: ReactNode;
+  timestamp?: string;
+  dateTime?: string;
+  status?: string;
+  attachments?: ReactNode;
+  actions?: ReactNode;
+  references?: ChatContentProps["references"];
+  renderDirective?: ChatContentProps["renderDirective"];
+  onCopyText?: (text: string) => void | Promise<void>;
+  onReply?: () => void;
+  onSpeak?: () => void;
+  speaking?: boolean;
+  onFork?: () => void;
+  onRewind?: () => void;
+  readOnly?: boolean;
 }
 
 const actionStyle = cn(
   chatItemStyle,
-  'inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink aria-pressed:text-uikit-ink pointer-coarse:size-9 [&_svg]:size-3 [&_svg]:stroke-[1.75]'
-)
+  "inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] text-uikit-muted hover:text-uikit-ink focus-visible:bg-uikit-ink-5 focus-visible:text-uikit-ink aria-pressed:text-uikit-ink pointer-coarse:size-9 [&_svg]:size-3 [&_svg]:stroke-[1.75]",
+);
 export function MessageAction({
   label,
   children,
   ...props
-}: ComponentProps<'button'> & { label: string }) {
+}: ComponentProps<"button"> & { label: string }) {
   return (
-    <button type="button" title={label} aria-label={label} className={actionStyle} {...props}>
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      className={actionStyle}
+      {...props}
+    >
       {children}
     </button>
-  )
+  );
 }
 
 function MessageCopy({
   source,
   onCopyText,
-}: Pick<ChatMessageProps, 'onCopyText'> & { source: string }) {
+}: Pick<ChatMessageProps, "onCopyText"> & { source: string }) {
   const [receipt, setReceipt] = useState<{
-    source: string
-    status: 'copying' | 'copied' | 'failed'
-  }>()
-  const attempt = useRef(0)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+    source: string;
+    status: "copying" | "copied" | "failed";
+  }>();
+  const attempt = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(
     () => () => {
-      attempt.current++
-      clearTimeout(timer.current)
+      attempt.current++;
+      clearTimeout(timer.current);
     },
-    []
-  )
-  const result = receipt?.source === source ? receipt.status : undefined
+    [],
+  );
+  const result = receipt?.source === source ? receipt.status : undefined;
   const copy = async () => {
-    const current = ++attempt.current
-    clearTimeout(timer.current)
-    setReceipt({ source, status: 'copying' })
+    const current = ++attempt.current;
+    clearTimeout(timer.current);
+    setReceipt({ source, status: "copying" });
     try {
-      if (onCopyText) await onCopyText(source)
-      else await navigator.clipboard.writeText(source)
-      if (attempt.current !== current) return
-      setReceipt({ source, status: 'copied' })
-      timer.current = setTimeout(() => setReceipt(undefined), 1600)
+      if (onCopyText) await onCopyText(source);
+      else await navigator.clipboard.writeText(source);
+      if (attempt.current !== current) return;
+      setReceipt({ source, status: "copied" });
+      timer.current = setTimeout(() => setReceipt(undefined), 1600);
     } catch {
-      if (attempt.current === current) setReceipt({ source, status: 'failed' })
+      if (attempt.current === current) setReceipt({ source, status: "failed" });
     }
-  }
-  const Icon = result === 'failed' ? AlertCircle : result === 'copied' ? Check : Copy
+  };
+  const Icon =
+    result === "failed" ? AlertCircle : result === "copied" ? Check : Copy;
   return (
     <>
       <MessageAction
         data-chat-copy=""
-        data-copied={result === 'copied' || undefined}
-        label={result === 'copied' ? 'Message copied' : 'Copy message'}
-        disabled={result === 'copying'}
+        data-copied={result === "copied" || undefined}
+        label={result === "copied" ? "Message copied" : "Copy message"}
+        disabled={result === "copying"}
         onClick={copy}
       >
         <Icon
           size={13}
           strokeWidth={1.75}
           aria-hidden="true"
-          className={cn(result === 'copied' && 'text-uikit-accent')}
+          className={cn(result === "copied" && "text-uikit-accent")}
         />
       </MessageAction>
       <span
         role="status"
         className={
-          result === 'failed' ? 'text-uikit-12 text-uikit-danger' : 'sr-only top-px start-px'
+          result === "failed"
+            ? "text-uikit-12 text-uikit-danger"
+            : "sr-only top-px start-px"
         }
       >
-        {result === 'failed'
-          ? 'Could not copy. Select the message text to copy it.'
-          : result === 'copied'
-            ? 'Message copied.'
-            : ''}
+        {result === "failed"
+          ? "Could not copy. Select the message text to copy it."
+          : result === "copied"
+            ? "Message copied."
+            : ""}
       </span>
     </>
-  )
+  );
 }
 
 // Fold long user requests at the product’s 240px cap. Rich links, buttons and host controls stay reachable by keyboard.
@@ -136,85 +148,96 @@ function UserBubble({
   source,
   block,
 }: {
-  children: ReactNode
-  source?: string
-  block: boolean
+  children: ReactNode;
+  source?: string;
+  block: boolean;
 }) {
-  const content = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null);
   const [sizing, setSizing] = useState<{
-    source: string
-    mode: 'long' | 'unrestricted'
-  }>()
-  const reported = useRef(sizing)
-  const mode = sizing?.source === source ? sizing?.mode : undefined
-  const [expanded, setExpanded] = useState(false)
-  const id = useId()
+    source: string;
+    mode: "long" | "unrestricted";
+  }>();
+  const reported = useRef(sizing);
+  const mode = sizing?.source === source ? sizing?.mode : undefined;
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
   useLayoutEffect(() => {
-    const node = content.current
-    if (!source || !node) return
+    const node = content.current;
+    if (!source || !node) return;
     const interactive = () =>
-      block && node.querySelector('a[href],button,input,select,textarea,[tabindex]')
-    const update = (next: 'long' | 'unrestricted' | undefined, beforePaint = false) => {
-      const previous = reported.current
-      if (previous?.mode === next && (!previous || previous.source === source)) return
-      const value = next ? { source, mode: next } : undefined
-      reported.current = value
+      block &&
+      node.querySelector("a[href],button,input,select,textarea,[tabindex]");
+    const update = (
+      next: "long" | "unrestricted" | undefined,
+      beforePaint = false,
+    ) => {
+      const previous = reported.current;
+      if (previous?.mode === next && (!previous || previous.source === source))
+        return;
+      const value = next ? { source, mode: next } : undefined;
+      reported.current = value;
       // The disclosure takes up space. Commit its arrival or departure within
       // this resize delivery so the footer already has its final position at paint.
-      if (beforePaint && (next === 'long' || previous?.mode === 'long')) {
-        flushSync(() => setSizing(value))
+      if (beforePaint && (next === "long" || previous?.mode === "long")) {
+        flushSync(() => setSizing(value));
       } else {
-        setSizing(value)
+        setSizing(value);
       }
-    }
+    };
     const adjust = (height: number, beforePaint = false) => {
       // Keep a request at its natural height in scrollHeight's rounding interval.
-      if (interactive()) update('unrestricted', beforePaint)
-      else if (Math.round(height) > 241) update('long', beforePaint)
-      else update(height > 240 ? 'unrestricted' : undefined, beforePaint)
-    }
-    if (typeof ResizeObserver === 'undefined') {
-      const measure = () => adjust(node.scrollHeight)
-      measure()
-      window.addEventListener('resize', measure)
-      return () => window.removeEventListener('resize', measure)
+      if (interactive()) update("unrestricted", beforePaint);
+      else if (Math.round(height) > 241) update("long", beforePaint);
+      else update(height > 240 ? "unrestricted" : undefined, beforePaint);
+    };
+    if (typeof ResizeObserver === "undefined") {
+      const measure = () => adjust(node.scrollHeight);
+      measure();
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
     }
     // Keep a rich request's links and controls reachable on its first paint.
-    if (interactive()) update('unrestricted')
+    if (interactive()) update("unrestricted");
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) adjust(entry.contentRect.height, true)
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [source, block])
+      if (entry) adjust(entry.contentRect.height, true);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [source, block]);
   return (
     <div
       data-chat-user-bubble=""
       className={cn(
-        'msg-user-bubble ml-auto max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start',
-        block && !source ? 'w-full' : 'w-fit'
+        "msg-user-bubble ml-auto max-w-[calc(100%-16px)] rounded-xl bg-uikit-ink-5 px-3 py-[9px] text-start",
+        block && !source ? "w-full" : "w-fit",
       )}
     >
       <div
         data-chat-user-text=""
         id={id}
         className={cn(
-          'min-w-0 break-words',
-          source && mode !== 'unrestricted' && !expanded && 'max-h-60 overflow-hidden',
-          mode === 'long' &&
+          "min-w-0 break-words",
+          source &&
+            mode !== "unrestricted" &&
             !expanded &&
-            '[mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]'
+            "max-h-60 overflow-hidden",
+          mode === "long" &&
+            !expanded &&
+            "[mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]",
         )}
       >
         {source ? (
-          <div ref={content} className={block ? undefined : 'whitespace-pre-wrap'}>
+          <div
+            ref={content}
+            className={block ? undefined : "whitespace-pre-wrap"}
+          >
             {block ? children : source}
           </div>
         ) : (
           children
         )}
       </div>
-      {mode === 'long' && (
+      {mode === "long" && (
         <div className="mt-2 flex justify-center">
           <button
             type="button"
@@ -223,19 +246,19 @@ function UserBubble({
             className="min-h-7 pointer-coarse:min-h-9 rounded px-1 font-uikit-mono text-uikit-11 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? 'Show less' : 'Show all'}
+            {expanded ? "Show less" : "Show all"}
           </button>
         </div>
       )}
     </div>
-  )
+  );
 }
 
 export function ChatMessage({
   role,
   label,
   source,
-  format = role === 'user' ? 'text' : 'markdown',
+  format = role === "user" ? "text" : "markdown",
   sender,
   avatar,
   timestamp,
@@ -257,55 +280,65 @@ export function ChatMessage({
   className,
   ...props
 }: ChatMessageProps) {
-  const styled = appearance ? appearance === 'conversation' : source != null || sender != null
-  const user = role === 'user'
-  const signature = sender ?? (styled ? label : undefined)
-  const leadingIdentity = avatar != null
-  const otherActions = actions != null || (!readOnly && (onReply || onSpeak || onFork || onRewind))
-  const showControls = !!source || otherActions
+  const styled = appearance
+    ? appearance === "conversation"
+    : source != null || sender != null;
+  const user = role === "user";
+  const signature = sender ?? (styled ? label : undefined);
+  const leadingIdentity = avatar != null;
+  const otherActions =
+    actions != null ||
+    (!readOnly && (onReply || onSpeak || onFork || onRewind));
+  const showControls = !!source || otherActions;
   const body =
     children ??
-    (source && format === 'text' ? (
+    (source && format === "text" ? (
       <span className="whitespace-pre-wrap">{source}</span>
     ) : source ? (
       <ChatContent
         text={source}
-        mode={!readOnly && renderDirective ? 'live' : 'read-only'}
+        mode={!readOnly && renderDirective ? "live" : "read-only"}
         references={references}
         renderDirective={renderDirective}
       />
-    ) : null)
+    ) : null);
   const files = attachments != null && (
     <div
       data-chat-message-attachments=""
       className={cn(
-        'flex min-w-0 flex-wrap gap-1.5',
-        user && 'mb-1.5 justify-end ps-4 [&_[data-chat-attachment]]:items-end'
+        "flex min-w-0 flex-wrap gap-1.5",
+        user && "mb-1.5 justify-end ps-4 [&_[data-chat-attachment]]:items-end",
       )}
     >
       {attachments}
     </div>
-  )
+  );
   return (
     <article
       aria-label={label ?? sender ?? role}
       data-chat-role={role}
       className={cn(
-        'group/chat-message min-w-0 [overflow-wrap:anywhere]',
-        user && 'msg-user-row',
-        styled && 'mx-auto w-full max-w-[46rem] px-3 py-1.5 text-uikit-13 leading-normal',
-        className
+        "group/chat-message min-w-0 [overflow-wrap:anywhere]",
+        user && "msg-user-row",
+        styled &&
+          "mx-auto w-full max-w-[46rem] px-3 py-1.5 text-uikit-13 leading-normal",
+        className,
       )}
       {...props}
     >
       {!styled && label && (
-        <div className="mb-1 text-uikit-12 font-medium text-uikit-muted">{label}</div>
+        <div className="mb-1 text-uikit-12 font-medium text-uikit-muted">
+          {label}
+        </div>
       )}
       {user && files}
       {styled && user && body != null ? (
         <UserBubble
           source={children == null ? source : undefined}
-          block={format === 'markdown' || (children != null && typeof children === 'object')}
+          block={
+            format === "markdown" ||
+            (children != null && typeof children === "object")
+          }
         >
           {body}
         </UserBubble>
@@ -318,8 +351,8 @@ export function ChatMessage({
           <div
             data-chat-message-footer=""
             className={cn(
-              'mt-1 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5',
-              user && !leadingIdentity ? 'justify-end' : 'justify-start'
+              "mt-1 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5",
+              user && !leadingIdentity ? "justify-end" : "justify-start",
             )}
           >
             {leadingIdentity && (
@@ -331,10 +364,7 @@ export function ChatMessage({
                   {avatar}
                 </span>
                 {signature && (
-                  <span
-                    data-chat-message-signature=""
-                    className="min-w-0 break-words font-uikit-mono text-uikit-11 font-medium text-uikit-muted"
-                  >
+                  <span data-chat-message-signature="" className="min-w-0 break-words font-uikit-mono text-uikit-11 font-medium text-uikit-muted">
                     {signature}
                   </span>
                 )}
@@ -344,10 +374,10 @@ export function ChatMessage({
               <time
                 dateTime={dateTime}
                 className={cn(
-                  'min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted',
-                  !user && !leadingIdentity && 'order-1',
+                  "min-w-0 font-uikit-mono text-uikit-11 text-uikit-muted",
+                  !user && !leadingIdentity && "order-1",
                   showControls &&
-                    'motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-75 pointer-fine:group-focus-within/chat-message:opacity-75'
+                    "motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chat-message:opacity-75 pointer-fine:group-focus-within/chat-message:opacity-75",
                 )}
               >
                 {timestamp}
@@ -359,18 +389,21 @@ export function ChatMessage({
                 aria-label="Message actions"
                 className={
                   user || leadingIdentity
-                    ? 'flex min-w-0 flex-wrap items-center justify-end gap-0.5'
-                    : 'contents'
+                    ? "flex min-w-0 flex-wrap items-center justify-end gap-0.5"
+                    : "contents"
                 }
               >
                 {!readOnly && onReply && (
-                  <MessageAction label="Reply to this message" onClick={onReply}>
+                  <MessageAction
+                    label="Reply to this message"
+                    onClick={onReply}
+                  >
                     <Reply size={13} aria-hidden="true" />
                   </MessageAction>
                 )}
                 {!readOnly && onSpeak && (
                   <MessageAction
-                    label={speaking ? 'Stop reading' : 'Read aloud'}
+                    label={speaking ? "Stop reading" : "Read aloud"}
                     aria-pressed={speaking}
                     onClick={onSpeak}
                   >
@@ -401,20 +434,26 @@ export function ChatMessage({
             )}
             {(signature || source) && (
               <div
-                role={!otherActions && source ? 'group' : undefined}
-                aria-label={!otherActions && source ? 'Message actions' : undefined}
+                role={!otherActions && source ? "group" : undefined}
+                aria-label={
+                  !otherActions && source ? "Message actions" : undefined
+                }
                 className={cn(
-                  'inline-flex min-w-0 max-w-full items-center gap-0.5',
-                  leadingIdentity || user ? 'justify-end' : 'order-first'
+                  "inline-flex min-w-0 max-w-full items-center gap-0.5",
+                  leadingIdentity || user ? "justify-end" : "order-first",
                 )}
               >
-                {!!source && <MessageCopy source={source} onCopyText={onCopyText} />}
+                {!!source && (
+                  <MessageCopy source={source} onCopyText={onCopyText} />
+                )}
                 {!leadingIdentity && signature && (
                   <span
                     data-chat-message-signature=""
                     className={cn(
-                      'min-w-0 break-words text-end font-uikit-mono font-medium text-uikit-muted',
-                      readOnly ? 'text-uikit-11' : 'text-[10px] uppercase tracking-[0.06em]'
+                      "min-w-0 break-words text-end font-uikit-mono font-medium text-uikit-muted",
+                      readOnly
+                        ? "text-uikit-11"
+                        : "text-[10px] uppercase tracking-[0.06em]",
                     )}
                   >
                     {signature}
@@ -426,5 +465,5 @@ export function ChatMessage({
         </ChatHoverSurface>
       )}
     </article>
-  )
+  );
 }
