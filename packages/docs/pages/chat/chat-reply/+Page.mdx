@@ -82,3 +82,6 @@ Example Artifact from the recovered browser log for build 421
 [See the assembled chat.](/chat/#assembled-chat)
 
 Pass an `avatar` alongside `sender` for a leading identity: avatar, name, then message actions, with Copy at the far right. The same slot is available on `ChatBubble` and `ChatMessage`; omitting it preserves their existing signature layout. The create-thread action uses `GitBranchPlus`.
+
+Message actions keep their labels out of the signature row. Hover or keyboard focus shows a viewport-aware hint for one second; leaving, clicking or pressing Escape dismisses it earlier. Accessible button names remain available after the hint disappears. `MessageAction` supplies the same behavior for host-owned actions such as Edit and Delete, without native browser tooltips or extra layout wrappers.
+

@@ -21,6 +21,7 @@ import { ChatReply } from "@dreamlake/uikit/chat";
 | `source` | `string` | Omitted | Render the original permitted text and use it for Copy. |
 | `format` | `"text" \| "markdown"` | "markdown" | Set explicitly for known rich user content. |
 | `sender` | `string` | Omitted | Show recorded attribution beside Copy. |
+| `avatar` | `ReactNode` | Omitted | Place an authorized avatar and sender together at the left, with actions and Copy at the right. |
 | `label` | `string` | Accessible name falls back to sender or role | Name the article; it can also supply the signature in conversation appearance. |
 | `timestamp` | `string` | Omitted | Display a formatted recorded time without moving Copy. |
 | `dateTime` | `string` | Omitted | Machine-readable value for the time element. |
@@ -65,3 +66,7 @@ Example Artifact from the recovered browser log for build 421
 | 10:40:32 | The test times out waiting for the dashboard. |
 
 [See the assembled chat.](/chat/#assembled-chat)
+
+Pass an `avatar` alongside `sender` for a leading identity: avatar, name, then message actions, with Copy at the far right. The same slot is available on `ChatBubble` and `ChatMessage`; omitting it preserves their existing signature layout. The create-thread action uses `GitBranchPlus`.
+
+Message actions keep their labels out of the signature row. Hover or keyboard focus shows a viewport-aware hint for one second; leaving, clicking or pressing Escape dismisses it earlier. Accessible button names remain available after the hint disappears. `MessageAction` supplies the same behavior for host-owned actions such as Edit and Delete, without native browser tooltips or extra layout wrappers.

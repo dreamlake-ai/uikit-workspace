@@ -56,3 +56,5 @@ import { ChatBubble } from "@dreamlake/uikit/chat";
 Plain text preserves the punctuation the user typed. Set `format="markdown"` for rich user content that the host recognizes. Copy uses the original source, including directive syntax. The built-in Memo badge displays the supplied identifier without fetching anything. Use `references` to provide a resolved title and authorized link. A live `renderDirective` can override the preview. The 240 px fold keeps the composer in reach. Links and controls in rich content remain reachable.
 
 [See the assembled chat.](/chat/#assembled-chat)
+
+Signature actions use icon buttons with a brief hint on hover or keyboard focus. The hint disappears after one second, or immediately on click, Escape or leaving the control. The accessible name stays intact; the hint uses the shared theme-aware Tooltip and does not change the signature's geometry.
