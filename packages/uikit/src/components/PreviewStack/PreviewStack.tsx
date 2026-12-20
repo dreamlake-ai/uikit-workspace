@@ -27,16 +27,18 @@ function useBookPreview(layerCount: number) {
       if (pointer.pointerType === "touch" || pointer.buttons || !motion.matches)
         return;
       // Read the fixed wrapper, never a moving page or the whole folder tile.
+      // Reverse the three poses so the deck responds against pointer movement.
       const bounds = stack.getBoundingClientRect();
       if (!bounds.width) return;
       const page = String(
-        Math.max(
-          0,
-          Math.min(
-            2,
-            Math.floor(((pointer.clientX - bounds.left) / bounds.width) * 3),
+        2 -
+          Math.max(
+            0,
+            Math.min(
+              2,
+              Math.floor(((pointer.clientX - bounds.left) / bounds.width) * 3),
+            ),
           ),
-        ),
       );
       if (stack.dataset.page !== page) stack.dataset.page = page;
     };

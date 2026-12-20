@@ -45,16 +45,18 @@ function move(clientX: number, pointerType = "mouse", buttons = 0) {
   Object.assign(event, { clientX, pointerType, buttons });
   host.querySelector("button")!.dispatchEvent(event);
 }
-it("turns only three poses against the fixed cover bounds without activating the action", () => {
+it("turns opposite the pointer in both directions within the fixed cover bounds", () => {
   const stack = render(5);
   expect(stack.children).toHaveLength(3);
   const click = vi.fn();
   host.querySelector("button")!.addEventListener("click", click);
   for (const [x, pose] of [
-    [-10, "0"],
+    [-10, "2"],
     [250, "1"],
-    [310, "2"],
-    [900, "2"],
+    [310, "0"],
+    [900, "0"],
+    [250, "1"],
+    [110, "2"],
   ]) {
     move(x as number);
     expect(stack.dataset.page).toBe(pose);
@@ -76,13 +78,13 @@ it("removes listeners and resets the pose when covers become a single card or un
   const stack = render();
   const action = host.querySelector("button")!;
   move(350);
-  expect(stack.dataset.page).toBe("2");
+  expect(stack.dataset.page).toBe("0");
   render(1);
   move(350);
   expect(stack.dataset.page).toBeUndefined();
   render(3);
   move(350);
-  expect(stack.dataset.page).toBe("2");
+  expect(stack.dataset.page).toBe("0");
   act(() => root.render(null));
   const event = new Event("pointermove");
   Object.assign(event, { clientX: 150, pointerType: "mouse", buttons: 0 });
