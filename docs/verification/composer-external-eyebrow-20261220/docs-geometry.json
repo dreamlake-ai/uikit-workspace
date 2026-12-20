@@ -1,0 +1,90 @@
+[
+  {
+    "width": 390,
+    "theme": "light",
+    "eyebrow": {
+      "x": 54,
+      "y": 731.859375,
+      "width": 282,
+      "height": 20
+    },
+    "cell": {
+      "x": 54,
+      "y": 757.859375,
+      "width": 282,
+      "height": 142
+    },
+    "expand": {
+      "x": 294,
+      "y": 769.859375,
+      "width": 28,
+      "height": 28
+    }
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "eyebrow": {
+      "x": 54,
+      "y": 731.859375,
+      "width": 282,
+      "height": 20
+    },
+    "cell": {
+      "x": 54,
+      "y": 757.859375,
+      "width": 282,
+      "height": 142
+    },
+    "expand": {
+      "x": 294,
+      "y": 769.859375,
+      "width": 28,
+      "height": 28
+    }
+  },
+  {
+    "width": 1194,
+    "theme": "light",
+    "eyebrow": {
+      "x": 372,
+      "y": 735.828125,
+      "width": 450,
+      "height": 20
+    },
+    "cell": {
+      "x": 372,
+      "y": 761.828125,
+      "width": 450,
+      "height": 138
+    },
+    "expand": {
+      "x": 780,
+      "y": 773.828125,
+      "width": 28,
+      "height": 28
+    }
+  },
+  {
+    "width": 1194,
+    "theme": "dark",
+    "eyebrow": {
+      "x": 372,
+      "y": 735.828125,
+      "width": 450,
+      "height": 20
+    },
+    "cell": {
+      "x": 372,
+      "y": 761.828125,
+      "width": 450,
+      "height": 138
+    },
+    "expand": {
+      "x": 780,
+      "y": 773.828125,
+      "width": 28,
+      "height": 28
+    }
+  }
+]
