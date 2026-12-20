@@ -76,3 +76,7 @@ Example Artifact from the recovered browser log for build 421
 Pass an `avatar` alongside `sender` for a compact identity row: avatar, name, then adjacent message actions and Copy. The timestamp occupies a separate centered line below this row. The same slot is available on `ChatBubble` and `ChatMessage`; omitting it preserves their existing signature layout. The create-thread action uses `GitBranchPlus`.
 
 Message actions keep their labels out of the signature row. Hover or keyboard focus shows a viewport-aware hint for one second; leaving, clicking or pressing Escape dismisses it earlier. Accessible button names remain available after the hint disappears. `MessageAction` supplies the same behavior for host-owned actions such as Edit and Delete, without native browser tooltips or extra layout wrappers.
+
+## Compact message signatures
+
+Fork and Copy stay beside the author. In narrow panels, **More message actions** reveals secondary controls below the signature; the timestamp stays centered beneath all controls. Touch targets remain 36px. Keyboard activation focuses the first revealed control, and Escape returns to More. Resizing or closing the disclosure preserves host action state, including an open task review. Wider panels show the same controls inline. Long names truncate visually without changing their accessible text.
