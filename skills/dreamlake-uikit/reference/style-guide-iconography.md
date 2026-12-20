@@ -5,6 +5,10 @@ sourced from [lucide.dev](https://lucide.dev). Render via `lucide-react` so the 
 data matches upstream byte-for-byte — no hand-copied SVG. Stroke 1.4–1.6 at small
 sizes (12–16px); 1.1–1.25 at large (24–28px).
 
+Runtime identity is a deliberate custom exception because it needs to stay separate
+from model identity. The [Agent Runtime Icons](reference/components-agent-runtime-icons.md)
+catalog documents the five sparse marks and their small-size comparisons.
+
 ## Collection states
 
 Use the shared [collection icons](/components/collection-list/#collection-icons-and-motion)
