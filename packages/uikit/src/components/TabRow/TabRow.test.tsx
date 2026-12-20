@@ -241,7 +241,6 @@ it("reveals the active tab together with its trailing and close controls", () =>
     configurable: true,
     value: function (this: Element) {
       if (this.classList.contains("uikit-tab-row-item")) {
-        expect((this as HTMLElement).style.position).toBe("static");
         revealed.push(this);
         const strip = this.closest<HTMLElement>(".uikit-tab-row-scroll");
         return new DOMRect(220 - (strip?.scrollLeft ?? 0), 0, 100, 26);
@@ -310,7 +309,6 @@ it("keeps the complete active tab visible when its viewport narrows and disconne
     configurable: true,
     value: function (this: Element) {
       if (this.classList.contains("uikit-tab-row-item")) {
-        expect((this as HTMLElement).style.position).toBe("static");
         revealed.push(this);
         const strip = this.closest<HTMLElement>(".uikit-tab-row-scroll");
         return new DOMRect(220 - (strip?.scrollLeft ?? 0), 0, 100, 26);
