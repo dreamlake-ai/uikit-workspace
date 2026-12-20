@@ -312,27 +312,6 @@ export function ChatComposer({
                 {beforeInput}
               </div>
             )}
-            {(eyebrowLeading != null || eyebrowTrailing != null) && (
-              <div
-                data-chat-composer-slot="eyebrow"
-                className="pointer-events-none absolute inset-x-3 top-0 z-10 flex min-w-0 items-center justify-between gap-3 text-uikit-12 text-uikit-muted"
-              >
-                <div
-                  data-chat-composer-slot="eyebrow-leading"
-                  className="pointer-events-auto empty:hidden min-w-0 max-w-full shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 shadow-sm backdrop-blur-sm"
-                >
-                  {eyebrowLeading}
-                </div>
-                {eyebrowTrailing != null && (
-                  <div
-                    data-chat-composer-slot="eyebrow-trailing"
-                    className="pointer-events-auto empty:hidden min-w-0 max-w-[40%] shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 text-end shadow-sm backdrop-blur-sm"
-                  >
-                    {eyebrowTrailing}
-                  </div>
-                )}
-              </div>
-            )}
             <div
               data-chat-editor-surface=""
               className={cn(
@@ -342,6 +321,27 @@ export function ChatComposer({
                   : "pt-3",
               )}
             >
+              {(eyebrowLeading != null || eyebrowTrailing != null) && (
+                <div
+                  data-chat-composer-slot="eyebrow"
+                  className="pointer-events-none absolute inset-x-3 top-0 z-10 flex min-w-0 items-center justify-between gap-3 text-uikit-12 text-uikit-muted"
+                >
+                  <div
+                    data-chat-composer-slot="eyebrow-leading"
+                    className="pointer-events-auto empty:hidden min-w-0 max-w-full shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 shadow-sm backdrop-blur-sm"
+                  >
+                    {eyebrowLeading}
+                  </div>
+                  {eyebrowTrailing != null && (
+                    <div
+                      data-chat-composer-slot="eyebrow-trailing"
+                      className="pointer-events-auto empty:hidden min-w-0 max-w-[40%] shrink truncate rounded-full border border-uikit-line bg-uikit-bg/85 px-2 py-0.5 text-end shadow-sm backdrop-blur-sm"
+                    >
+                      {eyebrowTrailing}
+                    </div>
+                  )}
+                </div>
+              )}
               {(permissions || toolbar != null) && (
                 <div
                   role="group"

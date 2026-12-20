@@ -23,6 +23,16 @@ export function ChatComposerSlotsSpec() {
           onStop={() => setRunning(false)}
           status={running ? "streaming" : "idle"}
           statusLabel={null}
+          beforeInput={
+            <div className="grid min-h-32 place-items-center text-uikit-13 text-uikit-muted">
+              <button
+                type="button"
+                onClick={() => setDraft("Summarize this source")}
+              >
+                Summarize this source
+              </button>
+            </div>
+          }
           eyebrowLeading={
             <span>
               {running ? "Reading the selected Memos…" : "Medium (default)"}

@@ -352,3 +352,24 @@ it("renders named composer slots and keeps the trailing input control clear of t
   ).not.toContain("Thinking");
   expect(host.querySelector("textarea")?.style.paddingInlineEnd).toBe("32px");
 });
+
+it("anchors the eyebrow inside the editor while tall starter content stays outside", async () => {
+  await open("", 0, 0, {
+    beforeInput: (
+      <div data-starters style={{ height: 500 }}>
+        Suggestions
+      </div>
+    ),
+    eyebrowLeading: <button type="button">Model</button>,
+    eyebrowTrailing: <span>12k tokens</span>,
+  });
+  const editor = host.querySelector("[data-chat-editor-surface]");
+  const eyebrow = host.querySelector('[data-chat-composer-slot="eyebrow"]');
+  const starters = host.querySelector("[data-starters]");
+  expect(eyebrow?.parentElement).toBe(editor);
+  expect(editor?.contains(starters)).toBe(false);
+  expect(starters?.compareDocumentPosition(editor!)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  expect(host.querySelectorAll("textarea")).toHaveLength(1);
+});
