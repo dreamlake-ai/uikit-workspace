@@ -93,8 +93,8 @@ export function PersistentPanels({
         const surface = child as HTMLElement;
         const rect = rects.get(surface.dataset.surface);
         if (!rect && focused && surface.contains(focused)) hidingFocus = true;
-        surface.hidden = !rect;
-        surface.inert = !rect;
+        if (surface.hidden !== !rect) surface.hidden = !rect;
+        if (surface.inert !== !rect) surface.inert = !rect;
         surface.style.display = rect ? "block" : "none";
         if (rect)
           Object.assign(surface.style, {

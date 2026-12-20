@@ -1355,3 +1355,18 @@ it("the split shortcut leaves a shadow-root terminal's Ctrl+D alone", () => {
   expect(event.defaultPrevented).toBe(false);
   host.remove();
 });
+
+it("does not rewrite retained surface visibility during geometry-only measurements", () => {
+  const measures: (() => void)[] = [];
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(measure: () => void) { measures.push(measure); }
+    observe() {}
+    disconnect() {}
+  });
+  render(<PanelLayout initial={() => panelGroup([panelLeaf({ title: "One" }), panelLeaf({ title: "Two" })])} />);
+  const observer = new MutationObserver(() => {});
+  observer.observe(container, { subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+  act(() => { measures.forEach(measure => measure()); });
+  expect(observer.takeRecords()).toEqual([]);
+  observer.disconnect();
+});
