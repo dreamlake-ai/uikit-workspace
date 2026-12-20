@@ -142,15 +142,43 @@ it("follows a host font change at fixed dimensions and ignores neighboring recei
 it("skips layout reads for native sizing and restores the measured fallback", async () => {
   const supports = vi.fn(() => true);
   vi.stubGlobal("CSS", { supports });
-  const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(105);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const height = vi
+    .spyOn(Element.prototype, "scrollHeight", "get")
+    .mockReturnValue(105);
+  const scroll = vi
+    .spyOn(Element.prototype, "scrollTop", "get")
+    .mockReturnValue(0);
   const update = async (value: string, nativeFieldSizing = true) => {
     await act(async () => {
-      root.render(<ChatComposer value={value} nativeFieldSizing={nativeFieldSizing} />);
+      root.render(
+        <ChatComposer
+          value={value}
+          context={<span>fortyfive</span>}
+          nativeFieldSizing={nativeFieldSizing}
+        />,
+      );
     });
   };
   await update("A");
+  scroll.mockClear();
   await update("Another");
   expect(height).not.toHaveBeenCalled();
+  expect(scroll).not.toHaveBeenCalled();
+  scroll.mockReturnValue(32);
+  await act(async () => {
+    host.querySelector("textarea")!.dispatchEvent(new Event("scroll"));
+  });
+  expect(
+    host.querySelector<HTMLElement>("[data-chat-editor-context]")!.style
+      .transform,
+  ).toBe("translateY(-32px)");
   await update("Another", false);
   expect(host.querySelector("textarea")!.style.height).toBe("105px");
   await update("Another");

@@ -203,9 +203,13 @@ export function ChatComposer({
     if (!node) return;
     // Reading scrollHeight forces synchronous layout on every keystroke.
     // Only skip it when the host and browser can both size this editor.
-    if (nativeFieldSizing && globalThis.CSS?.supports?.("field-sizing", "content")) {
+    if (
+      nativeFieldSizing &&
+      globalThis.CSS?.supports?.("field-sizing", "content")
+    ) {
       node.style.removeProperty("height");
-      alignContextWithScroll();
+      // Reading scrollTop here forces style/layout after each controlled input update.
+      // Native scroll events also cover offset changes when content grows or clamps.
       return;
     }
     node.style.height = "auto";
