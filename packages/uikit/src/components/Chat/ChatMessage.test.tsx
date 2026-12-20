@@ -1,137 +1,121 @@
 // @vitest-environment jsdom
-import { act, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  ChatAttentionSummary,
-  ChatDecision,
-  ChatMessage,
-  ChatResource,
-} from "./legacy";
-import { chatResourceHref } from "./chatResourceHref";
+import { act, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { ChatAttentionSummary, ChatDecision, ChatMessage, ChatResource } from './legacy'
+import { chatResourceHref } from './chatResourceHref'
 
-let host: HTMLDivElement;
-let root: Root;
+let host: HTMLDivElement
+let root: Root
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
-});
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+})
 afterEach(async () => {
-  await act(async () => root.unmount());
-  host.remove();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+  await act(async () => root.unmount())
+  host.remove()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
-it("restores short requests without forced layout and measures natural content through a collapsed request", async () => {
-  const sizes = new Map<Element, (height: number) => void>();
+it('restores short requests without forced layout and measures natural content through a collapsed request', async () => {
+  const sizes = new Map<Element, (height: number) => void>()
   vi.stubGlobal(
-    "ResizeObserver",
+    'ResizeObserver',
     class {
-      private target?: Element;
+      private target?: Element
       constructor(
-        private readonly report: (
-          entries: { contentRect: { height: number } }[],
-        ) => void,
+        private readonly report: (entries: { contentRect: { height: number } }[]) => void
       ) {}
       observe = (node: Element) => {
-        this.target = node;
-        sizes.set(node, (height) => this.report([{ contentRect: { height } }]));
-      };
+        this.target = node
+        sizes.set(node, (height) => this.report([{ contentRect: { height } }]))
+      }
       disconnect = () => {
-        if (this.target) sizes.delete(this.target);
-      };
-    },
-  );
-  const reads = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get");
-  const source = "Which checks passed?";
+        if (this.target) sizes.delete(this.target)
+      }
+    }
+  )
+  const reads = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+  const source = 'Which checks passed?'
   await act(() =>
     root.render(
       <>
         {Array.from({ length: 120 }, (_, id) => (
           <ChatMessage key={id} role="user" source={source} />
         ))}
-        <ChatMessage
-          role="user"
-          format="markdown"
-          source="[Read the report](/report)"
-        />
-      </>,
-    ),
-  );
-  const message = host.querySelector("article")!;
-  const clip = message.querySelector("[data-chat-user-text]")!;
-  const natural = clip.firstElementChild!;
-  const toggle = () =>
-    message.querySelector<HTMLButtonElement>("[aria-controls]");
-  expect(sizes.size).toBe(121);
-  expect(sizes.has(natural)).toBe(true);
-  expect(clip.classList.contains("max-h-60")).toBe(true);
+        <ChatMessage role="user" format="markdown" source="[Read the report](/report)" />
+      </>
+    )
+  )
+  const message = host.querySelector('article')!
+  const clip = message.querySelector('[data-chat-user-text]')!
+  const natural = clip.firstElementChild!
+  const toggle = () => message.querySelector<HTMLButtonElement>('[aria-controls]')
+  expect(sizes.size).toBe(121)
+  expect(sizes.has(natural)).toBe(true)
+  expect(clip.classList.contains('max-h-60')).toBe(true)
   await act(() => {
-    for (const notify of sizes.values()) notify(19);
-  });
-  expect(toggle()).toBeNull();
-  expect(reads).not.toHaveBeenCalled();
+    for (const notify of sizes.values()) notify(19)
+  })
+  expect(toggle()).toBeNull()
+  expect(reads).not.toHaveBeenCalled()
 
   // A width or font change can turn a short request into a long one, then back.
-  const resize = (height: number) => act(() => sizes.get(natural)!(height));
+  const resize = (height: number) => act(() => sizes.get(natural)!(height))
   await act(() => {
-    sizes.get(natural)!(421);
+    sizes.get(natural)!(421)
     // The first frame with this layout must already contain the disclosure.
-    expect(toggle()?.textContent).toBe("Show all");
-    const original = toggle();
-    sizes.get(natural)!(425);
-    expect(toggle()).toBe(original);
-  });
-  expect(toggle()?.getAttribute("aria-controls")).toBe(clip.id);
-  await act(() => toggle()!.click());
-  expect(clip.classList.contains("max-h-60")).toBe(false);
-  expect(toggle()?.textContent).toBe("Show less");
-  await act(() => toggle()!.click());
-  await resize(241);
-  expect(toggle()).toBeNull();
-  expect(clip.classList.contains("max-h-60")).toBe(false);
+    expect(toggle()?.textContent).toBe('Show all')
+    const original = toggle()
+    sizes.get(natural)!(425)
+    expect(toggle()).toBe(original)
+  })
+  expect(toggle()?.getAttribute('aria-controls')).toBe(clip.id)
+  await act(() => toggle()!.click())
+  expect(clip.classList.contains('max-h-60')).toBe(false)
+  expect(toggle()?.textContent).toBe('Show less')
+  await act(() => toggle()!.click())
+  await resize(241)
+  expect(toggle()).toBeNull()
+  expect(clip.classList.contains('max-h-60')).toBe(false)
 
-  const rich = host.querySelector("a[href]")!.closest("[data-chat-user-text]")!;
-  await act(() => sizes.get(rich.firstElementChild!)!(700));
-  expect(rich.classList.contains("max-h-60")).toBe(false);
-  expect(rich.parentElement!.querySelector("[aria-controls]")).toBeNull();
-  expect(reads).not.toHaveBeenCalled();
-});
+  const rich = host.querySelector('a[href]')!.closest('[data-chat-user-text]')!
+  await act(() => sizes.get(rich.firstElementChild!)!(700))
+  expect(rich.classList.contains('max-h-60')).toBe(false)
+  expect(rich.parentElement!.querySelector('[aria-controls]')).toBeNull()
+  expect(reads).not.toHaveBeenCalled()
+})
 
-it("keeps the long-request toggle usable when ResizeObserver is unavailable", async () => {
-  vi.stubGlobal("ResizeObserver", undefined);
-  let height = 480;
-  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
-    () => height,
-  );
-  await act(() =>
-    root.render(<ChatMessage role="user" source="Read the report" />),
-  );
-  const clip = host.querySelector("[data-chat-user-text]")!;
-  const toggle = host.querySelector<HTMLButtonElement>("[aria-controls]")!;
-  expect(toggle.textContent).toBe("Show all");
-  await act(() => toggle.click());
-  expect(clip.classList.contains("max-h-60")).toBe(false);
-  expect(toggle.getAttribute("aria-expanded")).toBe("true");
-  height = 22;
+it('keeps the long-request toggle usable when ResizeObserver is unavailable', async () => {
+  vi.stubGlobal('ResizeObserver', undefined)
+  let height = 480
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => height)
+  await act(() => root.render(<ChatMessage role="user" source="Read the report" />))
+  const clip = host.querySelector('[data-chat-user-text]')!
+  const toggle = host.querySelector<HTMLButtonElement>('[aria-controls]')!
+  expect(toggle.textContent).toBe('Show all')
+  await act(() => toggle.click())
+  expect(clip.classList.contains('max-h-60')).toBe(false)
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  height = 22
   await act(() => {
-    window.dispatchEvent(new Event("resize"));
-  });
-  expect(host.querySelector("[aria-controls]")).toBeNull();
-});
+    window.dispatchEvent(new Event('resize'))
+  })
+  expect(host.querySelector('[aria-controls]')).toBeNull()
+})
 
-it("shows a user attachment before the bubble, attribution and time below, and copies exact source after confirmation", async () => {
-  const source = "**31** unit checks passed.\n\n::memo[Review]";
-  let finish!: () => void;
+it('shows a user attachment before the bubble, attribution and time below, and copies exact source after confirmation', async () => {
+  const source = '**31** unit checks passed.\n\n::memo[Review]'
+  let finish!: () => void
   const completion = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
-  const copy = vi.fn(() => completion);
-  const reply = vi.fn();
+    finish = resolve
+  })
+  const copy = vi.fn(() => completion)
+  const reply = vi.fn()
   await act(async () =>
     root.render(
       <ChatMessage
@@ -145,47 +129,43 @@ it("shows a user attachment before the bubble, attribution and time below, and c
         attachments={<ChatResource title="Report" />}
       >
         <strong>Visible summary</strong>
-      </ChatMessage>,
-    ),
-  );
-  const bubble = host.querySelector("[data-chat-user-bubble]")!;
-  const files = host.querySelector("[data-chat-message-attachments]")!;
-  expect(files.nextElementSibling).toBe(bubble);
-  expect(bubble.textContent).toBe("Visible summary");
-  const footer = bubble.nextElementSibling!;
-  const sender = footer.querySelector("[data-chat-message-signature]")!;
-  expect(sender.textContent).toBe("River");
-  expect(sender.parentElement?.querySelector("button:first-child")).toBe(
-    footer.querySelector("[data-chat-copy]"),
-  );
-  expect(sender.parentElement?.querySelector("time")).toBeNull();
-  expect(footer.querySelector("time")?.dateTime).toBe("2026-01-01T10:30:00Z");
+      </ChatMessage>
+    )
+  )
+  const bubble = host.querySelector('[data-chat-user-bubble]')!
+  const files = host.querySelector('[data-chat-message-attachments]')!
+  expect(files.nextElementSibling).toBe(bubble)
+  expect(bubble.textContent).toBe('Visible summary')
+  const footer = bubble.nextElementSibling!
+  const sender = footer.querySelector('[data-chat-message-signature]')!
+  expect(sender.textContent).toBe('River')
+  expect(sender.parentElement?.querySelector('button:first-child')).toBe(
+    footer.querySelector('[data-chat-copy]')
+  )
+  expect(sender.parentElement?.querySelector('time')).toBeNull()
+  expect(footer.querySelector('time')?.dateTime).toBe('2026-01-01T10:30:00Z')
   await act(async () =>
-    host
-      .querySelector<HTMLButtonElement>('[aria-label="Copy message"]')!
-      .click(),
-  );
-  expect(copy).toHaveBeenCalledWith(source);
-  expect(host.querySelector('[aria-label="Message copied"]')).toBeNull();
-  await act(async () => finish());
-  expect(host.querySelector('[aria-label="Message copied"]')).not.toBeNull();
+    host.querySelector<HTMLButtonElement>('[aria-label="Copy message"]')!.click()
+  )
+  expect(copy).toHaveBeenCalledWith(source)
+  expect(host.querySelector('[aria-label="Message copied"]')).toBeNull()
+  await act(async () => finish())
+  expect(host.querySelector('[aria-label="Message copied"]')).not.toBeNull()
   await act(async () =>
-    host
-      .querySelector<HTMLButtonElement>('[aria-label="Reply to this message"]')!
-      .click(),
-  );
-  expect(reply).toHaveBeenCalledOnce();
-});
+    host.querySelector<HTMLButtonElement>('[aria-label="Reply to this message"]')!.click()
+  )
+  expect(reply).toHaveBeenCalledOnce()
+})
 
-it("reports clipboard failure, keeps archived actions inert and leaves absent sender unknown", async () => {
-  const hostAction = vi.fn();
+it('reports clipboard failure, keeps archived actions inert and leaves absent sender unknown', async () => {
+  const hostAction = vi.fn()
   const clipboard = vi.fn(async () => {
-    throw new Error("Copy unavailable");
-  });
-  Object.defineProperty(navigator, "clipboard", {
+    throw new Error('Copy unavailable')
+  })
+  Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
     value: { writeText: clipboard },
-  });
+  })
   try {
     await act(async () =>
       root.render(
@@ -197,26 +177,24 @@ it("reports clipboard failure, keeps archived actions inert and leaves absent se
           onSpeak={hostAction}
           onFork={hostAction}
           onRewind={hostAction}
-        />,
-      ),
-    );
-    const buttons = host.querySelectorAll("button");
-    expect(buttons).toHaveLength(1);
-    await act(async () => buttons[0].click());
-    expect(clipboard).toHaveBeenCalledWith("Read the checks");
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(
-      "Could not copy.",
-    );
-    expect(host.querySelector("[data-chat-message-signature]")).toBeNull();
-    expect(hostAction).not.toHaveBeenCalled();
+        />
+      )
+    )
+    const buttons = host.querySelectorAll('button')
+    expect(buttons).toHaveLength(1)
+    await act(async () => buttons[0].click())
+    expect(clipboard).toHaveBeenCalledWith('Read the checks')
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('Could not copy.')
+    expect(host.querySelector('[data-chat-message-signature]')).toBeNull()
+    expect(hostAction).not.toHaveBeenCalled()
   } finally {
-    Reflect.deleteProperty(navigator, "clipboard");
+    Reflect.deleteProperty(navigator, 'clipboard')
   }
-});
+})
 
-it("shows authorized resource links as native anchors and keeps rejected links and unknown approvals inert", async () => {
+it('shows authorized resource links as native anchors and keeps rejected links and unknown approvals inert', async () => {
   const open = vi.fn(),
-    allow = vi.fn();
+    allow = vi.fn()
   await act(async () =>
     root.render(
       <>
@@ -235,38 +213,38 @@ it("shows authorized resource links as native anchors and keeps rejected links a
           statusLabel="No recorded decision"
           onAllow={allow}
         />
-      </>,
-    ),
-  );
-  const links = host.querySelectorAll("a");
-  expect(links).toHaveLength(1);
-  expect(links[0].getAttribute("href")).toBe("/fortyfive/memos/abc");
-  expect(links[0].rel).toContain("noopener");
-  expect(host.textContent).toContain("Preview");
-  expect(host.textContent).toContain("No recorded decision");
-  expect(host.querySelectorAll("button")).toHaveLength(0);
+      </>
+    )
+  )
+  const links = host.querySelectorAll('a')
+  expect(links).toHaveLength(1)
+  expect(links[0].getAttribute('href')).toBe('/fortyfive/memos/abc')
+  expect(links[0].rel).toContain('noopener')
+  expect(host.textContent).toContain('Preview')
+  expect(host.textContent).toContain('No recorded decision')
+  expect(host.querySelectorAll('button')).toHaveLength(0)
   for (const value of [
-    "data:text/html,hello",
-    "//unknown.test/path",
-    "javascript:alert(1)",
-    "https://a:b@example.com",
-    "http:\\bad",
-    "",
+    'data:text/html,hello',
+    '//unknown.test/path',
+    'javascript:alert(1)',
+    'https://a:b@example.com',
+    'http:\\bad',
+    '',
   ])
-    expect(chatResourceHref(value)).toBeUndefined();
+    expect(chatResourceHref(value)).toBeUndefined()
   for (const value of [
-    "https://example.com/report",
-    "http://localhost/report",
-    "../notes/one",
-    "#part",
+    'https://example.com/report',
+    'http://localhost/report',
+    '../notes/one',
+    '#part',
   ])
-    expect(chatResourceHref(value)).toBe(value);
-});
+    expect(chatResourceHref(value)).toBe(value)
+})
 
-it("renders Markdown and DreamLake directives through the same public message, with host services restricted to live mode", async () => {
+it('renders Markdown and DreamLake directives through the same public message, with host services restricted to live mode', async () => {
   const source =
-    "**Unit checks passed.**\n\n::artifact[release/report]\n\n:::col\nReview complete.\n:::\n";
-  const render = vi.fn(() => <span>Authorized report</span>);
+    '**Unit checks passed.**\n\n::artifact[release/report]\n\n:::col\nReview complete.\n:::\n'
+  const render = vi.fn(() => <span>Authorized report</span>)
   const show = (readOnly: boolean) => (
     <ChatMessage
       role="assistant"
@@ -275,72 +253,72 @@ it("renders Markdown and DreamLake directives through the same public message, w
       readOnly={readOnly}
       renderDirective={render}
     />
-  );
-  await act(async () => root.render(show(true)));
-  expect(host.querySelector("strong")?.textContent).toBe("Unit checks passed.");
-  expect(host.textContent).toContain("release/report");
-  expect(host.textContent).toContain("Review complete.");
-  expect(render).not.toHaveBeenCalled();
-  expect(host.querySelector("iframe,img")).toBeNull();
-  await act(async () => root.render(show(false)));
-  expect(host.textContent).toContain("Authorized report");
-  expect(render).toHaveBeenCalled();
-});
+  )
+  await act(async () => root.render(show(true)))
+  expect(host.querySelector('strong')?.textContent).toBe('Unit checks passed.')
+  expect(host.textContent).toContain('release/report')
+  expect(host.textContent).toContain('Review complete.')
+  expect(render).not.toHaveBeenCalled()
+  expect(host.querySelector('iframe,img')).toBeNull()
+  await act(async () => root.render(show(false)))
+  expect(host.textContent).toContain('Authorized report')
+  expect(render).toHaveBeenCalled()
+})
 
-it("opens the opted-in resource below its row and restores its closed state without loading the preview", async () => {
-  const preview = vi.fn(() => <p>18 passed</p>);
+it('opens the opted-in resource below its row and restores its closed state without loading the preview', async () => {
+  const preview = vi.fn(() => <p>18 passed</p>)
   function Preview() {
-    return preview();
+    return preview()
   }
   await act(() =>
     root.render(
       <ChatResource title="Report" collapsible>
         <Preview />
-      </ChatResource>,
-    ),
-  );
-  const row = host.querySelector("button")!;
-  const detail = document.getElementById(row.getAttribute("aria-controls")!)!;
-  expect(row.getAttribute("aria-expanded")).toBe("false");
-  expect(detail.hidden).toBe(true);
-  expect(preview).not.toHaveBeenCalled();
-  row.focus();
-  await act(() => row.click());
-  expect(row.getAttribute("aria-expanded")).toBe("true");
-  expect(detail.hidden).toBe(false);
-  expect(detail.textContent).toBe("18 passed");
-  await act(() => row.click());
-  expect(document.activeElement).toBe(row);
-  expect(detail.textContent).toBe("");
-  expect(detail.hidden).toBe(true);
+      </ChatResource>
+    )
+  )
+  const row = host.querySelector('button')!
+  const detail = document.getElementById(row.getAttribute('aria-controls')!)!
+  expect(row.getAttribute('aria-expanded')).toBe('false')
+  expect(detail.hidden).toBe(true)
+  expect(preview).not.toHaveBeenCalled()
+  row.focus()
+  await act(() => row.click())
+  expect(row.getAttribute('aria-expanded')).toBe('true')
+  expect(detail.hidden).toBe(false)
+  expect(detail.textContent).toBe('18 passed')
+  await act(() => row.click())
+  expect(document.activeElement).toBe(row)
+  expect(detail.textContent).toBe('')
+  expect(detail.hidden).toBe(true)
 
-  const hostOpen = vi.fn();
+  const hostOpen = vi.fn()
   await act(() =>
     root.render(
       <ChatResource title="Report" onOpen={hostOpen} collapsible>
         Attached result
-      </ChatResource>,
-    ),
-  );
-  expect(host.querySelector("[aria-expanded]")).toBeNull();
-  expect(host.textContent).toContain("Attached result");
-  await act(() => host.querySelector("button")!.click());
-  expect(hostOpen).toHaveBeenCalledOnce();
+      </ChatResource>
+    )
+  )
+  expect(host.querySelector('[aria-expanded]')).toBeNull()
+  expect(host.textContent).toContain('Attached result')
+  await act(() => host.querySelector('button')!.click())
+  expect(hostOpen).toHaveBeenCalledOnce()
   await act(() =>
     root.render(
       <ChatResource title="Report" href="/reports/42" collapsible>
         Attached result
-      </ChatResource>,
-    ),
-  );
-  expect(host.querySelector("a")?.getAttribute("href")).toBe("/reports/42");
-  expect(host.querySelector("button")).toBeNull();
-  expect(host.textContent).toContain("Attached result");
-});
+      </ChatResource>
+    )
+  )
+  expect(host.querySelector('a')?.getAttribute('href')).toBe('/reports/42')
+  expect(host.querySelector('button')).toBeNull()
+  expect(host.textContent).toContain('Attached result')
+})
 
-it("closes a resource with Escape from its row or preview unless the host handles the key", async () => {
-  let hostHandlesKey = false;
-  const outerKey = vi.fn();
+it('closes a resource with Escape from its row or preview unless the host handles the key', async () => {
+  let hostHandlesKey = false
+  const outerKey = vi.fn()
   await act(() =>
     root.render(
       <div onKeyDown={outerKey}>
@@ -348,104 +326,99 @@ it("closes a resource with Escape from its row or preview unless the host handle
           title="Report"
           collapsible
           onKeyDown={(event) => {
-            if (hostHandlesKey) event.preventDefault();
+            if (hostHandlesKey) event.preventDefault()
           }}
         >
           <a href="#result">See result</a>
         </ChatResource>
-      </div>,
-    ),
-  );
-  const row = host.querySelector("button")!;
-  const focus = vi.spyOn(row, "focus");
+      </div>
+    )
+  )
+  const row = host.querySelector('button')!
+  const focus = vi.spyOn(row, 'focus')
   const escape = (element: HTMLElement) =>
     act(() => {
       element.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Escape",
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
           bubbles: true,
           cancelable: true,
-        }),
-      );
-    });
-  for (const origin of ["row", "preview"]) {
-    await act(() => row.click());
-    const element = origin === "row" ? row : host.querySelector("a")!;
-    element.focus();
-    await escape(element);
-    expect(row.getAttribute("aria-expanded")).toBe("false");
-    expect(host.querySelector("a")).toBeNull();
-    expect(document.activeElement).toBe(row);
-    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+        })
+      )
+    })
+  for (const origin of ['row', 'preview']) {
+    await act(() => row.click())
+    const element = origin === 'row' ? row : host.querySelector('a')!
+    element.focus()
+    await escape(element)
+    expect(row.getAttribute('aria-expanded')).toBe('false')
+    expect(host.querySelector('a')).toBeNull()
+    expect(document.activeElement).toBe(row)
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
   }
-  expect(outerKey).not.toHaveBeenCalled();
-  hostHandlesKey = true;
-  await act(() => row.click());
-  const link = host.querySelector("a")!;
-  link.focus();
-  await escape(link);
-  expect(row.getAttribute("aria-expanded")).toBe("true");
-  expect(document.activeElement).toBe(link);
-  expect(outerKey).toHaveBeenCalledOnce();
-});
+  expect(outerKey).not.toHaveBeenCalled()
+  hostHandlesKey = true
+  await act(() => row.click())
+  const link = host.querySelector('a')!
+  link.focus()
+  await escape(link)
+  expect(row.getAttribute('aria-expanded')).toBe('true')
+  expect(document.activeElement).toBe(link)
+  expect(outerKey).toHaveBeenCalledOnce()
+})
 
-it("gives an attention item one named destination with its description", async () => {
+it('gives an attention item one named destination with its description', async () => {
   await act(() =>
     root.render(
       <ChatAttentionSummary
         groups={[
           {
-            id: "tests",
-            label: "Tests",
+            id: 'tests',
+            label: 'Tests',
             items: [
               {
-                id: "failed",
-                title: "Integration report",
-                detail: "Access needed",
-                at: "Today",
-                action: "reply",
-                href: "/report",
+                id: 'failed',
+                title: 'Integration report',
+                detail: 'Access needed',
+                at: 'Today',
+                action: 'reply',
+                href: '/report',
               },
               {
-                id: "pending",
-                title: "Queued tests",
-                href: "javascript:blocked",
+                id: 'pending',
+                title: 'Queued tests',
+                href: 'javascript:blocked',
               },
             ],
           },
         ]}
-      />,
-    ),
-  );
-  const links = host.querySelectorAll("a");
-  expect(links).toHaveLength(1);
-  expect(links[0].getAttribute("aria-label")).toBe(
-    "Reply to Integration report",
-  );
-  expect(links[0].getAttribute("href")).toBe("/report");
-  expect(
-    document.getElementById(links[0].getAttribute("aria-describedby")!)
-      ?.textContent,
-  ).toBe("Access needed · Today");
-  expect(host.textContent).toContain("Queued tests");
-});
+      />
+    )
+  )
+  const links = host.querySelectorAll('a')
+  expect(links).toHaveLength(1)
+  expect(links[0].getAttribute('aria-label')).toBe('Reply to Integration report')
+  expect(links[0].getAttribute('href')).toBe('/report')
+  expect(document.getElementById(links[0].getAttribute('aria-describedby')!)?.textContent).toBe(
+    'Access needed · Today'
+  )
+  expect(host.textContent).toContain('Queued tests')
+})
 
 it("keeps a host's portaled playback trigger in the assistant footer with a leading Copy action", async () => {
   function Playback() {
-    const marker = useRef<HTMLSpanElement>(null);
-    const [actions, setActions] = useState<HTMLElement | null>(null);
+    const marker = useRef<HTMLSpanElement>(null)
+    const [actions, setActions] = useState<HTMLElement | null>(null)
     useLayoutEffect(() => {
       setActions(
-        marker.current?.closest<HTMLElement>(
-          '[role="group"][aria-label="Message actions"]',
-        ) ?? null,
-      );
-    }, []);
+        marker.current?.closest<HTMLElement>('[role="group"][aria-label="Message actions"]') ?? null
+      )
+    }, [])
     return (
       <span ref={marker}>
         {actions && createPortal(<button>Read reply aloud</button>, actions)}
       </span>
-    );
+    )
   }
   await act(() =>
     root.render(
@@ -454,14 +427,47 @@ it("keeps a host's portaled playback trigger in the assistant footer with a lead
         sender="PR reviewer"
         source="18 passed."
         actions={<Playback />}
-      />,
-    ),
-  );
-  const actions = host.querySelector('[aria-label="Message actions"]')!;
-  expect(actions.querySelector("button")?.textContent).toBe("Read reply aloud");
-  const sender = host.querySelector("[data-chat-message-signature]")!;
-  expect(sender.parentElement?.querySelector("button:first-child")).toBe(
-    host.querySelector("[data-chat-copy]"),
-  );
-  expect(sender.parentElement).toBe(actions.nextElementSibling);
-});
+      />
+    )
+  )
+  const actions = host.querySelector('[aria-label="Message actions"]')!
+  expect(actions.querySelector('button')?.textContent).toBe('Read reply aloud')
+  const sender = host.querySelector('[data-chat-message-signature]')!
+  expect(sender.parentElement?.querySelector('button:first-child')).toBe(
+    host.querySelector('[data-chat-copy]')
+  )
+  expect(sender.parentElement).toBe(actions.nextElementSibling)
+})
+
+it.each(['user', 'assistant'] as const)(
+  'places %s avatar and name before actions with Copy last',
+  async (role) => {
+    const fork = vi.fn()
+    const copy = vi.fn()
+    await act(() =>
+      root.render(
+        <ChatMessage
+          role={role}
+          source="Reply text"
+          sender="Tom"
+          avatar={<span data-test-avatar="" />}
+          onFork={fork}
+          onCopyText={copy}
+        />
+      )
+    )
+    const footer = host.querySelector('[data-chat-message-footer]')!
+    const identity = footer.firstElementChild!
+    expect(identity.hasAttribute('data-chat-message-identity')).toBe(true)
+    expect(identity.firstElementChild!.hasAttribute('data-chat-avatar')).toBe(true)
+    expect(identity.lastElementChild!.textContent).toBe('Tom')
+    const buttons = [...footer.querySelectorAll<HTMLButtonElement>('button')]
+    expect(buttons.at(-1)!.hasAttribute('data-chat-copy')).toBe(true)
+    const forkButton = footer.querySelector<HTMLButtonElement>('[aria-label="Fork from here"]')!
+    expect(forkButton.querySelector('.lucide-git-branch-plus')).not.toBeNull()
+    await act(() => forkButton.click())
+    expect(fork).toHaveBeenCalledTimes(1)
+    await act(() => buttons.at(-1)!.click())
+    expect(copy).toHaveBeenCalledWith('Reply text')
+  }
+)
