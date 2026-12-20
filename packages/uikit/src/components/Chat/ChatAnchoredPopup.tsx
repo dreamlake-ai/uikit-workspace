@@ -100,7 +100,13 @@ export function ChatAnchoredPopup({
     }
     return () => observer.disconnect();
   }, [anchor]);
-  const boundary = owner?.matches("[data-chat-panel]") ? owner : undefined;
+  // A display:contents panel still owns permissions and the portal, but has no
+  // geometry. Let Floating UI use its real clipping ancestors in that case.
+  const boundary =
+    owner?.matches("[data-chat-panel]") &&
+    owner.ownerDocument.defaultView?.getComputedStyle(owner).display !== "contents"
+      ? owner
+      : undefined;
   const padding = allowOverlap ? 10 : 4;
   const {
     refs,
