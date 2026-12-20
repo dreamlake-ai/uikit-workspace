@@ -37,3 +37,33 @@ it.each([0, 8])(
     strip.remove();
   },
 );
+
+it.each(["relative", "sticky"])("does not mutate an unscrolled %s tab to measure it", (position) => {
+  const strip = document.createElement("div"), item = document.createElement("div");
+  strip.append(item);
+  document.body.append(strip);
+  item.style.position = position;
+  strip.getBoundingClientRect = () => new DOMRect(0, 0, 200, 30);
+  item.getBoundingClientRect = () => new DOMRect(8, 0, 144, 30);
+  const observer = new MutationObserver(() => {});
+  observer.observe(item, { attributes: true });
+  revealDocumentTab(strip, item);
+  expect(observer.takeRecords()).toEqual([]);
+  observer.disconnect();
+  strip.remove();
+});
+
+it("still reveals the natural position of a scrolled sticky tab", () => {
+  const strip = document.createElement("div"), item = document.createElement("div");
+  strip.append(item);
+  document.body.append(strip);
+  item.style.position = "sticky";
+  strip.style.scrollPaddingLeft = "8px";
+  strip.scrollLeft = 80;
+  strip.getBoundingClientRect = () => new DOMRect(0, 0, 200, 30);
+  item.getBoundingClientRect = () => new DOMRect(item.style.position === "static" ? 8 - strip.scrollLeft : 8, 0, 144, 30);
+  revealDocumentTab(strip, item);
+  expect(strip.scrollLeft).toBe(0);
+  expect(item.style.position).toBe("sticky");
+  strip.remove();
+});

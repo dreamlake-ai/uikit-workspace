@@ -1339,3 +1339,34 @@ it("keeps the compact singleton header when its contextual controls return false
   render(<PanelLayout compact root={panelLeaf({ view: "notes" })} renderTabStripLeading={() => false} />);
   expect(container.querySelector("[data-compact-selector]")).toBeNull();
 });
+
+it("the split shortcut leaves a shadow-root terminal's Ctrl+D alone", () => {
+  const ref = createRef<PanelLayoutHandle>();
+  render(<PanelLayout ref={ref} initial={() => panelLeaf({ view: "chat" })} />);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const input = document.createElement("textarea");
+  host.attachShadow({ mode: "open" }).append(input);
+  const event = new KeyboardEvent("keydown", {
+    key: "d", ctrlKey: true, bubbles: true, composed: true, cancelable: true,
+  });
+  act(() => { input.dispatchEvent(event); });
+  expect(ref.current!.getRoot().kind).toBe("leaf");
+  expect(event.defaultPrevented).toBe(false);
+  host.remove();
+});
+
+it("does not rewrite retained surface visibility during geometry-only measurements", () => {
+  const measures: (() => void)[] = [];
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(measure: () => void) { measures.push(measure); }
+    observe() {}
+    disconnect() {}
+  });
+  render(<PanelLayout initial={() => panelGroup([panelLeaf({ title: "One" }), panelLeaf({ title: "Two" })])} />);
+  const observer = new MutationObserver(() => {});
+  observer.observe(container, { subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+  act(() => { measures.forEach(measure => measure()); });
+  expect(observer.takeRecords()).toEqual([]);
+  observer.disconnect();
+});

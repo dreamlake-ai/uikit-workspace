@@ -48,10 +48,14 @@ export function revealDocumentTab(
   const style = getComputedStyle(strip);
   const leftInset = inset ?? (parseFloat(style.scrollPaddingLeft) || 0);
   const rightInset = inset ?? (parseFloat(style.scrollPaddingRight) || 0);
+  // Most reveals are resize notifications for an ordinary tab. Only a
+  // scrolled sticky tab needs its positioning suspended to measure its slot.
+  // Avoid two style mutations and a forced layout on every resize frame.
+  const sticky = strip.scrollLeft !== 0 && getComputedStyle(item).position === "sticky";
   const original = item.style.position;
-  item.style.position = "static";
+  if (sticky) item.style.position = "static";
   const tab = item.getBoundingClientRect();
-  item.style.position = original;
+  if (sticky) item.style.position = original;
   if (!viewport.width || !tab.width) return;
   const delta =
     tab.left < viewport.left + leftInset ||
