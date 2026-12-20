@@ -1,7 +1,8 @@
+import * as hoverModule from '../../lib/useHoverSlider'
 // @vitest-environment jsdom
-import { act, useState } from 'react'
+import { act, createRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { SectionedList, ListSection, ListShowMore } from './SectionedList'
 
 let host: HTMLDivElement
@@ -96,4 +97,33 @@ it('expands locally without replacing the sibling input or losing its draft and 
   expect(host.querySelectorAll('a')).toHaveLength(2)
   expect(host.querySelector('button')).toBe(more)
   expect(more.getAttribute('aria-expanded')).toBe('true')
+})
+
+it('clears the internal hover ref even when an external React 19 callback owns cleanup', () => {
+  const internal = createRef<HTMLDivElement>()
+  const externalCleanup = vi.fn()
+  const external = vi.fn(() => externalCleanup)
+  const spy = vi.spyOn(hoverModule, 'useHoverSlider').mockReturnValue({
+    ref: internal,
+    track: vi.fn(),
+    slider: <span />,
+    pointerHandlers: { onPointerMove: vi.fn(), onPointerLeave: vi.fn() },
+  })
+  try {
+    act(() =>
+      root.render(
+        <SectionedList ref={external}>
+          <ListShowMore />
+        </SectionedList>
+      )
+    )
+    expect(internal.current).toBe(host.querySelector('[data-sectioned-list]'))
+    expect(external).toHaveBeenCalledTimes(1)
+    act(() => root.render(null))
+    expect(externalCleanup).toHaveBeenCalledTimes(1)
+    expect(external).toHaveBeenCalledTimes(1)
+    expect(internal.current).toBeNull()
+  } finally {
+    spy.mockRestore()
+  }
 })

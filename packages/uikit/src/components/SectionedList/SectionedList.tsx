@@ -1,6 +1,7 @@
-import { useCallback, useId, type ComponentProps, type ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { useHoverSlider } from '../../lib/useHoverSlider'
 import { cn } from '../../lib/utils'
+import { useComposedRef } from '../../lib/useModalPresence'
 
 /** Presentation only: the caller owns filtering, expansion and row navigation. */
 export function SectionedList({
@@ -16,14 +17,7 @@ export function SectionedList({
   ...props
 }: ComponentProps<'div'> & { rowSelector?: string }) {
   const hover = useHoverSlider<HTMLDivElement>()
-  const bind = useCallback(
-    (node: HTMLDivElement | null) => {
-      hover.ref.current = node
-      if (typeof ref === 'function') return ref(node)
-      if (ref) ref.current = node
-    },
-    [ref, hover.ref]
-  )
+  const bind = useComposedRef(hover.ref, ref)
   const row = (target: EventTarget | null) => {
     const found =
       target instanceof Element
