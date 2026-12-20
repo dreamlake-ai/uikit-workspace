@@ -54,7 +54,7 @@ for (const exported of checker.getExportsOfModule(module)) {
   for (const prop of names) if (!rows.has(prop)) problems.push(name + ': missing prop table row for ' + prop)
 }
 
-if (count !== 10) problems.push('Expected ten Chat components, found ' + count)
+if (count !== 11) problems.push('Expected eleven Chat components, found ' + count)
 
 if (problems.length) {
   console.error(problems.join('\n') || 'No public Chat components found')

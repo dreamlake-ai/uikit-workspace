@@ -35,3 +35,6 @@ export type {
 } from "./ChatComposerResources";
 export type { ChatPanelTranscriptOptions } from "./ChatPanel";
 export type { ChatLinkResolver } from "./ChatLink";
+
+export { ChatResource, type ChatResourceProps } from "./ChatResource";
+export { chatResourceStyles } from "./chatResourceStyles";

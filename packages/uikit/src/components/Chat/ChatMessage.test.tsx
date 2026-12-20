@@ -10,6 +10,7 @@ import {
   ChatResource,
 } from "./legacy";
 import { chatResourceHref } from "./chatResourceHref";
+import { chatResourceStyles } from "./chatResourceStyles";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -311,6 +312,48 @@ it("shows authorized resource links as native anchors and keeps rejected links a
     expect(chatResourceHref(value)).toBe(value);
 });
 
+it("keeps resource actions outside the primary disclosure and retains preview focus behavior", async () => {
+  const action = vi.fn();
+  await act(() =>
+    root.render(
+      <ChatResource
+        title="Release checklist"
+        kind="Memo"
+        collapsible
+        actions={
+          <button className={chatResourceStyles.action} onClick={action}>
+            Copy link
+          </button>
+        }
+      >
+        <a href="#details">Details</a>
+      </ChatResource>,
+    ),
+  );
+  const primary = host.querySelector<HTMLButtonElement>(
+    "button[aria-expanded]",
+  )!;
+  const secondary = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent === "Copy link",
+  )!;
+  expect(primary.contains(secondary)).toBe(false);
+  secondary.focus();
+  await act(() => secondary.click());
+  expect(action).toHaveBeenCalledOnce();
+  expect(primary.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(secondary);
+  await act(() => primary.click());
+  const detail = host.querySelector<HTMLAnchorElement>("a")!;
+  detail.focus();
+  await act(() =>
+    detail.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    ),
+  );
+  expect(primary.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(primary);
+});
+
 it("renders Markdown and DreamLake directives through the same public message, with host services restricted to live mode", async () => {
   const source =
     "**Unit checks passed.**\n\n::artifact[release/report]\n\n:::col\nReview complete.\n:::\n";
@@ -514,11 +557,11 @@ it("keeps a host's portaled playback trigger in the assistant footer with a lead
   expect(sender.parentElement).toBe(actions.nextElementSibling);
 });
 
-it.each(['user', 'assistant'] as const)(
-  'places %s avatar and name before actions with Copy last',
+it.each(["user", "assistant"] as const)(
+  "places %s avatar and name before actions with Copy last",
   async (role) => {
-    const fork = vi.fn()
-    const copy = vi.fn()
+    const fork = vi.fn();
+    const copy = vi.fn();
     await act(() =>
       root.render(
         <ChatMessage
@@ -528,21 +571,25 @@ it.each(['user', 'assistant'] as const)(
           avatar={<span data-test-avatar="" />}
           onFork={fork}
           onCopyText={copy}
-        />
-      )
-    )
-    const footer = host.querySelector('[data-chat-message-footer]')!
-    const identity = footer.firstElementChild!
-    expect(identity.hasAttribute('data-chat-message-identity')).toBe(true)
-    expect(identity.firstElementChild!.hasAttribute('data-chat-avatar')).toBe(true)
-    expect(identity.lastElementChild!.textContent).toBe('Tom')
-    const buttons = [...footer.querySelectorAll<HTMLButtonElement>('button')]
-    expect(buttons.at(-1)!.hasAttribute('data-chat-copy')).toBe(true)
-    const forkButton = footer.querySelector<HTMLButtonElement>('[aria-label="Fork from here"]')!
-    expect(forkButton.querySelector('.lucide-git-branch-plus')).not.toBeNull()
-    await act(() => forkButton.click())
-    expect(fork).toHaveBeenCalledTimes(1)
-    await act(() => buttons.at(-1)!.click())
-    expect(copy).toHaveBeenCalledWith('Reply text')
-  }
-)
+        />,
+      ),
+    );
+    const footer = host.querySelector("[data-chat-message-footer]")!;
+    const identity = footer.firstElementChild!;
+    expect(identity.hasAttribute("data-chat-message-identity")).toBe(true);
+    expect(identity.firstElementChild!.hasAttribute("data-chat-avatar")).toBe(
+      true,
+    );
+    expect(identity.lastElementChild!.textContent).toBe("Tom");
+    const buttons = [...footer.querySelectorAll<HTMLButtonElement>("button")];
+    expect(buttons.at(-1)!.hasAttribute("data-chat-copy")).toBe(true);
+    const forkButton = footer.querySelector<HTMLButtonElement>(
+      '[aria-label="Fork from here"]',
+    )!;
+    expect(forkButton.querySelector(".lucide-git-branch-plus")).not.toBeNull();
+    await act(() => forkButton.click());
+    expect(fork).toHaveBeenCalledTimes(1);
+    await act(() => buttons.at(-1)!.click());
+    expect(copy).toHaveBeenCalledWith("Reply text");
+  },
+);

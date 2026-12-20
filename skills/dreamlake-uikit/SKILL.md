@@ -1,6 +1,6 @@
 ---
 name: dreamlake-uikit
-description: DreamLake uikit is the React component library and design contract — surfaces, ink, semantic color, type, geometry, and the zebra-list patterns shared by every DreamLake page. Use when answering questions about DreamLake (Overview, Style guide, LLM-Readable Docs, Color, Typography, Spacing & layout, Iconography, Elevation & depth, Border & radius, Motion, Loading & progress, Zebra lists, Tab surfaces, Button, Split Button, Toggle, Toolbar, Form Layout, Field, Label, Input, TextField, Number Inputs, Select, Checkbox, Switch, Slider, Dial, Chat, ChatPanel, ChatBubble, ChatReply, ChatThink, ChatToolCalls, ChatActivity, ChatPrompts, ChatComposer, ChatComposer slots, ChatQuestions, ChatApproval, Chat sources, FilterBar, ListSearchInput, CollectionList, SectionedList, ListDivider, Tree View, Compact tree list, VirtualList, VirtualListFlow, SideNav, BreadcrumbTree, OutlineRail, Tabs, Tab Row, Panel tabs, Layout, ResizableLayout, PanelLayout, Layout controller, TabbedContainer, ProfileLayout, Collapsible, Sync Scroll, Menu, Dropdown Menu, Context Menu, Popover, Tooltip, Dialog, Alert Dialog, Modal, Drawer, File Drop Overlay, Card, ProfileCard, PreviewStack, Avatar, Badge, Tag, UIKit Badge, Toast, Spinner, Skeleton, ProgressRail, StatusStackIcon, PdfView, Media Viewer, Media Transport, VideoAnnotator, CodeBlock, LogViewer, Waterfall, Version history, Theme, useIsMobile, Mouse Cursor Icons, Pipeline Graph, Anatomy, Pipeline Graph JSON, Architecture & Roadmap, Subtask Annotation, Workflow Canvas, Node Types).
+description: DreamLake uikit is the React component library and design contract — surfaces, ink, semantic color, type, geometry, and the zebra-list patterns shared by every DreamLake page. Use when answering questions about DreamLake (Overview, Style guide, LLM-Readable Docs, Color, Typography, Spacing & layout, Iconography, Elevation & depth, Border & radius, Motion, Loading & progress, Zebra lists, Tab surfaces, Button, Split Button, Toggle, Toolbar, Form Layout, Field, Label, Input, TextField, Number Inputs, Select, Checkbox, Switch, Slider, Dial, Chat, ChatPanel, ChatBubble, ChatReply, ChatResource, ChatThink, ChatToolCalls, ChatActivity, ChatPrompts, ChatComposer, ChatComposer slots, ChatQuestions, ChatApproval, Chat sources, FilterBar, ListSearchInput, CollectionList, SectionedList, ListDivider, Tree View, Compact tree list, VirtualList, VirtualListFlow, SideNav, BreadcrumbTree, OutlineRail, Tabs, Tab Row, Panel tabs, Layout, ResizableLayout, PanelLayout, Layout controller, TabbedContainer, ProfileLayout, Collapsible, Sync Scroll, Menu, Dropdown Menu, Context Menu, Popover, Tooltip, Dialog, Alert Dialog, Modal, Drawer, File Drop Overlay, Card, ProfileCard, PreviewStack, Avatar, Badge, Tag, UIKit Badge, Toast, Spinner, Skeleton, ProgressRail, StatusStackIcon, PdfView, Media Viewer, Media Transport, VideoAnnotator, CodeBlock, LogViewer, Waterfall, Version history, Theme, useIsMobile, Mouse Cursor Icons, Pipeline Graph, Anatomy, Pipeline Graph JSON, Architecture & Roadmap, Subtask Annotation, Workflow Canvas, Node Types).
 ---
 # DreamLake
 
@@ -62,10 +62,11 @@ file that matches the question; each is a self-contained markdown page.
 
 **Chat**
 
-- `reference/chat.md` — Chat: Build the Built-in Agent conversation from ten components.
+- `reference/chat.md` — Chat: Build the Built-in Agent conversation from shared components.
 - `reference/chat-chat-panel.md` — ChatPanel: Keep a conversation, recent sessions and a draft in one bounded panel.
 - `reference/chat-chat-bubble.md` — ChatBubble: Use ChatBubble for a message the user sent.
 - `reference/chat-chat-reply.md` — ChatReply: Use ChatReply for an agent answer.
+- `reference/chat-chat-resource.md` — ChatResource: Compact document entries with separate row actions.
 - `reference/chat-chat-think.md` — ChatThink: Use ChatThink for a summary the source explicitly shared.
 - `reference/chat-chat-tool-calls.md` — ChatToolCalls: Inspect individual tool calls, their inputs and recorded results.
 - `reference/chat-chat-activity.md` — ChatActivity: Group the work in a single turn or follow delegated tasks.

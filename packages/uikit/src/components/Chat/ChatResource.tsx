@@ -11,6 +11,7 @@ import { cn } from "../../lib/utils";
 import { ChatHoverSurface } from "./ChatHoverSurface";
 import { chatItemStyle } from "./chatItemStyles";
 import { chatResourceHref } from "./chatResourceHref";
+import { chatResourceStyles as slots } from "./chatResourceStyles";
 
 export interface ChatResourceProps extends Omit<
   ComponentProps<"div">,
@@ -25,6 +26,8 @@ export interface ChatResourceProps extends Omit<
   target?: ComponentProps<"a">["target"];
   rel?: string;
   onOpen?: () => void;
+  /** Sibling actions, never nested inside the primary link or disclosure. */
+  actions?: ReactNode;
   /** Open children below this row. Links and host actions keep their own behavior. */
   collapsible?: boolean;
 }
@@ -40,6 +43,7 @@ export function ChatResource({
   rel,
   onOpen,
   onKeyDown,
+  actions,
   collapsible = false,
   children,
   className,
@@ -53,19 +57,12 @@ export function ChatResource({
   const trigger = useRef<HTMLButtonElement>(null);
   const content = (
     <>
-      <span
-        className="inline-flex shrink-0 text-uikit-muted"
-        aria-hidden={thumbnail == null || undefined}
-      >
+      <span className={slots.icon} aria-hidden={thumbnail == null || undefined}>
         {thumbnail ?? icon ?? <FileText size={15} />}
       </span>
-      <span className="min-w-0">
-        {kind && (
-          <span className="block font-uikit-mono text-uikit-11 text-uikit-muted">
-            {kind}
-          </span>
-        )}
-        <span className="block break-words font-medium">{title}</span>
+      <span className={slots.content}>
+        <span className={slots.title}>{title}</span>
+        {kind && <span className={slots.meta}>{kind}</span>}
         {description && (
           <span className="block break-words text-uikit-12 text-uikit-muted">
             {description}
@@ -74,8 +71,7 @@ export function ChatResource({
       </span>
     </>
   );
-  const row =
-    "flex min-h-8 w-full min-w-0 items-center gap-2 px-1.5 py-1 text-uikit-13 pointer-coarse:min-h-9";
+  const row = slots.link;
   return (
     <ChatHoverSurface>
       <div
@@ -96,51 +92,54 @@ export function ChatResource({
           }
         }}
       >
-        {safeHref ? (
-          <ChatLink
-            kind="resource"
-            className={cn(row, chatItemStyle, "text-uikit-ink no-underline")}
-            href={safeHref}
-            target={target}
-            rel={rel}
-            onClick={(event) => {
-              if (
-                !event.defaultPrevented &&
-                event.button === 0 &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.shiftKey &&
-                !event.altKey
-              )
-                onOpen?.();
-            }}
-          >
-            {content}
-          </ChatLink>
-        ) : disclosure || (href === undefined && onOpen) ? (
-          <button
-            type="button"
-            ref={disclosure ? trigger : undefined}
-            className={cn(row, chatItemStyle)}
-            aria-expanded={disclosure ? expanded : undefined}
-            aria-controls={disclosure ? previewId : undefined}
-            onClick={disclosure ? () => setExpanded(!expanded) : onOpen}
-          >
-            {content}
-            {disclosure && (
-              <ChevronRight
-                size={13}
-                aria-hidden="true"
-                className={cn(
-                  "ms-auto shrink-0 text-uikit-muted motion-safe:transition-transform",
-                  expanded && "rotate-90",
-                )}
-              />
-            )}
-          </button>
-        ) : (
-          <div className={row}>{content}</div>
-        )}
+        <div className={slots.root}>
+          {safeHref ? (
+            <ChatLink
+              kind="resource"
+              className={cn(row, chatItemStyle, "text-uikit-ink no-underline")}
+              href={safeHref}
+              target={target}
+              rel={rel}
+              onClick={(event) => {
+                if (
+                  !event.defaultPrevented &&
+                  event.button === 0 &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.shiftKey &&
+                  !event.altKey
+                )
+                  onOpen?.();
+              }}
+            >
+              {content}
+            </ChatLink>
+          ) : disclosure || (href === undefined && onOpen) ? (
+            <button
+              type="button"
+              ref={disclosure ? trigger : undefined}
+              className={cn(row, chatItemStyle)}
+              aria-expanded={disclosure ? expanded : undefined}
+              aria-controls={disclosure ? previewId : undefined}
+              onClick={disclosure ? () => setExpanded(!expanded) : onOpen}
+            >
+              {content}
+              {disclosure && (
+                <ChevronRight
+                  size={13}
+                  aria-hidden="true"
+                  className={cn(
+                    "ms-auto shrink-0 text-uikit-muted motion-safe:transition-transform",
+                    expanded && "rotate-90",
+                  )}
+                />
+              )}
+            </button>
+          ) : (
+            <div className={row}>{content}</div>
+          )}
+          {actions != null && <span className={slots.actions}>{actions}</span>}
+        </div>
         {children != null && (
           <div
             id={disclosure ? previewId : undefined}
