@@ -5,19 +5,34 @@ import type { LayoutController } from "./layout-controller.types";
  * It installs no listener, remote endpoint, credential handling, or cross-origin bridge.
  */
 export function createLayoutRegistry() {
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
   const controllers = new Map<
     string,
     { controller: LayoutController; label: string }
   >();
   return {
     version: 1 as const,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     register(id: string, controller: LayoutController, label = id) {
       if (controllers.has(id))
         throw new Error(`Layout already registered: ${id}`);
       controllers.set(id, { controller, label });
+      const unsubscribe = controller.subscribe?.(notify);
+      notify();
       return () => {
-        if (controllers.get(id)?.controller === controller)
+        unsubscribe?.();
+        if (controllers.get(id)?.controller === controller) {
           controllers.delete(id);
+          notify();
+        }
       };
     },
     list() {

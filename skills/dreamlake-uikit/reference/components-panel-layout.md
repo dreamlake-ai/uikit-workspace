@@ -489,3 +489,8 @@ the automatic native title tooltip so it can provide a shared contextual hint.
 hide it for a lone view and render a close button in its header, then restore
 tab closes for grouped views. `closable` still owns dismissal policy, and Delete
 on a focused tab continues through `onRequestClose` even when its icon is hidden.
+
+The [layout controller](reference/components-layout-controller.md#revision-checked-split-resizing)
+also supports revision-checked split weights and commit subscriptions for a host
+that connects its open workspace to an agent. The host owns authentication and
+connection lifetime; PanelLayout preserves leaf identity during these resizes.

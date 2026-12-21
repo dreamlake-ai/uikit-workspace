@@ -235,3 +235,18 @@ Local browser verification of the documentation's live branches (September 26, 2
 ![Preview replacement: removed Y is red and new X is blue.](/images/layout-controller/changes-replacement.png)
 
 ![Detached Z is amber in both snapshots; new X is blue.](/images/layout-controller/changes-moved.png)
+
+## Revision-checked split resizing
+
+`inspect()` includes `splits`: each split has its node ID, `axis`, ordered child
+node IDs and normalized `weights`. A panel child's node ID is the `nodeId` of its
+panel region. Apply `{ action: 'resize', splitId, weights, ifRevision }` to commit
+weights without recreating leaf objects. Weights must be positive and sum to one;
+the host must supply pixel `bounds`. Descendant minimum sizes and divider widths
+are checked before a commit. An undersized request returns `blocked`.
+
+Hosts may supply `isBusy()` to block commands during gestures or after an
+asynchronous disposal guard loses its authority. Call `controller.changed()` at
+local tree commits. `controller.subscribe()` and `registry.subscribe()` notify
+observers to schedule an inspection; they do not serialize the tree on every
+pointer event. Hosts should coalesce notifications until a drag finishes.

@@ -1,4 +1,5 @@
 import {
+  MIN_PX,
   applyClose,
   applyDock,
   panelLeaf,
@@ -18,6 +19,8 @@ import type {
   LayoutSnapshot,
   LayoutView,
 } from "./layout-controller.types";
+
+import { DIVIDER_PX } from "./panel-box";
 
 const leaves = (n: PanelNode): LeafNode[] =>
   n.kind === "leaf" ? [n] : n.children.flatMap(leaves);
@@ -133,6 +136,7 @@ export function validateLayoutRequest(raw: unknown): LayoutRequest {
       "fallback",
     ],
     pin: ["tabId", "pinned"],
+    resize: ["splitId", "weights"],
     activate: ["tabId"],
     close: ["tabId"],
     name: ["destination", "name"],
@@ -146,6 +150,18 @@ export function validateLayoutRequest(raw: unknown): LayoutRequest {
     )
   )
     throw new Error("Unknown layout operation or field");
+  if (
+    r.action === "resize" &&
+    (!nonempty(r.splitId) ||
+      !Array.isArray(r.weights) ||
+      r.weights.length < 2 ||
+      r.weights.length > 64 ||
+      !r.weights.every(
+        (w) => typeof w === "number" && Number.isFinite(w) && w > 0,
+      ) ||
+      Math.abs(r.weights.reduce((a, b) => a + b, 0) - 1) > 1e-6)
+  )
+    throw new Error("Invalid split weights");
   if ("tabId" in r && !nonempty(r.tabId)) throw new Error("Invalid tab ID");
   if (
     ["pin", "activate", "close", "move"].includes(r.action) &&
@@ -212,7 +228,13 @@ export function createLayoutController(host: {
   validateView?: (view: LayoutView) => void;
   canDispose?: (leaf: LeafNode) => boolean | Promise<boolean>;
   bounds?: () => LayoutRect;
+  dividerPx?: number;
+  isBusy?: () => boolean;
 }): LayoutController {
+  const listeners = new Set<() => void>();
+  const changed = () => {
+    for (const listener of listeners) listener();
+  };
   let revision = 0,
     sequence = 0,
     fingerprint = "";
@@ -237,6 +259,7 @@ export function createLayoutController(host: {
       fingerprint = nextFingerprint;
       revision++;
     }
+    const splits: NonNullable<LayoutSnapshot["splits"]> = [];
     const regions: LayoutRegionInfo[] = [],
       used = new Set<string>(),
       nextHistory: History[] = [];
@@ -260,6 +283,18 @@ export function createLayoutController(host: {
           tabs: [],
         });
         const total = n.sizes.reduce((a, b) => a + b, 0);
+        splits.push({
+          id: n.id,
+          axis: n.dir,
+          children: n.children.map((c) => c.id),
+          weights: n.sizes.map((w) => w / total),
+        });
+        const gap = host.bounds ? (host.dividerPx ?? DIVIDER_PX) : 0;
+        const available = Math.max(
+          0,
+          (n.dir === "row" ? bounds.width : bounds.height) -
+            gap * (n.children.length - 1),
+        );
         let offset = 0;
         n.children.forEach((c, i) => {
           const fraction = n.sizes[i] / total;
@@ -267,15 +302,15 @@ export function createLayoutController(host: {
             n.dir === "row"
               ? {
                   ...bounds,
-                  x: bounds.x + offset * bounds.width,
-                  width: bounds.width * fraction,
+                  x: bounds.x + offset,
+                  width: available * fraction,
                 }
               : {
                   ...bounds,
-                  y: bounds.y + offset * bounds.height,
-                  height: bounds.height * fraction,
+                  y: bounds.y + offset,
+                  height: available * fraction,
                 };
-          offset += fraction;
+          offset += available * fraction + gap;
           walk(c, box, n.id);
         });
         return;
@@ -369,6 +404,7 @@ export function createLayoutController(host: {
       revision,
       geometry: host.bounds ? "pixels" : "normalized",
       regions,
+      splits,
     });
   }
   const knownNames = new Set<string>();
@@ -547,6 +583,19 @@ export function createLayoutController(host: {
         reason: "Layout changed; inspect and resolve again",
         candidates: [],
       };
+    if (r.action === "resize") {
+      const split = currentNodes.get(r.splitId);
+      return {
+        status:
+          split?.kind === "split" && split.children.length === r.weights.length
+            ? "ready"
+            : "not-found",
+        revision,
+        reason: "Resize addressed split",
+        candidates: split ? [split.id] : [],
+        panelId: split?.id,
+      };
+    }
     if ("tabId" in r) {
       const region = snapshot.regions.find((p) =>
         p.tabs.some((t) => t.id === r.tabId),
@@ -643,6 +692,12 @@ export function createLayoutController(host: {
   async function apply(raw: LayoutRequest): Promise<LayoutResult> {
     const result = resolve(raw);
     if (result.status !== "ready") return result;
+    if (host.isBusy?.())
+      return {
+        ...result,
+        status: "blocked",
+        reason: "A local layout gesture is active",
+      };
     const r = validateLayoutRequest(raw),
       root = host.getRoot(),
       before = revision;
@@ -655,7 +710,7 @@ export function createLayoutController(host: {
           reason: "View disposal guard refused the operation",
         };
       inspect();
-      if (before !== revision)
+      if (before !== revision || host.isBusy?.())
         return {
           ...result,
           status: "stale",
@@ -663,6 +718,54 @@ export function createLayoutController(host: {
           reason:
             "Layout changed during disposal guard; retry from a fresh inspection",
         };
+    }
+    if (r.action === "resize") {
+      const split = currentNodes.get(r.splitId)!;
+      if (split.kind !== "split")
+        return { ...result, status: "stale", reason: "Split changed" };
+      const box = inspect().regions.find((p) => p.nodeId === split.id)!.bounds;
+      const gap = host.dividerPx ?? DIVIDER_PX;
+      const minimum = (node: PanelNode, axis: "row" | "column"): number =>
+        node.kind !== "split"
+          ? MIN_PX
+          : node.dir === axis
+            ? node.children.reduce((n, c) => n + minimum(c, axis), 0) +
+              gap * (node.children.length - 1)
+            : Math.max(...node.children.map((c) => minimum(c, axis)));
+      const available =
+        (split.dir === "row" ? box.width : box.height) -
+        gap * (split.children.length - 1);
+      if (
+        !host.bounds ||
+        r.weights.some(
+          (w, i) =>
+            available * w < minimum(split.children[i], split.dir) - 0.01,
+        )
+      )
+        return {
+          ...result,
+          status: "blocked",
+          reason: "Requested split is below its minimum size",
+        };
+      if (
+        r.weights.some(
+          (w, i) =>
+            Math.abs(
+              w - split.sizes[i] / split.sizes.reduce((a, b) => a + b, 0),
+            ) > 1e-9,
+        )
+      ) {
+        host.replaceRoot(
+          replace(root, split.id, { ...split, sizes: [...r.weights] }),
+        );
+        changed();
+      }
+      return {
+        ...result,
+        status: "applied",
+        revision: inspect().revision,
+        reason: "Split weights committed",
+      };
     }
     const snapshot = inspect(),
       region = snapshot.regions.find((p) => p.id === result.panelId)!;
@@ -799,7 +902,10 @@ export function createLayoutController(host: {
           );
       }
     }
-    if (next !== root) host.replaceRoot(next);
+    if (next !== root) {
+      host.replaceRoot(next);
+      changed();
+    }
     const after = inspect(),
       actual = after.regions.find((p) => p.tabs.some((t) => t.id === tabId));
     return {
@@ -810,7 +916,18 @@ export function createLayoutController(host: {
       panelId: actual?.id ?? result.panelId,
     };
   }
-  return { inspect, resolve, apply };
+  return {
+    inspect,
+    resolve,
+    apply,
+    changed,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
 }
 function mapLeaves(
   root: PanelNode,
