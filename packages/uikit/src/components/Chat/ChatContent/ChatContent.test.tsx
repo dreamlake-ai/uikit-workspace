@@ -228,6 +228,8 @@ it.each([
   "file:///work/../secret",
   "file:///work/%2e%2e/secret",
   "file:///work/%00secret",
+  "file:///work/%ZZbroken",
+  "file://localhost/work/file",
 ])("refuses unsafe href %s before the renderer", (href) => {
   const link = vi.fn(() => <button>Unsafe</button>);
   const root = render(`[file](${href})`, { renderLink: link });
