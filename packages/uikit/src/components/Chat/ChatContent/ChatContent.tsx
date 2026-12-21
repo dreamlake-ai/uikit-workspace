@@ -50,6 +50,16 @@ export interface ChatContentProps {
   /** Authorized destinations keyed by the exact directive, including attributes. */
   references?: Readonly<Record<string, { title: string; href: string }>>;
   mode?: "read-only" | "live";
+  /** Trusted text decoration; not called inside links, fenced code or directives. */
+  renderText?: (
+    text: string,
+    key: string,
+    context: { code: boolean },
+  ) => ReactNode;
+  /** Trusted React link replacement. Receives only safe navigation hrefs or local
+   * file URIs; undefined retains safe navigation (file URIs remain inert).
+   * Host identity/authorization must be supplied separately by the caller. */
+  renderLink?: (href: string, children: ReactNode) => ReactNode;
   /** Called only in live mode. Return undefined to keep the built-in display. */
   renderDirective?: (
     directive: ChatContentDirective,
@@ -71,6 +81,70 @@ function safeLink(value: string): string {
     }
   }
   return defaultUrlTransform(value);
+}
+
+/** A file URI is never a navigation target. A trusted renderer may turn it
+ * into an explicitly authorized local preview button. Remote hosts are refused. */
+function localFileHref(value: string): boolean {
+  if (!/^file:\/\/\//i.test(value) || /[\\\s\u0000-\u001f]/.test(value))
+    return false;
+  try {
+    const url = new URL(value);
+    const path = decodeURIComponent(value.slice(7));
+    return (
+      !url.host &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      path.startsWith("/") &&
+      !/[\\\u0000-\u001f]/.test(path) &&
+      !path.split("/").includes("..")
+    );
+  } catch {
+    return false;
+  }
+}
+
+type ContentNode = {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: ContentNode[];
+};
+
+/** Decorate leaf text after Markdown parsing. Link labels and fenced code stay
+ * atomic, so a host file renderer cannot create nested buttons/links. */
+function textLeaves(found: Map<string, { text: string; code: boolean }>) {
+  return () => (tree: ContentNode) => {
+    function visit(node: ContentNode, code = false) {
+      if (
+        node.tagName === "a" ||
+        node.tagName === "pre" ||
+        node.properties?.["data-chat-directive-key"] != null
+      )
+        return;
+      node.children = node.children?.map((child) => {
+        if (child.type !== "text") {
+          visit(child, code || node.tagName === "code");
+          return child;
+        }
+        const key = String(found.size);
+        found.set(key, {
+          text: child.value ?? "",
+          code: code || node.tagName === "code",
+        });
+        return {
+          type: "element",
+          tagName: "span",
+          properties: { "data-chat-text-key": key },
+          children: [child],
+        };
+      });
+    }
+    visit(tree);
+  };
 }
 
 function showDirective(
@@ -172,9 +246,19 @@ export function ChatContent({
   mode = "read-only",
   references,
   renderDirective,
+  renderText,
+  renderLink,
 }: ChatContentProps) {
   const found = new Map<string, ChatContentDirective>();
+  const textNodes = new Map<string, { text: string; code: boolean }>();
   const render: Components["span"] = ({ children, node }) => {
+    const textKey = node?.properties["data-chat-text-key"];
+    const leaf =
+      typeof textKey === "string" ? textNodes.get(textKey) : undefined;
+    if (leaf && renderText)
+      return (
+        <>{renderText(leaf.text, textKey as string, { code: leaf.code })}</>
+      );
     const key = node?.properties["data-chat-directive-key"];
     const directive = typeof key === "string" ? found.get(key) : undefined;
     if (!directive) return <span>{children}</span>;
@@ -195,19 +279,28 @@ export function ChatContent({
           remarkDirective,
           dreamlakeDirectives(text, found),
         ]}
-        urlTransform={safeLink}
+        rehypePlugins={renderText ? [textLeaves(textNodes)] : []}
+        urlTransform={(value, key) =>
+          key === "href" && renderLink && localFileHref(value)
+            ? value
+            : safeLink(value)
+        }
         components={{
           span: render,
           div: render,
           img: ({ alt }) => <span>{alt || "Image"}</span>,
-          a: ({ href, children }) =>
-            href ? (
-              <ChatLink kind="markdown" href={href} rel="noreferrer">
+          a: ({ href, children }) => {
+            const replacement = href ? renderLink?.(href, children) : undefined;
+            if (replacement !== undefined) return <>{replacement}</>;
+            const safe = href ? safeLink(href) : "";
+            return safe ? (
+              <ChatLink kind="markdown" href={safe} rel="noreferrer">
                 {children}
               </ChatLink>
             ) : (
               <span>{children}</span>
-            ),
+            );
+          },
           pre: ({ node, children }) => {
             const code = node?.children[0];
             const value =

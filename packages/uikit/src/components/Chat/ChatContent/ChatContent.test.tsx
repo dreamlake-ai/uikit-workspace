@@ -177,3 +177,73 @@ it("preserves line breaks when an unknown directive falls back to text", () => {
   expect(root.querySelectorAll("br")).toHaveLength(3);
   expect(root.querySelector("[data-chat-directive],button")).toBeNull();
 });
+
+it("decorates plain and inline-code text without entering navigation labels, directives or fenced code", () => {
+  const text = vi.fn<NonNullable<ChatContentProps["renderText"]>>(
+    (value, _key, context) => (
+      <span data-leaf={context.code ? "code" : "text"}>{value}</span>
+    ),
+  );
+  const root = render(
+    "Open /tmp/plain.txt and `/tmp/with spaces.txt`. [a /tmp/label](https://example.com)\n\n:note[reference]\n\n```txt\n/tmp/fenced.txt\n```",
+    { renderText: text },
+  );
+  expect(root.querySelector('code [data-leaf="code"]')?.textContent).toBe(
+    "/tmp/with spaces.txt",
+  );
+  expect(root.querySelector("a [data-leaf]")).toBeNull();
+  expect(root.querySelector("pre [data-leaf]")).toBeNull();
+  expect(root.querySelector("[data-chat-directive] [data-leaf]")).toBeNull();
+  expect(text.mock.calls.map(([value]) => value).join("")).not.toContain(
+    "/tmp/fenced.txt",
+  );
+});
+
+it("permits an explicit local file preview renderer but never navigates file URIs by default", () => {
+  const source = "[report](file:///workspace/report%20one.txt)";
+  expect(render(source).querySelector("a")).toBeNull();
+  expect(
+    render(source, { renderLink: () => undefined }).querySelector("a"),
+  ).toBeNull();
+  const link = vi.fn<NonNullable<ChatContentProps["renderLink"]>>(
+    (href, label) => (
+      <button type="button" data-preview={href}>
+        {label}
+      </button>
+    ),
+  );
+  const root = render(source, { renderLink: link });
+  expect(root.querySelector("button")?.textContent).toBe("report");
+  expect(link).toHaveBeenCalledWith(
+    "file:///workspace/report%20one.txt",
+    "report",
+  );
+});
+
+it.each([
+  "javascript:alert(1)",
+  "data:text/html,test",
+  "//foreign.test/file",
+  "file://foreign/work/file",
+  "file:///work/../secret",
+  "file:///work/%2e%2e/secret",
+  "file:///work/%00secret",
+])("refuses unsafe href %s before the renderer", (href) => {
+  const link = vi.fn(() => <button>Unsafe</button>);
+  const root = render(`[file](${href})`, { renderLink: link });
+  expect(link).not.toHaveBeenCalled();
+  expect(root.querySelector("a,button")).toBeNull();
+});
+
+it("keeps untrusted HTML inert with render hooks and preserves ordinary app navigation", () => {
+  const link = vi.fn(() => undefined);
+  const root = render(
+    "<img src=x onerror=alert(1)>\n\n[Memo](/owner/memos/example)",
+    { renderText: (text) => text, renderLink: link },
+  );
+  expect(root.querySelector("img")).toBeNull();
+  expect(root.querySelector("a")?.getAttribute("href")).toBe(
+    "/owner/memos/example",
+  );
+  expect(link).toHaveBeenCalledWith("/owner/memos/example", "Memo");
+});
