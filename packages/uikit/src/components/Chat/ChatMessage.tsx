@@ -498,6 +498,14 @@ export function ChatMessage({
                       focusSecondary.current = event.detail === 0;
                       setExpandedActions((open) => !open);
                     }}
+                    onKeyDown={(event) => {
+                      // A pointer click leaves focus on this trigger. Escape
+                      // collapses the actions here, not an enclosing panel.
+                      if (event.key !== "Escape" || !expandedActions) return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setExpandedActions(false);
+                    }}
                   >
                     <MoreHorizontal size={13} aria-hidden="true" />
                   </MessageAction>

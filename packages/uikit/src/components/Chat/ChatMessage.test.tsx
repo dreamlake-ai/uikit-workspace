@@ -719,6 +719,52 @@ it("discloses secondary controls without remounting their state and returns keyb
   ).toBe("TIME");
 });
 
+it("collapses pointer-opened secondary actions on Escape without closing the enclosing panel", async () => {
+  const panelEscape = vi.fn();
+  await act(() =>
+    root.render(
+      <div
+        onKeyDown={(event) => {
+          if (event.key === "Escape") panelEscape();
+        }}
+      >
+        <ChatMessage
+          role="assistant"
+          sender="Embr"
+          source="Ready"
+          actions={<button>Read aloud</button>}
+        />
+      </div>,
+    ),
+  );
+  const more = host.querySelector<HTMLButtonElement>(
+    '[aria-label="More message actions"]',
+  )!;
+  // A pointer click (detail 1) keeps focus on the trigger.
+  more.focus();
+  await act(() =>
+    more.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })),
+  );
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  expect(document.activeElement).toBe(more);
+  const escape = new KeyboardEvent("keydown", {
+    key: "Escape",
+    bubbles: true,
+    cancelable: true,
+  });
+  await act(() => more.dispatchEvent(escape));
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  expect(escape.defaultPrevented).toBe(true);
+  expect(panelEscape).not.toHaveBeenCalled();
+  // Collapsed, Escape belongs to the enclosing panel again.
+  await act(() =>
+    more.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    ),
+  );
+  expect(panelEscape).toHaveBeenCalledOnce();
+});
+
 it.each([
   { role: "user" as const, align: "end" as const, expected: "justify-end" },
   { role: "user" as const, align: "start" as const, expected: "justify-start" },
