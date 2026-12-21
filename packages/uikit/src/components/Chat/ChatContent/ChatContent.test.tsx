@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { ChatContent, type ChatContentProps } from "./index";
@@ -248,4 +249,51 @@ it("keeps untrusted HTML inert with render hooks and preserves ordinary app navi
     "/owner/memos/example",
   );
   expect(link).toHaveBeenCalledWith("/owner/memos/example", "Memo");
+});
+
+it("preserves decorated text and file-link identity across fresh callbacks and updates their behavior", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const open = vi.fn();
+  const source = "Read `./result.txt` and [file](file:///work/result.txt).";
+  const draw = (owner: string) =>
+    root.render(
+      <ChatContent
+        text={source}
+        renderText={(text, _key, context) =>
+          context.code ? (
+            <button onClick={() => open(owner, text)}>{text}</button>
+          ) : (
+            text
+          )
+        }
+        renderLink={(href, children) => (
+          <button onClick={() => open(owner, href)}>{children}</button>
+        )}
+      />,
+    );
+  try {
+    await act(async () => draw("first"));
+    const before = [...host.querySelectorAll("button")];
+    expect(before).toHaveLength(2);
+    before[0].focus();
+    await act(async () => draw("current"));
+    const after = [...host.querySelectorAll("button")];
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+    expect(document.activeElement).toBe(before[0]);
+    await act(async () => {
+      before[0].click();
+      before[1].click();
+    });
+    expect(open.mock.calls).toEqual([
+      ["current", "./result.txt"],
+      ["current", "file:///work/result.txt"],
+    ]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
 });

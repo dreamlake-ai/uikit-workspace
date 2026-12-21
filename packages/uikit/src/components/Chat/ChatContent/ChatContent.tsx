@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { ChatLink } from "../ChatLink";
 import { chatResourceHref } from "../chatResourceHref";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
@@ -240,6 +240,72 @@ function showDirective(
   );
 }
 
+type RenderingContext = Pick<
+  ChatContentProps,
+  "mode" | "references" | "renderDirective" | "renderText" | "renderLink"
+> & {
+  found: Map<string, ChatContentDirective>;
+  textNodes: Map<string, { text: string; code: boolean }>;
+};
+const ContentRendering = createContext<RenderingContext>({
+  found: new Map(),
+  textNodes: new Map(),
+});
+const ContentSpan: Components["span"] = ({ children, node }) => {
+  const { found, textNodes, renderText, mode, renderDirective, references } =
+    useContext(ContentRendering);
+  const textKey = node?.properties["data-chat-text-key"];
+  const leaf = typeof textKey === "string" ? textNodes.get(textKey) : undefined;
+  if (leaf && renderText)
+    return <>{renderText(leaf.text, textKey as string, { code: leaf.code })}</>;
+  const key = node?.properties["data-chat-directive-key"];
+  const directive = typeof key === "string" ? found.get(key) : undefined;
+  if (!directive) return <span>{children}</span>;
+  const replacement =
+    mode === "live" ? renderDirective?.(directive, children) : undefined;
+  return replacement === undefined
+    ? showDirective(directive, children, references)
+    : replacement;
+};
+
+const contentComponents: Components = {
+  span: ContentSpan,
+  div: ContentSpan,
+  img: ({ alt }) => <span>{alt || "Image"}</span>,
+  a: ({ href, children }) => {
+    const { renderLink } = useContext(ContentRendering);
+    const replacement = href ? renderLink?.(href, children) : undefined;
+    if (replacement !== undefined) return <>{replacement}</>;
+    const safe = href ? safeLink(href) : "";
+    return safe ? (
+      <ChatLink kind="markdown" href={safe} rel="noreferrer">
+        {children}
+      </ChatLink>
+    ) : (
+      <span>{children}</span>
+    );
+  },
+  pre: ({ node, children }) => {
+    const code = node?.children[0];
+    const value =
+      code?.type === "element" && code.tagName === "code"
+        ? code.children
+            .map((child) => (child.type === "text" ? child.value : ""))
+            .join("")
+        : undefined;
+    return value !== undefined ? (
+      <CodeFrame source={value}>{children}</CodeFrame>
+    ) : (
+      <pre>{children}</pre>
+    );
+  },
+  table: ({ children }) => (
+    <div className="overflow-x-auto">
+      <table>{children}</table>
+    </div>
+  ),
+};
+
 /** Render Markdown and DreamLake references. The default view makes no resource requests. */
 export function ChatContent({
   text,
@@ -251,79 +317,39 @@ export function ChatContent({
 }: ChatContentProps) {
   const found = new Map<string, ChatContentDirective>();
   const textNodes = new Map<string, { text: string; code: boolean }>();
-  const render: Components["span"] = ({ children, node }) => {
-    const textKey = node?.properties["data-chat-text-key"];
-    const leaf =
-      typeof textKey === "string" ? textNodes.get(textKey) : undefined;
-    if (leaf && renderText)
-      return (
-        <>{renderText(leaf.text, textKey as string, { code: leaf.code })}</>
-      );
-    const key = node?.properties["data-chat-directive-key"];
-    const directive = typeof key === "string" ? found.get(key) : undefined;
-    if (!directive) return <span>{children}</span>;
-    const replacement =
-      mode === "live" ? renderDirective?.(directive, children) : undefined;
-    return replacement === undefined
-      ? showDirective(directive, children, references)
-      : replacement;
-  };
   return (
-    <div
-      data-chat-markdown=""
-      className="min-w-0 space-y-2 break-words [&_p]:my-0 [&_p+p]:mt-2 [&_p]:whitespace-pre-wrap [&_code]:font-uikit-mono [&_code]:text-[.92em] [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-uikit-ink-5 [&_:not(pre)>code]:px-1 text-uikit-text [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:text-xl [&_h2]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:p-2 [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2"
+    <ContentRendering.Provider
+      value={{
+        found,
+        textNodes,
+        renderText,
+        renderLink,
+        mode,
+        renderDirective,
+        references,
+      }}
     >
-      <Markdown
-        remarkPlugins={[
-          remarkGfm,
-          remarkDirective,
-          dreamlakeDirectives(text, found),
-        ]}
-        rehypePlugins={renderText ? [textLeaves(textNodes)] : []}
-        urlTransform={(value, key) =>
-          key === "href" && renderLink && localFileHref(value)
-            ? value
-            : safeLink(value)
-        }
-        components={{
-          span: render,
-          div: render,
-          img: ({ alt }) => <span>{alt || "Image"}</span>,
-          a: ({ href, children }) => {
-            const replacement = href ? renderLink?.(href, children) : undefined;
-            if (replacement !== undefined) return <>{replacement}</>;
-            const safe = href ? safeLink(href) : "";
-            return safe ? (
-              <ChatLink kind="markdown" href={safe} rel="noreferrer">
-                {children}
-              </ChatLink>
-            ) : (
-              <span>{children}</span>
-            );
-          },
-          pre: ({ node, children }) => {
-            const code = node?.children[0];
-            const value =
-              code?.type === "element" && code.tagName === "code"
-                ? code.children
-                    .map((child) => (child.type === "text" ? child.value : ""))
-                    .join("")
-                : undefined;
-            return value !== undefined ? (
-              <CodeFrame source={value}>{children}</CodeFrame>
-            ) : (
-              <pre>{children}</pre>
-            );
-          },
-          table: ({ children }) => (
-            <div className="overflow-x-auto">
-              <table>{children}</table>
-            </div>
-          ),
-        }}
+      <div
+        data-chat-markdown=""
+        className="min-w-0 space-y-2 break-words [&_p]:my-0 [&_p+p]:mt-2 [&_p]:whitespace-pre-wrap [&_code]:font-uikit-mono [&_code]:text-[.92em] [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-uikit-ink-5 [&_:not(pre)>code]:px-1 text-uikit-text [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h1]:text-xl [&_h2]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:p-2 [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2"
       >
-        {text}
-      </Markdown>
-    </div>
+        <Markdown
+          remarkPlugins={[
+            remarkGfm,
+            remarkDirective,
+            dreamlakeDirectives(text, found),
+          ]}
+          rehypePlugins={renderText ? [textLeaves(textNodes)] : []}
+          urlTransform={(value, key) =>
+            key === "href" && renderLink && localFileHref(value)
+              ? value
+              : safeLink(value)
+          }
+          components={contentComponents}
+        >
+          {text}
+        </Markdown>
+      </div>
+    </ContentRendering.Provider>
   );
 }
