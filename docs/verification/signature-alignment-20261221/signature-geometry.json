@@ -1,0 +1,50 @@
+{
+  "receipts": [
+    {
+      "identity": "own",
+      "before": {
+        "justify": "normal",
+        "left": 0,
+        "right": 158,
+        "width": 266
+      },
+      "after": {
+        "justify": "flex-end",
+        "left": 158,
+        "right": 0,
+        "width": 266
+      }
+    },
+    {
+      "identity": "other",
+      "before": {
+        "justify": "normal",
+        "left": 0,
+        "right": 158,
+        "width": 266
+      },
+      "after": {
+        "justify": "flex-start",
+        "left": 0,
+        "right": 158,
+        "width": 266
+      }
+    },
+    {
+      "identity": "agent",
+      "before": {
+        "justify": "normal",
+        "left": 0,
+        "right": 158,
+        "width": 266
+      },
+      "after": {
+        "justify": "flex-start",
+        "left": 0,
+        "right": 158,
+        "width": 266
+      }
+    }
+  ],
+  "scope": "Canonical ChatBubble/ChatReply at 290px. Before removes only new class. All measurements require visible expanded actions and width >=200."
+}
