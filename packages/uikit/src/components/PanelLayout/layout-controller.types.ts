@@ -59,6 +59,12 @@ export interface LayoutOpenRequest {
 }
 export type LayoutRequest =
   | LayoutOpenRequest
+  | {
+      action: "resize";
+      splitId: string;
+      weights: number[];
+      ifRevision?: number;
+    }
   | { action: "pin"; tabId: string; pinned: boolean; ifRevision?: number }
   | { action: "activate" | "close"; tabId: string; ifRevision?: number }
   | {
@@ -99,6 +105,12 @@ export interface LayoutSnapshot {
   revision: number;
   geometry: "pixels" | "normalized";
   regions: LayoutRegionInfo[];
+  splits?: Array<{
+    id: string;
+    axis: "row" | "column";
+    children: string[];
+    weights: number[];
+  }>;
 }
 export interface LayoutResolution {
   status: "ready" | "not-found" | "ambiguous" | "stale" | "invalid";
@@ -124,4 +136,7 @@ export interface LayoutController {
   inspect(): LayoutSnapshot;
   resolve(request: LayoutRequest): LayoutResolution;
   apply(request: LayoutRequest): Promise<LayoutResult>;
+  /** Host calls this at a tree commit. Observers coalesce gesture updates. */
+  changed?(): void;
+  subscribe?(listener: () => void): () => void;
 }

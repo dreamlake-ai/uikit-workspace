@@ -426,3 +426,123 @@ it("uses the host empty view when closing its last tab", async () => {
   await api.apply({ action: "close", tabId: a.id });
   expect(all(root)[0].view).toBe("host-empty");
 });
+
+describe("live resize commits", () => {
+  it("preserves mounted leaf identities, publishes once, and enforces revision and minimums", async () => {
+    const a = view("terminal"),
+      b = view("editor");
+    let root: PanelNode = panelSplit("row", [a, b]);
+    const splitId = root.id;
+    const api = createLayoutController({
+      getRoot: () => root,
+      replaceRoot: (next) => {
+        root = next;
+      },
+      bounds: () => ({ x: 0, y: 0, width: 1000, height: 600 }),
+    });
+    let commits = 0;
+    const off = api.subscribe!(() => commits++);
+    const before = api.inspect();
+    expect(before.splits?.[0]).toMatchObject({
+      id: splitId,
+      axis: "row",
+      children: [a.id, b.id],
+      weights: [0.5, 0.5],
+    });
+    expect(
+      (
+        await api.apply({
+          action: "resize",
+          splitId,
+          weights: [0.6, 0.4],
+          ifRevision: before.revision,
+        })
+      ).status,
+    ).toBe("applied");
+    expect(all(root)[0]).toBe(a);
+    expect(all(root)[1]).toBe(b);
+    expect(commits).toBe(1);
+    expect(
+      (
+        await api.apply({
+          action: "resize",
+          splitId,
+          weights: [0.5, 0.5],
+          ifRevision: before.revision,
+        })
+      ).status,
+    ).toBe("stale");
+    expect(
+      (await api.apply({ action: "resize", splitId, weights: [0.01, 0.99] }))
+        .status,
+    ).toBe("blocked");
+    off();
+    api.changed!();
+    expect(commits).toBe(1);
+  });
+  it("checks descendant minimum dimensions and blocks active gestures", async () => {
+    let root: PanelNode = panelSplit("row", [
+      panelSplit("row", [view("a"), view("b")]),
+      view("c"),
+    ]);
+    let busy = true;
+    const api = createLayoutController({
+      getRoot: () => root,
+      replaceRoot: (next) => {
+        root = next;
+      },
+      bounds: () => ({ x: 0, y: 0, width: 1000, height: 600 }),
+      isBusy: () => busy,
+    });
+    expect(
+      (
+        await api.apply({
+          action: "resize",
+          splitId: root.id,
+          weights: [0.6, 0.4],
+        })
+      ).status,
+    ).toBe("blocked");
+    busy = false;
+    expect(
+      (
+        await api.apply({
+          action: "resize",
+          splitId: root.id,
+          weights: [0.2, 0.8],
+        })
+      ).status,
+    ).toBe("blocked");
+    expect(
+      (
+        await api.apply({
+          action: "resize",
+          splitId: root.id,
+          weights: [0.4, 0.6],
+        })
+      ).status,
+    ).toBe("applied");
+  });
+  it("rechecks revoked authority after an asynchronous close guard", async () => {
+    let root: PanelNode = panelGroup([view("a"), view("b")]);
+    let busy = false;
+    let approve!: () => void;
+    const guard = new Promise<boolean>((resolve) => {
+      approve = () => resolve(true);
+    });
+    const api = createLayoutController({
+      getRoot: () => root,
+      replaceRoot: (next) => {
+        root = next;
+      },
+      canDispose: () => guard,
+      isBusy: () => busy,
+    });
+    const before = root;
+    const pending = api.apply({ action: "close", tabId: all(root)[0].id });
+    busy = true;
+    approve();
+    expect((await pending).status).toBe("stale");
+    expect(root).toBe(before);
+  });
+});
