@@ -718,3 +718,43 @@ it("discloses secondary controls without remounting their state and returns keyb
     host.querySelector("time")?.parentElement?.lastElementChild?.tagName,
   ).toBe("TIME");
 });
+
+it.each([
+  { role: "user" as const, align: "end" as const, expected: "justify-end" },
+  { role: "user" as const, align: "start" as const, expected: "justify-start" },
+  {
+    role: "assistant" as const,
+    align: "start" as const,
+    expected: "justify-start",
+  },
+])(
+  "keeps expanded secondary actions on their signature side: $role $align",
+  async ({ role, align, expected }) => {
+    await act(() =>
+      root.render(
+        <ChatMessage
+          role={role}
+          avatar={align === "start" ? <span>Avatar</span> : undefined}
+          sender="Person"
+          source="Message"
+          actions={<button>Send directly</button>}
+        />,
+      ),
+    );
+    const more = host.querySelector<HTMLButtonElement>(
+      '[aria-label="More message actions"]',
+    )!;
+    await act(() => more.click());
+    const secondary = host.querySelector<HTMLElement>(
+      "[data-chat-secondary-actions]",
+    )!;
+    expect(secondary.className).toContain("[justify-content:inherit]");
+    expect(secondary.parentElement?.className).toContain(
+      "[justify-content:inherit]",
+    );
+    expect(
+      secondary.closest("[data-chat-message-footer]")?.className,
+    ).toContain(expected);
+    expect(secondary.getAttribute("data-expanded")).toBe("true");
+  },
+);

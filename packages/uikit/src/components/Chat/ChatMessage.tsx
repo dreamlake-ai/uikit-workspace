@@ -508,7 +508,7 @@ export function ChatMessage({
                     aria-label="Message actions"
                     data-chat-secondary-actions=""
                     data-expanded={expandedActions || undefined}
-                    className="order-2 min-w-0 basis-full flex-wrap items-center gap-0.5 [display:none] data-[expanded]:flex @min-[22rem]/message-signature:pointer-fine:order-none @min-[22rem]/message-signature:pointer-fine:flex @min-[22rem]/message-signature:pointer-fine:basis-auto @min-[32rem]/message-signature:pointer-coarse:order-none @min-[32rem]/message-signature:pointer-coarse:flex @min-[32rem]/message-signature:pointer-coarse:basis-auto"
+                    className="order-2 min-w-0 basis-full flex-wrap items-center gap-0.5 [justify-content:inherit] [display:none] data-[expanded]:flex @min-[22rem]/message-signature:pointer-fine:order-none @min-[22rem]/message-signature:pointer-fine:flex @min-[22rem]/message-signature:pointer-fine:basis-auto @min-[32rem]/message-signature:pointer-coarse:order-none @min-[32rem]/message-signature:pointer-coarse:flex @min-[32rem]/message-signature:pointer-coarse:basis-auto"
                     onFocusCapture={() => setExpandedActions(true)}
                     onKeyDown={(event) => {
                       if (
