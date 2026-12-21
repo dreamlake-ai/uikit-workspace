@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ChatContent } from "@dreamlake/uikit";
 
-/** A host must authorize its own file binding before offering a preview action. */
+/** A host must authorize its own file binding before offering a preview action.
+ * The inline callback is intentionally fresh on each render; the preview button
+ * stays mounted and focused when this demonstration updates its status. */
 export function ArchiveContentSpec() {
   const [preview, setPreview] = useState(false);
   return (
