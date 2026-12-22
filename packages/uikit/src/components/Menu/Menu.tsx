@@ -202,7 +202,10 @@ export function Menu({
   useEffect(() => {
     if (!open || !dismissOnEsc) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        setOpen(false)
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
