@@ -76,3 +76,9 @@ export { PdfView, type PdfViewProps } from "./components/PdfView";
 export { useCollectionReorder, type CollectionDrop } from "./components/CollectionList/useCollectionReorder";
 
 export { SectionedList, ListSection, ListShowMore } from "./components/SectionedList";
+
+export {
+  syntaxPalette,
+  syntaxHighlightCss,
+  syntaxTokenClasses,
+} from "./lib/syntaxTheme";
