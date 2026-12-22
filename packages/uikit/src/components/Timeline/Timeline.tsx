@@ -22,7 +22,7 @@ export interface TimelineProps {
   step?: number;
   /** Accessible name for this timeline and its seek control. */
   label?: string;
-  /** A frame, second, sample, etc., named in the step button tooltips. */
+  /** Speed multiplier; the caller applies it to its playback clock. */
   playbackRate?: number;
   onPlaybackRateChange?: (rate: number) => void;
   playbackRates?: readonly number[];
