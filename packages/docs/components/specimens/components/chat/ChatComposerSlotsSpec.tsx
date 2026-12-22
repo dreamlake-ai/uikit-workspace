@@ -39,6 +39,13 @@ export function ChatComposerSlotsSpec() {
             </span>
           }
           eyebrowTrailing={<span>12k</span>}
+          aboveEditor={
+            running && (
+              <div className="px-1 text-uikit-12 text-uikit-muted">
+                Follow-up messages will be queued.
+              </div>
+            )
+          }
           inputTrailing={
             <button
               type="button"

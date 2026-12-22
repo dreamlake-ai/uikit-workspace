@@ -34,6 +34,7 @@ the left, with history immediately before the built-in send/stop control.
 | ----------------- | ----------------------------------- | -------------------------------------------------------------------- |
 | `eyebrowLeading`  | Shared row, left                    | Model and effort while idle, or short activity status while running. |
 | `eyebrowTrailing` | Shared row, right                   | Token usage or another concise trailing hint.                        |
+| `aboveEditor`     | Between the eyebrow and editor      | Playback controls or a short notice outside the filled editor.        |
 | `inputTrailing`   | Editor, top-right                   | Expand/collapse control. Its width is reserved from textarea text.   |
 | `footerLeading`   | Bottom row, left                    | Attachment picker and compact actions.                               |
 | `footerTrailing`  | Bottom row, before Send             | History and other trailing controls.                                 |
@@ -43,4 +44,4 @@ Each supplied slot has a matching `data-chat-composer-slot` marker for host
 layout assertions. With no new slot props, the existing toolbar, attachments,
 actions and status layout stays unchanged.
 
-The eyebrow immediately precedes the editor cell in normal flow. Taller `beforeInput` content, such as empty-chat suggestions, stays above both, so the model and usage controls remain next to the input. Switching idle controls to activity text preserves the same editor and draft.
+The eyebrow sits directly above the editor by default. Use `aboveEditor` to insert a row between them. Taller `beforeInput` content, such as empty-chat suggestions, stays above the eyebrow. Switching idle controls to activity text preserves the same editor and draft.

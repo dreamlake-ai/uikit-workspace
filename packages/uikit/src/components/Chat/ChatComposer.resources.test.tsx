@@ -405,3 +405,33 @@ it("keeps Expand in the editor corner when attachments and tools precede the inp
   expect(input.value).toBe("Retained draft");
   expect(document.activeElement).toBe(input);
 });
+
+it("places controls between the eyebrow and the editor without replacing the draft", async () => {
+  const props = {
+    eyebrowLeading: <span>Model</span>,
+    inputTrailing: <button type="button">Expand</button>,
+  };
+  const input = await open("Retained draft", 2, 5, props);
+  await act(() =>
+    root.render(
+      <Draft
+        initial=""
+        {...props}
+        aboveEditor={<button type="button">Pause</button>}
+      />,
+    ),
+  );
+  const editor = host.querySelector("[data-chat-editor-surface]")!;
+  const row = host.querySelector('[data-chat-composer-slot="above-editor"]')!;
+  expect(row.textContent).toBe("Pause");
+  expect(row.previousElementSibling?.textContent).toBe("Model");
+  expect(row.nextElementSibling).toBe(editor);
+  expect(
+    editor.querySelector('[data-chat-composer-slot="input-trailing"]')
+      ?.parentElement,
+  ).toBe(editor);
+  expect(host.querySelector("textarea")).toBe(input);
+  expect(input.value).toBe("Retained draft");
+  expect(document.activeElement).toBe(input);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([2, 5]);
+});
