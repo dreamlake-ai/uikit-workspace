@@ -82,3 +82,7 @@ export {
   syntaxHighlightCss,
   syntaxTokenClasses,
 } from "./lib/syntaxTheme";
+
+export { BrowserViewControl } from "./components/BrowserViewControl/BrowserViewControl";
+export { BROWSER_TILE_SIZES, browserTileChoice, browserTileColumns } from "./components/BrowserViewControl/browserTileSizes";
+export { ViewModeSwitch } from "./components/BrowserViewControl/ViewModeSwitch";
