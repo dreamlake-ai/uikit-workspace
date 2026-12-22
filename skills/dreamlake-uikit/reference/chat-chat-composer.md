@@ -1,6 +1,6 @@
 # ChatComposer
 
-Use ChatComposer for a multiline draft beneath a conversation. Supply the draft and the actions that the user can perform.
+Use ChatComposer for a multiline draft beneath a conversation. Supply the draft and the actions that the user can perform. Use [the aboveEditor slot](/chat/chat-composer-slots/) for a reply player between model selection and the input box.
 
 ## Write a message or choose a command
 
@@ -60,6 +60,7 @@ The release review example lets the browser grow the textarea between 84 and 240
 | `actions`           | `ReactNode`                               | None                       | Controls beside the status and submit action.                                                                                                                                                               |
 | `eyebrowLeading`    | `ReactNode`                               | None                       | Leading content in the shared compact row above the editor.                                                                                                                                                 |
 | `eyebrowTrailing`   | `ReactNode`                               | None                       | Trailing content in the shared compact row above the editor.                                                                                                                                                |
+| `aboveEditor`       | `ReactNode`                               | None                       | Optional content between the compact row and the editor.                                                                                                                                                    |
 | `inputTrailing`     | `ReactNode`                               | None                       | Fixed top-right editor control; reserves 32px at the textarea's inline end.                                                                                                                                 |
 | `footerLeading`     | `ReactNode`                               | None                       | Bottom-row content at the left, before the trailing controls.                                                                                                                                               |
 | `footerTrailing`    | `ReactNode`                               | None                       | Bottom-row content immediately before the built-in send control.                                                                                                                                            |
