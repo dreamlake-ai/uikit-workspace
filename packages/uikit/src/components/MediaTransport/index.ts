@@ -7,4 +7,10 @@ export {
   SkipBackSharp,
   SkipForwardSharp,
 } from './MediaTransport'
-export type { MediaTransportProps, TransportButtonProps, MediaKeyHandlers } from './MediaTransport'
+export type {
+  MediaTransportProps,
+  TransportTimeline,
+  TransportAction,
+  TransportButtonProps,
+  MediaKeyHandlers,
+} from './MediaTransport'

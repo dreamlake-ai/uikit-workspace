@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { Slider } from '../Slider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip'
 import { PauseSharp, PlaySharp, SkipBackSharp, SkipForwardSharp } from '../VideoAnnotator/icons'
 
@@ -66,7 +67,74 @@ export const TransportButton = forwardRef<HTMLButtonElement, TransportButtonProp
   }
 )
 
+export type TransportAction = 'start' | 'back' | 'play' | 'pause' | 'forward' | 'end'
+
+export interface TransportTimeline {
+  /** Times and step are in seconds. Omit onSeek for read-only timestamps. */
+  currentTime: number
+  duration: number
+  onSeek?: (time: number) => void
+  step?: number
+  formatTime?: (time: number) => string
+  seekLabel?: string
+}
+
+function clock(seconds: number) {
+  const pad = (v: number) => String(Math.floor(v)).padStart(2, '0')
+  const h = Math.floor(seconds / 3600)
+  return (h ? h + ':' : '') + pad((seconds / 60) % 60) + ':' + pad(seconds % 60)
+}
+
+function Timeline({ timeline, disabled }: { timeline: TransportTimeline; disabled?: boolean }) {
+  const {
+    currentTime,
+    duration,
+    onSeek,
+    formatTime = clock,
+    step = 0.1,
+    seekLabel = 'Seek',
+  } = timeline
+  const end = Number.isFinite(duration) ? Math.max(0, duration) : 0
+  const value = Number.isFinite(currentTime) ? Math.max(0, Math.min(end, currentTime)) : 0
+  return (
+    <div
+      data-transport-timeline=""
+      className="flex min-w-fit grow items-center gap-3 whitespace-nowrap px-2 font-uikit-mono text-xs tabular-nums"
+    >
+      <span data-transport-time="current">{formatTime(value)}</span>
+      {onSeek ? (
+        <Slider
+          className="h-7 min-w-16 flex-1"
+          value={[value]}
+          max={end}
+          step={step > 0 && Number.isFinite(step) ? step : 0.1}
+          disabled={disabled || end === 0}
+          thumbLabel={seekLabel}
+          getValueText={formatTime}
+          onValueChange={([s]) => onSeek(Math.min(s, end))}
+          onKeyDownCapture={(event) => {
+            if (disabled || !end || (event.key !== 'Home' && event.key !== 'End')) return
+            event.preventDefault()
+            onSeek(event.key === 'Home' ? 0 : end)
+          }}
+        />
+      ) : (
+        <span aria-hidden="true">/</span>
+      )}
+      <span data-transport-time="duration" className="text-uikit-muted">
+        {formatTime(end)}
+      </span>
+    </div>
+  )
+}
+
 export interface MediaTransportProps {
+  /** Optional elapsed and total time with a controlled seek bar. */
+  timeline?: TransportTimeline
+  /** Replace any glyph without losing its tooltip, label or keyboard behavior. */
+  icons?: Partial<Record<TransportAction, ReactNode>>
+  /** Style all buttons, or target an action via its data-transport-action. */
+  buttonClassName?: string
   playing: boolean
   onTogglePlay: () => void
   /** Step back / forward (a frame, a second, a version…). Omit to hide. */
@@ -99,56 +167,81 @@ export function MediaTransport({
   pauseLabel = 'Pause',
   disabled,
   compact,
+  timeline,
+  icons,
+  buttonClassName,
   className,
 }: MediaTransportProps) {
   return (
     <div
       role="group"
       aria-label="Playback"
-      className={cn('inline-flex items-center gap-1', className)}
+      className={cn(
+        'inline-flex items-center gap-1',
+        timeline && 'flex-wrap justify-center',
+        timeline?.onSeek && 'w-full',
+        className
+      )}
       data-media-transport=""
     >
       {onSkip && (
         <TransportButton
+          data-transport-action="start"
+          className={buttonClassName}
           label="Go to start (Home)"
           onClick={() => onSkip('start')}
           disabled={disabled}
         >
-          <SkipBackSharp size={15} />
+          {icons?.start ?? <SkipBackSharp size={15} />}
         </TransportButton>
       )}
       {onStep && (
         <TransportButton
+          data-transport-action="back"
+          className={buttonClassName}
           label={`Back one ${stepLabel} (←)`}
           onClick={() => onStep(-1)}
           disabled={disabled}
         >
-          <ChevronLeft size={16} strokeWidth={2} />
+          {icons?.back ?? <ChevronLeft size={16} strokeWidth={2} />}
         </TransportButton>
       )}
       <TransportButton
         primary={!compact}
+        data-transport-action={playing ? 'pause' : 'play'}
+        className={buttonClassName}
         label={`${playing ? pauseLabel : playLabel} (Space)`}
         aria-pressed={playing}
         onClick={onTogglePlay}
         disabled={disabled}
       >
-        {playing ? <PauseSharp size={compact ? 14 : 16} /> : <PlaySharp size={compact ? 14 : 16} />}
+        {playing
+          ? (icons?.pause ?? <PauseSharp size={compact ? 14 : 16} />)
+          : (icons?.play ?? <PlaySharp size={compact ? 14 : 16} />)}
       </TransportButton>
       {onStep && (
         <TransportButton
+          data-transport-action="forward"
+          className={buttonClassName}
           label={`Forward one ${stepLabel} (→)`}
           onClick={() => onStep(1)}
           disabled={disabled}
         >
-          <ChevronRight size={16} strokeWidth={2} />
+          {icons?.forward ?? <ChevronRight size={16} strokeWidth={2} />}
         </TransportButton>
       )}
       {onSkip && (
-        <TransportButton label="Go to end (End)" onClick={() => onSkip('end')} disabled={disabled}>
-          <SkipForwardSharp size={15} />
+        <TransportButton
+          data-transport-action="end"
+          className={buttonClassName}
+          label="Go to end (End)"
+          onClick={() => onSkip('end')}
+          disabled={disabled}
+        >
+          {icons?.end ?? <SkipForwardSharp size={15} />}
         </TransportButton>
       )}
+      {timeline && <Timeline timeline={timeline} disabled={disabled} />}
     </div>
   )
 }
