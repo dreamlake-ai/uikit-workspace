@@ -138,3 +138,22 @@ its keyboard focus outline. Reduced motion removes transitions.
 
 See the [panel tab example](reference/components-tab-row.md#compact-session-controls) and the
 [tab surface style guide](reference/style-guide-tab-surfaces.md#gutter-toggle-groups).
+
+## Browser view controls
+
+`BrowserViewControl` is the shared list/grid selector for file and resource browsers.
+Use `columns={1}` for a list, `0` for automatic columns, or `2`–`12` for a fixed
+column count. Set `tileSizes` to show S/M/L/XL preview sizes. The control remembers
+the last grid choice, restores keyboard focus when switching, and optionally
+accepts `fullscreen` / `onFullscreenChange`.
+
+```tsx
+import { BrowserViewControl, ViewModeSwitch } from '@dreamlake/uikit'
+
+<BrowserViewControl columns={columns} onColumnsChange={setColumns} />
+<ViewModeSwitch value={view} onChange={setView} />
+```
+
+`ViewModeSwitch` is the compact two-option chart/list control. Its controlled
+value is `row` or `grid`; its icon tabs include accessible titles and keyboard
+navigation. Both controls use the same theme tokens as the rest of UIKit.
