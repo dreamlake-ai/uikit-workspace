@@ -3,7 +3,6 @@ import { act, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MediaTransport, useMediaKeys } from './MediaTransport'
-
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let root: Root
@@ -43,6 +42,129 @@ const key = (el: Element, k: string) =>
   })
 
 describe('MediaTransport', () => {
+  it('can replace individual glyphs and style buttons without changing their actions', () => {
+    const toggle = vi.fn(),
+      skip = vi.fn(),
+      step = vi.fn()
+    const render = (playing: boolean) =>
+      act(() =>
+        root.render(
+          <MediaTransport
+            playing={playing}
+            onTogglePlay={toggle}
+            onSkip={skip}
+            onStep={step}
+            icons={{
+              start: '|<',
+              back: '<',
+              play: '▶',
+              pause: 'Ⅱ',
+              forward: '>',
+              end: '>|',
+            }}
+            buttonClassName="rounded-full"
+          />
+        )
+      )
+    render(false)
+    const buttons = [...container.querySelectorAll('button')]
+    expect(buttons.map((b) => b.textContent)).toEqual(['|<', '<', '▶', '>', '>|'])
+    expect(buttons.every((b) => b.classList.contains('rounded-full'))).toBe(true)
+    act(() => buttons.forEach((b) => b.click()))
+    expect(toggle).toHaveBeenCalledTimes(1)
+    expect(skip.mock.calls).toEqual([['start'], ['end']])
+    expect(step.mock.calls).toEqual([[-1], [1]])
+    render(true)
+    expect(byLabel('Pause (Space)')?.textContent).toBe('Ⅱ')
+  })
+
+  it('shows read-only timestamps and supports hours without a seek callback', () => {
+    act(() =>
+      root.render(
+        <MediaTransport
+          playing={false}
+          onTogglePlay={() => {}}
+          timeline={{ currentTime: 61.9, duration: 3661 }}
+        />
+      )
+    )
+    expect(container.querySelector('[data-transport-time="current"]')?.textContent).toBe('01:01')
+    expect(container.querySelector('[data-transport-time="duration"]')?.textContent).toBe('1:01:01')
+    expect(container.querySelector('[role="slider"]')).toBeNull()
+  })
+
+  it('formats elapsed and total time, seeks by the supplied step and respects disabled', () => {
+    const onSeek = vi.fn()
+    const render = (disabled: boolean) =>
+      act(() =>
+        root.render(
+          <MediaTransport
+            playing={false}
+            onTogglePlay={() => {}}
+            disabled={disabled}
+            timeline={{
+              currentTime: 1,
+              duration: 12,
+              step: 0.25,
+              onSeek,
+              formatTime: (v) => v.toFixed(2) + ' s',
+            }}
+          />
+        )
+      )
+    render(false)
+    const thumb = container.querySelector('[role="slider"]')!
+    expect(thumb.getAttribute('aria-valuetext')).toBe('1.00 s')
+    expect(container.querySelector('[data-transport-time="duration"]')?.textContent).toBe('12.00 s')
+    key(thumb, 'ArrowRight')
+    key(thumb, 'Home')
+    key(thumb, 'End')
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      act(() => {
+        thumb.dispatchEvent(new KeyboardEvent('keydown', { ...init, key: 'End', bubbles: true }))
+      })
+    }
+    expect(onSeek.mock.calls).toEqual([[1.25], [0], [12]])
+    render(true)
+    key(thumb, 'ArrowRight')
+    key(thumb, 'Home')
+    expect(onSeek).toHaveBeenCalledTimes(3)
+  })
+  it.each(['pointercancel', 'lostpointercapture', 'pointerup'])(
+    'focuses the seek thumb, reaches an off-grid end and stops tracking on %s',
+    (finish) => {
+      const onSeek = vi.fn()
+      act(() =>
+        root.render(
+          <MediaTransport
+            playing={false}
+            onTogglePlay={() => {}}
+            timeline={{ currentTime: 0.5, duration: 1.04, step: 0.1, onSeek }}
+          />
+        )
+      )
+      const slider = container.querySelector<HTMLElement>('[data-slot="slider"]')!
+      const thumb = slider.querySelector<HTMLElement>('[role="slider"]')!
+      slider.setPointerCapture = vi.fn()
+      const track = slider.querySelector<HTMLElement>('[data-slot="slider-track"]')!
+      vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 104, 4))
+      const pointer = (type: string, x: number, id = 1) => {
+        const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 })
+        Object.defineProperty(e, 'pointerId', { value: id })
+        act(() => {
+          slider.dispatchEvent(e)
+        })
+      }
+      pointer('pointerdown', 30)
+      expect(document.activeElement).toBe(thumb)
+      pointer('pointermove', 65, 2)
+      pointer('pointerup', 65, 2)
+      pointer('pointermove', 105)
+      pointer(finish, 105)
+      pointer('pointermove', 15)
+      expect(onSeek.mock.calls).toEqual([[0.3], [1.04]])
+    }
+  )
   it('names each control with its shortcut and reflects play state', () => {
     act(() =>
       root.render(
