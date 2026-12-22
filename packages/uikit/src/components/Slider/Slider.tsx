@@ -68,7 +68,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   ref,
 ) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const activeThumb = useRef<number | null>(null);
+  const activeThumb = useRef<{ index: number; pointer: number } | null>(null);
   const isControlled = value !== undefined;
   const [internal, setInternal] = useState<number[]>(defaultValue ?? [min]);
   const values = isControlled ? value! : internal;
@@ -86,7 +86,10 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
 
   const setThumb = useCallback(
     (index: number, raw: number) => {
-      const snapped = clamp(roundToStep(raw, min, step), min, max);
+      // A duration can end between ticks. The final pixel and End should
+      // always reach the exact maximum, even if rounding would lose it.
+      const snapped =
+        raw >= max ? max : clamp(roundToStep(raw, min, step), min, max);
       if (values[index] === snapped) return;
       const next = values.slice();
       next[index] = snapped;
@@ -103,9 +106,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
       if (!track) return min;
       const rect = track.getBoundingClientRect();
       const ratio = clamp((clientX - rect.left) / (rect.width || 1), 0, 1);
-      return min + ratio * range;
+      return ratio === 1 ? max : min + ratio * range;
     },
-    [min, range],
+    [min, max, range],
   );
 
   const nearestThumb = useCallback(
@@ -125,31 +128,38 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   );
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (disabled) return;
+    if (disabled || activeThumb.current || e.button !== 0) return;
     e.preventDefault();
     const raw = valueFromClientX(e.clientX);
     const index = nearestThumb(raw);
-    activeThumb.current = index;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    activeThumb.current = { index, pointer: e.pointerId };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget
+      .querySelectorAll<HTMLElement>('[data-slot="slider-thumb"]')
+      [index]?.focus({ preventScroll: true });
     setThumb(index, raw);
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (disabled || activeThumb.current === null) return;
-    setThumb(activeThumb.current, valueFromClientX(e.clientX));
+    const drag = activeThumb.current;
+    if (disabled || !drag || drag.pointer !== e.pointerId) return;
+    setThumb(drag.index, valueFromClientX(e.clientX));
   };
 
-  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (activeThumb.current?.pointer !== e.pointerId) return;
     activeThumb.current = null;
-    try {
-      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {
-      /* pointer already released */
-    }
+    // The browser releases capture after pointerup and pointercancel.
   };
 
   const onKeyDown = (index: number) => (e: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) return;
+    if (disabled || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey)
+      return;
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      setThumb(index, e.key === "Home" ? min : max);
+      return;
+    }
     const delta =
       e.key === "ArrowRight" || e.key === "ArrowUp"
         ? step
@@ -164,8 +174,10 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   const ticks = useMemo(() => {
     if (!showStep || !step) return [];
     const count = Math.ceil(range / step);
-    return Array.from({ length: count + 1 }, (_, i) => min + i * step);
-  }, [showStep, step, range, min]);
+    return Array.from({ length: count + 1 }, (_, i) =>
+      Math.min(max, min + i * step),
+    );
+  }, [showStep, step, range, min, max]);
 
   const lo = percent(Math.min(...values));
   const hi = percent(Math.max(...values));
@@ -181,7 +193,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
       )}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
       {...props}
     >
       <div

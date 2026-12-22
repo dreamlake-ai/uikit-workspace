@@ -2,7 +2,8 @@
 
 A horizontal slider with one or more thumbs. `value` is always a `number[]`,
 so a single-thumb slider holds one entry and a range holds two. Pointer drag
-and arrow-key stepping are built in.
+and arrow-key stepping are built in. Click the track to focus the nearest thumb.
+Use Home and End to reach the limits, even when the final step is shorter.
 
 ## Basic
 

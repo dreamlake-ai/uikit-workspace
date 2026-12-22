@@ -119,12 +119,52 @@ describe('MediaTransport', () => {
     key(thumb, 'ArrowRight')
     key(thumb, 'Home')
     key(thumb, 'End')
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      act(() => {
+        thumb.dispatchEvent(new KeyboardEvent('keydown', { ...init, key: 'End', bubbles: true }))
+      })
+    }
     expect(onSeek.mock.calls).toEqual([[1.25], [0], [12]])
     render(true)
     key(thumb, 'ArrowRight')
     key(thumb, 'Home')
     expect(onSeek).toHaveBeenCalledTimes(3)
   })
+  it.each(['pointercancel', 'lostpointercapture', 'pointerup'])(
+    'focuses the seek thumb, reaches an off-grid end and stops tracking on %s',
+    (finish) => {
+      const onSeek = vi.fn()
+      act(() =>
+        root.render(
+          <MediaTransport
+            playing={false}
+            onTogglePlay={() => {}}
+            timeline={{ currentTime: 0.5, duration: 1.04, step: 0.1, onSeek }}
+          />
+        )
+      )
+      const slider = container.querySelector<HTMLElement>('[data-slot="slider"]')!
+      const thumb = slider.querySelector<HTMLElement>('[role="slider"]')!
+      slider.setPointerCapture = vi.fn()
+      const track = slider.querySelector<HTMLElement>('[data-slot="slider-track"]')!
+      vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 104, 4))
+      const pointer = (type: string, x: number, id = 1) => {
+        const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 })
+        Object.defineProperty(e, 'pointerId', { value: id })
+        act(() => {
+          slider.dispatchEvent(e)
+        })
+      }
+      pointer('pointerdown', 30)
+      expect(document.activeElement).toBe(thumb)
+      pointer('pointermove', 65, 2)
+      pointer('pointerup', 65, 2)
+      pointer('pointermove', 105)
+      pointer(finish, 105)
+      pointer('pointermove', 15)
+      expect(onSeek.mock.calls).toEqual([[0.3], [1.04]])
+    }
+  )
   it('names each control with its shortcut and reflects play state', () => {
     act(() =>
       root.render(

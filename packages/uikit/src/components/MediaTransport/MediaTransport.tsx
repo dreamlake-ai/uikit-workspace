@@ -112,11 +112,6 @@ function Timeline({ timeline, disabled }: { timeline: TransportTimeline; disable
           thumbLabel={seekLabel}
           getValueText={formatTime}
           onValueChange={([s]) => onSeek(Math.min(s, end))}
-          onKeyDownCapture={(event) => {
-            if (disabled || !end || (event.key !== 'Home' && event.key !== 'End')) return
-            event.preventDefault()
-            onSeek(event.key === 'Home' ? 0 : end)
-          }}
         />
       ) : (
         <span aria-hidden="true">/</span>
