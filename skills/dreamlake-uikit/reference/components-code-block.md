@@ -49,6 +49,19 @@ To drop the tools as well, pass `header={false}`.
 
 ## Loading and bundle cost
 
+### Syntax colors for Markdown hosts
+
+Existing source-mapped editors and Markdown renderers can use
+`syntaxHighlightCss(scope)` with Highlight.js token classes. It provides the
+Codex web light/dark palette and follows the host's CSS `color-scheme`, preserving
+its font, surface, source text and layout. Set `color-scheme: light` or `dark` on
+the themed container. The palette is independent of headings and links.
+
+When flattening nested syntax spans to source offsets, pass their outer-to-inner
+class arrays to `syntaxTokenClasses`. It preserves the innermost color and
+inherited emphasis; concatenating classes alone can recolor a keyword inside
+a template string. Unknown languages can remain ordinary unstyled text.
+
 Monaco sits behind a dynamic import, so it never reaches the initial bundle
 — importing `Button` from the kit costs nothing, and an app that renders no code
 never downloads the editor. While that chunk is in flight the block renders a

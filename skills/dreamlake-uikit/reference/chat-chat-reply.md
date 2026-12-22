@@ -79,4 +79,16 @@ Message actions keep their labels out of the signature row. Hover or keyboard fo
 
 ## Compact message signatures
 
-Fork and Copy stay beside the author. In narrow panels, **More message actions** reveals secondary controls below the signature; the timestamp stays centered beneath all controls. Touch targets remain 36px. Keyboard activation focuses the first revealed control, and Escape returns to More. Resizing or closing the disclosure preserves host action state, including an open task review. Wider panels show the same controls inline. Long names truncate visually without changing their accessible text.
+Fork and Copy stay beside the author. Expanded secondary actions inherit the signature alignment: own-message controls stay right-aligned, while other-human and agent controls stay left-aligned. In narrow panels, **More message actions** reveals secondary controls below the signature; the timestamp stays centered beneath all controls. Touch targets remain 36px. Keyboard activation focuses the first revealed control, and Escape returns to More. After a pointer click, focus stays on More; Escape there closes the disclosure and does not reach an enclosing panel. Resizing or closing the disclosure preserves host action state, including an open task review. Wider panels show the same controls inline. Long names truncate visually without changing their accessible text.
+
+### Authorized archive text
+
+`ChatContent` also accepts optional `renderText(text, key, { code })` and
+`renderLink(href, children)` React render hooks for hosts with an explicit file
+preview binding. Text decoration excludes link labels, fenced code and resource
+directives. Returning `undefined` from the link hook preserves ordinary sanitized
+navigation. Local `file:///` references never navigate; an authorized host can
+render a preview button, while unbound history keeps them inert. The hooks never
+supply host authority and do not enable raw HTML or remote images.
+
+Text/link hooks may be fresh functions on each host render. Their rendered controls retain DOM identity and keyboard focus while receiving the current callbacks; they do not retain an earlier host binding.
