@@ -16,9 +16,8 @@ for one image, video or plot over a dark backdrop, see
 
 ## Quick view for Scenes and Bundles
 
-> **Warning:** This pattern is still under review in the DreamLake app and may change. It is
-> not a uikit component. The example composes `Dialog` and `Button` to show the
-> layout; the app's version also covers artifacts and loads real viewers and data.
+> **Note:** The example composes `Dialog` and `Button` to show the layout the DreamLake app
+> uses; the app's version also covers artifacts and loads real viewers and data.
 
 A modal over the list that opened it. The list stays mounted and dimmed, so
 closing returns to the same place. Open a sample card:
