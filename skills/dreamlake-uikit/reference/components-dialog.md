@@ -4,6 +4,9 @@ A modal primitive: dimmed backdrop, centered panel with header / body / footer
 slots, Esc and backdrop-click dismissal, and body-scroll lock while open. It
 floats above the rest of the page, unaffected by any clipping ancestor.
 
+For a large view of one item over its list, see the proposed
+[quick view pattern](reference/components-panel-patterns.md#quick-view-for-scenes-and-bundles).
+
 ## Basic
 
 A simple confirm dialog with title, eyebrow, body text, and an action footer.
