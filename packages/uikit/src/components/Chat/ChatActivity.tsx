@@ -161,7 +161,9 @@ export function ChatActivity({
   );
   const headingStyle = cn(
     expandable ? chatDisclosureStyle : "py-1 text-uikit-12 leading-4",
-    compact && "h-7 w-full ms-0 px-0 overflow-hidden whitespace-nowrap",
+    // Extend the hit area over both gutters without narrowing the text.
+    compact &&
+      "h-7 w-[calc(100%+1rem)] max-w-none overflow-hidden whitespace-nowrap",
     attention ? "text-[var(--tone-amber-text)]" : "text-uikit-muted",
   );
   return (

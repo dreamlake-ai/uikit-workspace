@@ -264,3 +264,51 @@ it("keeps loading in the playback controls without adding a visible status row",
     container.querySelector('[role="status"]:not([aria-hidden=true])'),
   ).toBeNull();
 });
+
+it("docks playback outside the message row and respects nested focus", async () => {
+  const dock = document.createElement("div");
+  document.body.appendChild(dock);
+  try {
+    const play = vi.fn();
+    const stop = vi.fn();
+    await act(() =>
+      root.render(
+        <ChatPanel>
+          <div data-chat-message-footer="">
+            <ChatPlayback
+              controlsHost={dock}
+              status="idle"
+              onPlay={play}
+              onPause={vi.fn()}
+              onStop={stop}
+              volume={0.5}
+              onVolumeChange={vi.fn()}
+            />
+          </div>
+        </ChatPanel>,
+      ),
+    );
+    const trigger = button("Read reply aloud");
+    await act(() => trigger.click());
+    expect(play).toHaveBeenCalledOnce();
+    const options = dock.querySelector("[data-chat-playback-options]")!;
+    expect(options.closest("[data-chat-message-footer]")).toBeNull();
+    expect(document.activeElement).toBe(dock.querySelector("button"));
+    await key(document.activeElement!, "Tab");
+    expect(options.isConnected).toBe(true);
+    const volume = dock.querySelector<HTMLButtonElement>(
+      '[aria-label="Adjust reply volume"]',
+    )!;
+    await act(() => volume.click());
+    expect(document.activeElement?.getAttribute("role")).toBe("slider");
+    await key(document.activeElement!, "Escape");
+    expect(document.activeElement).toBe(volume);
+    expect(stop).not.toHaveBeenCalled();
+    await key(volume, "Escape");
+    expect(stop).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
+    expect(options.isConnected).toBe(false);
+  } finally {
+    dock.remove();
+  }
+});

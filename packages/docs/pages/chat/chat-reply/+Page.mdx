@@ -17,7 +17,7 @@ import signatureSource from '../../../components/specimens/components/chat/ChatS
 
 [Watch three deltas build one reply](/chat/#follow-one-stream). Pass the accumulated string as `source`.
 
-Use ChatReply for an agent answer. Pass the authorized Markdown or the ordered blocks from the message. Copy and other actions start on the left.
+Use ChatReply for an agent answer. Pass the authorized Markdown or the ordered blocks from the message. Choose **Read reply aloud** to try the playback controls with simulated audio state. The player appears in a separate slot, keeping Copy in place. Press Escape to stop and return focus to the trigger.
 
 <Preview source={source} filename="ChatReplySpec.tsx">
   <ChatReplySpec />
@@ -70,7 +70,7 @@ import { ChatReply } from "@dreamlake/uikit/chat";
 | `className` | `string` | Omitted | Add classes to the article. |
 | `role` | `"assistant" \| "system" \| "tool"` | `"assistant"` | Identify the recorded origin. |
 | `blocks` | `readonly ChatReplyBlock[]` | Omitted | Show authorized blocks in source order. |
-| `playback` | `ChatPlaybackProps` | Omitted | The footer holds the read-aloud button. Playback settings open on a separate row below it. The host owns playback and volume. |
+| `playback` | `ChatPlaybackProps` | Omitted | The footer holds the read-aloud button. Pass a `controlsHost` element in the composer’s `aboveEditor` slot to keep controls accessible as the conversation scrolls. Use a shared open message ID when several replies target the same element. The default player expands inline. The host owns playback and volume. |
 
 Each block has a stable `id` and a `kind`. Text and Markdown take `text`. A resource takes `title` and optional `href` and `description`. A result takes `title`, readable `text` and optional literal `source`. Supply a distinct raw `source` only when readers need to compare a rendered result with its original data. Omit it for a single view. Inspect tool history in [ChatToolCalls](/chat/chat-tool-calls/). Copy uses the original source when supplied. With blocks alone, it copies their visible text and resource titles.
 
@@ -107,7 +107,7 @@ Message actions keep their labels out of the signature row. Hover or keyboard fo
   <ChatSignatureSpec />
 </Preview>
 
-Fork and Copy stay beside the author. Expanded secondary actions inherit the signature alignment: own-message controls stay right-aligned, while other-human and agent controls stay left-aligned. In narrow panels, **More message actions** reveals secondary controls below the signature; the timestamp stays centered beneath all controls. Touch targets remain 36px. Keyboard activation focuses the first revealed control, and Escape returns to More. After a pointer click, focus stays on More; Escape there closes the disclosure and does not reach an enclosing panel. Resizing or closing the disclosure preserves host action state, including an open task review. Wider panels show the same controls inline. Long names truncate visually without changing their accessible text.
+Fork and Copy stay beside the author. Expanded secondary actions inherit the signature alignment: own-message controls stay right-aligned, while other-human and agent controls stay left-aligned. In narrow panels, **More message actions** reveals secondary controls below the signature; the timestamp stays centered beneath all controls. Touch targets remain 36px. Keyboard activation focuses the first revealed control, and Escape returns to More. After a pointer click, focus stays on More; Escape there closes the disclosure and does not reach an enclosing panel. Resizing or closing the disclosure preserves host action state, including an open task review. When the message footer reaches 22rem with a fine pointer or 32rem with a coarse pointer, the same controls appear inline and **More message actions** disappears. Long names truncate visually without changing their accessible text.
 
 ### Authorized archive text
 

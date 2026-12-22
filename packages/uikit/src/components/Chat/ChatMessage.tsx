@@ -493,7 +493,8 @@ export function ChatMessage({
                     label="More message actions"
                     aria-expanded={expandedActions}
                     aria-controls={secondaryId}
-                    className="@min-[22rem]/message-signature:pointer-fine:hidden @min-[32rem]/message-signature:pointer-coarse:hidden"
+                    // The embedded chat's scoped .inline-flex must not override either breakpoint.
+                    className="@min-[22rem]/message-signature:pointer-fine:hidden! @min-[32rem]/message-signature:pointer-coarse:hidden!"
                     onClick={(event) => {
                       focusSecondary.current = event.detail === 0;
                       setExpandedActions((open) => !open);
@@ -517,7 +518,11 @@ export function ChatMessage({
                     data-chat-secondary-actions=""
                     data-expanded={expandedActions || undefined}
                     className="order-2 min-w-0 basis-full flex-wrap items-center gap-0.5 [justify-content:inherit] [display:none] data-[expanded]:flex @min-[22rem]/message-signature:pointer-fine:order-none @min-[22rem]/message-signature:pointer-fine:flex @min-[22rem]/message-signature:pointer-fine:basis-auto @min-[32rem]/message-signature:pointer-coarse:order-none @min-[32rem]/message-signature:pointer-coarse:flex @min-[32rem]/message-signature:pointer-coarse:basis-auto"
-                    onFocusCapture={() => setExpandedActions(true)}
+                    onFocusCapture={(event) => {
+                      // Focus in a portalled player or dialog is outside this row.
+                      if (event.currentTarget.contains(event.target))
+                        setExpandedActions(true);
+                    }}
                     onKeyDown={(event) => {
                       if (
                         event.key !== "Escape" ||

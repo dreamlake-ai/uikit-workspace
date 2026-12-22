@@ -46,6 +46,8 @@ export interface ChatComposerProps extends Omit<
   /** Shared compact row above the editor, for activity, model and usage hints. */
   eyebrowLeading?: ReactNode;
   eyebrowTrailing?: ReactNode;
+  /** Optional row between the eyebrow and the filled editor. */
+  aboveEditor?: ReactNode;
   /** Fixed control inside the editor cell's top-right; content reserves inline space. */
   inputTrailing?: ReactNode;
   overlays?: ReactNode;
@@ -90,6 +92,7 @@ export function ChatComposer({
   beforeInput,
   eyebrowLeading,
   eyebrowTrailing,
+  aboveEditor,
   inputTrailing,
   overlays,
   menus,
@@ -332,6 +335,15 @@ export function ChatComposer({
                     {eyebrowTrailing}
                   </div>
                 )}
+              </div>
+            )}
+            {aboveEditor != null && (
+              <div
+                data-chat-composer-slot="above-editor"
+                className="contents"
+                inert={inactive}
+              >
+                {aboveEditor}
               </div>
             )}
             <div
