@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import { Timeline, type TimelineProps } from "./Timeline";
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+let root: Root;
+let container: HTMLDivElement;
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+function render(overrides: Partial<TimelineProps> = {}) {
+  const props: TimelineProps = {
+    value: 940,
+    min: 940,
+    max: 960,
+    playing: false,
+    onValueChange: vi.fn(),
+    onPlayingChange: vi.fn(),
+    ...overrides,
+  };
+  act(() => root.render(<Timeline {...props} />));
+  return props;
+}
+const key = (el: Element, value: string) =>
+  act(() => {
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: value,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+const click = (label: string) =>
+  act(() => {
+    container
+      .querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!
+      .click();
+  });
+it("renders a paused first frame and exposes the formatted seek value", () => {
+  render({ formatValue: (value) => `Frame ${value}` });
+  expect(
+    container.querySelector('[role="slider"]')!.getAttribute("aria-valuetext"),
+  ).toBe("Frame 940");
+  expect(container.querySelector("[data-timeline-readout]")!.textContent).toBe(
+    "Frame 940 / Frame 960",
+  );
+  expect(
+    container
+      .querySelector('[aria-label="Play (Space)"]')!
+      .getAttribute("aria-pressed"),
+  ).toBe("false");
+});
+it("pauses on stepping and clamps at bounds", () => {
+  const props = render({ value: 960, playing: true });
+  key(container.querySelector("[data-timeline]")!, "ArrowRight");
+  expect(props.onValueChange).toHaveBeenCalledWith(960);
+  expect(props.onPlayingChange).toHaveBeenCalledWith(false);
+  click("Go to start (Home)");
+  expect(props.onValueChange).toHaveBeenLastCalledWith(940);
+});
+it("supports Home and End on the slider without a double callback", () => {
+  const props = render();
+  const slider = container.querySelector('[role="slider"]')!;
+  key(slider, "End");
+  expect(props.onValueChange).toHaveBeenCalledExactlyOnceWith(960);
+  key(slider, "Home");
+  expect(props.onValueChange).toHaveBeenLastCalledWith(940);
+  key(slider, "ArrowRight");
+  expect(props.onValueChange).toHaveBeenLastCalledWith(941);
+});
+it("does not hijack keyboard input outside its timeline", () => {
+  const props = render({ pauseOnSeek: false });
+  key(document.body, " ");
+  expect(props.onPlayingChange).not.toHaveBeenCalled();
+  key(container.querySelector("[data-timeline]")!, " ");
+  expect(props.onPlayingChange).toHaveBeenCalledExactlyOnceWith(true);
+  key(container.querySelector("[data-timeline]")!, "ArrowRight");
+  expect(props.onValueChange).toHaveBeenCalledExactlyOnceWith(941);
+  expect(props.onPlayingChange).toHaveBeenCalledTimes(1);
+});
+it.each([{ disabled: true }, { max: 940 }, { value: Number.NaN }, { step: 0 }])(
+  "disables invalid or explicitly disabled input %j",
+  (override) => {
+    const props = render(override);
+    key(container.querySelector("[data-timeline]")!, " ");
+    expect(props.onPlayingChange).not.toHaveBeenCalled();
+    expect(
+      [...container.querySelectorAll("button")].every(
+        (button) => button.disabled,
+      ),
+    ).toBe(true);
+    expect(
+      container.querySelector('[role="slider"]')!.getAttribute("tabindex"),
+    ).toBe("-1");
+  },
+);
+
+it("selects playback speed from a popover", () => {
+  const change = vi.fn();
+  render({
+    playbackRate: 1,
+    onPlaybackRateChange: change,
+    playbackRates: [0.5, 1, 2],
+  });
+  click("Playback speed");
+  const choice = [...document.querySelectorAll("button")].find(
+    (button) => button.textContent === "2×",
+  )!;
+  act(() => choice.click());
+  expect(change).toHaveBeenCalledExactlyOnceWith(2);
+});

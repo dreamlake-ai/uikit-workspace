@@ -73,3 +73,5 @@ export * from "./PreviewStack";
 export * from "./LogViewer";
 
 export * from "./VersionHistory";
+
+export * from "./Timeline";

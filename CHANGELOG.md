@@ -168,3 +168,7 @@
 - Zoom-out is unlimited by default (`maxWindow={Infinity}`). Both wheel zoom and the duration drag control respect explicit minimum and maximum windows.
 - Ruler tick spacing scales with the visible window, so zooming out to long traces does not generate unbounded tick elements.
 - Updated the [Waterfall guide](packages/docs/pages/components/waterfall/+Page.mdx) with defaults and a one-hour maximum example.
+
+## 0.3.74 — 2026-12-22
+
+- Add a controlled Timeline with shared transport buttons, a pill seek thumb, scoped keyboard shortcuts and a wedge-anchored playback-speed menu. The host owns frame synchronization and playback timing.
