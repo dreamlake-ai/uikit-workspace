@@ -228,7 +228,11 @@
   display: none;
 }
 .wf-head .np-head[data-number-pair] {
-  grid-template-columns: var(--np-reading-width) var(--np-target-width);
+  /* Wider system fonts can exceed a compact number column. Let the header
+     grow toward the topic prefix while the values and time axis stay put. */
+  grid-template-columns:
+    minmax(max-content, var(--np-reading-width))
+    minmax(max-content, var(--np-target-width));
 }
 .wf-head .np-head[data-number-pair] > .np-measured {
   grid-column: 1;
@@ -277,12 +281,19 @@
   display: none;
 }
 .wf-name {
+  display: flex;
+  align-items: baseline;
   font-size: 12px;
   flex: 1;
   white-space: nowrap;
   min-width: 0;
-  text-overflow: ellipsis;
   overflow: hidden;
+}
+.wf-name-long,
+.wf-name-short {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wf-icon {
   display: flex;
@@ -293,9 +304,11 @@
   display: none;
 }
 .wf-unit {
+  flex: none;
   opacity: 0.68;
 }
 .wf-unit::before {
+  white-space: pre;
   content: ' · ';
 }
 .wf-pick {
@@ -549,6 +562,9 @@
     font-size: 10px;
     line-height: 16px;
   }
+  .wf-unit::before {
+    content: ' ';
+  }
   .wf-lane-title {
     font-size: 11px;
   }
@@ -658,9 +674,6 @@
   }
   .wf-unit {
     font-size: 9px;
-  }
-  .wf-unit::before {
-    content: ' ';
   }
 }
 

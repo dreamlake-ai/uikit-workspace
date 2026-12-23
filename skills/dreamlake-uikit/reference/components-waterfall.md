@@ -18,7 +18,9 @@ later. A gripper value of 1 means fully open, shown here as 100%.
 **Choose an axis.** Select **Z** next to the left position and choose **X**.
 The two numbers now describe X. Y and Z stay visible for comparison. Use
 **Taller curves** to give the plots more room. The names and numbers stay
-on one line. **Readings** hides or shows the two numeric columns.
+on one line. On a narrow screen, **Measured** and **Target** take the
+space they need from the topic prefix. Long names shorten first, so you can
+still see the unit. Turn off **Readings** to give the curves more room.
 
 **Find a topic.** Open **Filter signals** and paste
 `/observations/ee_pose_leader_left_abs_se3`. It matches two rows because

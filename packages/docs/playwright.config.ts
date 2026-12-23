@@ -35,13 +35,13 @@ export default defineConfig({
       name: "Desktop Chrome",
       use: { ...devices["Desktop Chrome"] },
       testMatch:
-        /chat-turns|chat-composer-resources|chat-copy-status|dropdown-exit|dialog-motion|split-button|component-sidebar|loading-guide|tab-overflow|panel-tabs|list-selection|drawer-branches|checkbox|collection-compact|preview-stack|progress-rail|compact-tree-list|status-stack-icon|log-viewer|virtual-list-external|panel-patterns/,
+        /chat-turns|chat-composer-resources|chat-copy-status|dropdown-exit|dialog-motion|split-button|component-sidebar|loading-guide|tab-overflow|panel-tabs|list-selection|drawer-branches|checkbox|collection-compact|preview-stack|progress-rail|compact-tree-list|status-stack-icon|log-viewer|virtual-list-external|panel-patterns|waterfall/,
     },
     {
       name: "Desktop Safari",
       use: { ...devices["Desktop Safari"] },
       testMatch:
-        /chat-turns|chat-composer-resources|chat-copy-status|dropdown-exit|dialog-motion|split-button|component-sidebar|loading-guide|tab-overflow|panel-tabs|drawer-branches|collection-compact|preview-stack|progress-rail|compact-tree-list|status-stack-icon|log-viewer|virtual-list-external|panel-patterns/,
+        /chat-turns|chat-composer-resources|chat-copy-status|dropdown-exit|dialog-motion|split-button|component-sidebar|loading-guide|tab-overflow|panel-tabs|drawer-branches|collection-compact|preview-stack|progress-rail|compact-tree-list|status-stack-icon|log-viewer|virtual-list-external|panel-patterns|waterfall/,
     },
   ],
 });
