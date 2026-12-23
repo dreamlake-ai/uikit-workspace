@@ -57,3 +57,49 @@ test("wide reading headings fit above compact Waterfall columns", async ({
     expect(result.clipped, `clipped units at ${width}px`).toEqual([]);
   }
 });
+
+test("signed joint angles keep their precision and fit side by side", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const player = page.locator("[data-dyna-topics] [data-waterfall-player]");
+  const joint = player.locator('[data-waterfall-row="right-j1"]');
+  await expect(joint).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  // Coffee Pick stores angles in degrees. Exercise those wider numbers in
+  // the same inserts as Dyna, keeping their screen-reader labels intact.
+  const results = await joint.evaluate((row) => {
+    const root = row.closest<HTMLElement>("[data-waterfall-player]")!;
+    const value = (column: string, text: string) => {
+      const cell = row.querySelector(column)!;
+      const number = Array.from(cell.childNodes).find(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      )!;
+      number.textContent = text;
+      const range = document.createRange();
+      range.selectNodeContents(number);
+      return () => range.getBoundingClientRect();
+    };
+    const measured = value(".np-measured", "−131.4");
+    const target = value(".np-target", "−130.8");
+    const name = row.querySelector(".wf-name")!;
+    const plot = row.querySelector(".wf-plot")!;
+    const widths = [220, 234, 296, 298, 299, 320, 370, 371, 455, 456, 588, 598];
+    return widths.map((width) => {
+      root.style.width = width + "px";
+      return {
+        width,
+        gap: target().left - measured().right,
+        afterName: measured().left - name.getBoundingClientRect().right,
+        beforePlot: plot.getBoundingClientRect().left - target().right,
+      };
+    });
+  });
+  for (const result of results) {
+    const at = `at ${result.width}px`;
+    expect(result.gap, `angle spacing ${at}`).toBeGreaterThanOrEqual(3);
+    expect(result.afterName, `name spacing ${at}`).toBeGreaterThan(0);
+    expect(result.beforePlot, `plot spacing ${at}`).toBeGreaterThan(0);
+  }
+});
