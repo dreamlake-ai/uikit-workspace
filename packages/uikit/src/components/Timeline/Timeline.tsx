@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { cn } from "../../lib/utils";
 import {
   TransportButton,
-  TransportSegments,
+  PhaseTrack,
   type TransportSegment,
   useMediaKeys,
   PlaySharp,
@@ -74,6 +74,7 @@ export function Timeline({
     step <= 0 ||
     !Number.isFinite(value);
   const blocked = disabled || invalid;
+  const segmented = !invalid && !!segments?.length;
   const start = Number.isFinite(min) ? min : 0;
   const end = !invalid ? max : start;
   const current = invalid ? start : Math.max(min, Math.min(max, value));
@@ -83,7 +84,7 @@ export function Timeline({
     const snapped = Number(
       (min + Math.round((next - min) / step) * step).toPrecision(12),
     );
-    onValueChange(Math.max(min, Math.min(max, snapped)));
+    onValueChange(next >= max ? max : Math.max(min, Math.min(max, snapped)));
   };
   const toggle = () => {
     if (!blocked) onPlayingChange(!playing);
@@ -141,54 +142,54 @@ export function Timeline({
         >
           <SkipForwardSharp size={15} />
         </TransportButton>
-        <div
-          className="min-w-0 flex-1 px-1"
-          data-timeline-track=""
-          data-dragging={dragging || undefined}
-          onPointerDownCapture={(event) => {
-            if (
-              !blocked &&
-              !(event.target as Element).closest("[data-transport-segment]")
-            )
-              setDragging(true);
-          }}
-          onPointerUpCapture={() => setDragging(false)}
-          onPointerCancelCapture={() => setDragging(false)}
-          onLostPointerCapture={() => setDragging(false)}
-        >
-          {segments?.length && !invalid ? (
-            <TransportSegments
-              segments={segments}
-              origin={start}
-              currentTime={current}
-              duration={end - start}
-              activeId={activeSegmentId}
-              disabled={blocked}
-              onSelect={onSegmentSelect ?? ((segment) => seek(segment.start))}
-            />
-          ) : null}
-          <Slider
-            value={[current]}
-            min={start}
-            max={end}
-            step={invalid ? 1 : step}
-            onValueChange={([next]) => seek(next)}
-            disabled={blocked}
-            thumbLabel={`${label} position`}
-            getValueText={formatValue}
-            className={cn(
-              "h-[30px] cursor-ew-resize [&_[data-slot=slider-thumb]]:h-3 [&_[data-slot=slider-thumb]]:w-2 [&_[data-slot=slider-thumb]]:rounded-[3px] [&_[data-slot=slider-thumb]]:hover:scale-100",
-              dragging &&
-                "cursor-grabbing [&_[data-slot=slider-thumb]]:cursor-grabbing",
-            )}
-            onKeyDownCapture={(event) => {
-              if (blocked || (event.key !== "Home" && event.key !== "End"))
-                return;
-              event.preventDefault();
-              skip(event.key === "Home" ? "start" : "end");
+        {segmented ? (
+          <div data-timeline-readout="">
+            <span className="frame-long">
+              {formatValue(current)} / {formatValue(end)}
+            </span>
+            <span className="frame-short" aria-hidden="true">
+              {current} / {end}
+            </span>
+          </div>
+        ) : (
+          <div
+            className="min-w-0 flex-1 px-1"
+            data-timeline-track=""
+            data-dragging={dragging || undefined}
+            onPointerDownCapture={(event) => {
+              if (
+                !blocked &&
+                !(event.target as Element).closest("[data-transport-segment]")
+              )
+                setDragging(true);
             }}
-          />
-        </div>
+            onPointerUpCapture={() => setDragging(false)}
+            onPointerCancelCapture={() => setDragging(false)}
+            onLostPointerCapture={() => setDragging(false)}
+          >
+            <Slider
+              value={[current]}
+              min={start}
+              max={end}
+              step={invalid ? 1 : step}
+              onValueChange={([next]) => seek(next)}
+              disabled={blocked}
+              thumbLabel={`${label} position`}
+              getValueText={formatValue}
+              className={cn(
+                "h-[30px] cursor-ew-resize [&_[data-slot=slider-thumb]]:h-3 [&_[data-slot=slider-thumb]]:w-2 [&_[data-slot=slider-thumb]]:rounded-[3px] [&_[data-slot=slider-thumb]]:hover:scale-100",
+                dragging &&
+                  "cursor-grabbing [&_[data-slot=slider-thumb]]:cursor-grabbing",
+              )}
+              onKeyDownCapture={(event) => {
+                if (blocked || (event.key !== "Home" && event.key !== "End"))
+                  return;
+                event.preventDefault();
+                skip(event.key === "Home" ? "start" : "end");
+              }}
+            />
+          </div>
+        )}
         {onPlaybackRateChange && (
           <Popover
             open={speedOpen}
@@ -233,12 +234,33 @@ export function Timeline({
           </Popover>
         )}
       </div>
-      <div
-        data-timeline-readout=""
-        className="mt-1 text-right text-xs tabular-nums text-uikit-muted"
-      >
-        {formatValue(current)} / {formatValue(end)}
-      </div>
+      {segmented ? (
+        <div data-timeline-track="">
+          <PhaseTrack
+            segments={segments}
+            origin={start}
+            duration={end - start}
+            currentTime={current}
+            step={step}
+            formatTime={formatValue}
+            seekLabel={label + " position"}
+            unit=""
+            activeId={activeSegmentId}
+            disabled={blocked}
+            playing={playing}
+            onSeek={seek}
+            onTogglePlay={toggle}
+            onSelect={onSegmentSelect ?? ((s) => seek(s.start))}
+          />
+        </div>
+      ) : (
+        <div
+          data-timeline-readout=""
+          className="mt-1 text-right text-xs tabular-nums text-uikit-muted"
+        >
+          {formatValue(current)} / {formatValue(end)}
+        </div>
+      )}
     </div>
   );
 }

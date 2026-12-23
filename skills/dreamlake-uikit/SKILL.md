@@ -158,7 +158,7 @@ file that matches the question; each is a self-contained markdown page.
 - `reference/components-code-block.md` — CodeBlock: Syntax-highlighted code surface that can switch into an editor.
 - `reference/components-log-viewer.md` — LogViewer: Selectable log rows with bounded previews and parent-owned scrolling.
 - `reference/components-number-pair.md` — Number Pair: Compare a measured value with its target in an inspector or a timeline row.
-- `reference/components-waterfall.md` — Waterfall: Put events and readings on one clock. Search by full topic, compare measured values with commands, and inspect a moment in a run.
+- `reference/components-waterfall.md` — Waterfall: Compare commands and measurements, then switch to a timeline of phases at the same instant.
 - `reference/components-version-history.md` — Version history: Controlled version list and inline text diff for saved documents and releases.
 
 **Utilities**

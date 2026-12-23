@@ -18,14 +18,13 @@ the player needs them.
 
 ## Player
 
-Pass `timeline` to show elapsed time and duration. Add `timeline.onSeek` to
-put a slider between the timestamps. The example uses tenths of a second
-and replaces the start and end icons. The buttons keep their accessible
-names and tooltips.
+Pass `timeline` to show the elapsed time and duration. Add `onSeek` to
+let people move through the recording. With named steps, the controls sit
+above a single time ruler. Without steps, a slider sits between the times.
 
-`useMediaKeys` listens for Space, ← / → and Home / End inside one player.
-When the slider has focus, the arrows adjust the time by `timeline.step`
-and Home / End seek to the first or last frame.
+The example uses tenths of a second and custom start and end icons.
+Focus the ruler and use ← or → to step. Home and End jump to the
+endpoints. Press Space to play or pause.
 
 <Preview source={playerSrc} filename="PlayerSpec.tsx">
   <PlayerSpec />
@@ -34,8 +33,8 @@ and Home / End seek to the first or last frame.
 ## Name the steps
 
 Use `timeline.segments` when someone wants to jump to a particular step.
-Each label sits above the part of the slider it covers. In the player
-above, click **Lift**. The playhead moves to 4 seconds.
+The width of each block shows how long the step lasts. Click **Lift** to
+jump to 4 seconds. Drag along the ruler to choose a time inside a step.
 
 ```tsx
 <MediaTransport
@@ -63,9 +62,10 @@ A segment ends at the next start or at the end of the timeline. Set
 one stops at the next start. Use `shortLabel` for narrow segments.
 The full `label` is still available to screen readers.
 
-If you already have a seek bar, render `TransportSegments` above it.
+If you already have a time ruler, place `TransportSegments` below it.
 Pass `segments`, `currentTime` and `duration` on the same clock.
-Add `onSelect` to make the labels buttons.
+Add `onSelect` to make the labels buttons. To switch between measurements
+and steps at the same instant, use [Waterfall](/components/waterfall/#compare-measurements-with-commands).
 
 ## Compact
 
@@ -104,7 +104,7 @@ its own tooltip and action.
 | `onSeek`      | `(time: number) => void`   | —                                    | Receive the requested time. Omit for read-only timestamps.          |
 | `step`        | `number`                   | `0.1`                                | Slider increment in seconds.                                        |
 | `formatTime`  | `(time: number) => string` | `mm:ss`, with hours for longer clips | Formats both timestamps and the value read by assistive technology. |
-| `seekLabel`   | `string`                   | `"Seek"`                             | Accessible name for the slider.                                     |
+| `seekLabel`   | `string`                   | `"Seek"`                             | Accessible name for the slider or time ruler.                                     |
 | `segments` | `readonly TransportSegment[]` | — | Named intervals with `id`, `label`, `start` and optional `end`, `shortLabel`, `title` and `disabled`. |
 | `activeSegmentId` | `string \| null` | Follows the time | Choose the active interval, or pass `null` for none. |
 | `onSegmentSelect` | `(segment) => void` | Seek if possible | Handle an action. Without this callback or `onSeek`, labels are read-only. |

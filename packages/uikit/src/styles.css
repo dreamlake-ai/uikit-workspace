@@ -1,6 +1,7 @@
 @import "./components/Chat/ChatResource.css";
 @import "./components/MediaTransport/segments.css";
 @import "./components/NumberPair/numberpair.css";
+@import "./components/Waterfall/player.css";
 
 /* ─────────────────────────────────────────────────────────────────
    Shared design tokens — single source of truth for surface, ink,

@@ -4,14 +4,15 @@ Use a Timeline to keep a video, a simulation and its readings on the same
 frame. Your app owns the clock. The controls tell it when to play, pause
 or move to a different frame.
 
-Select **Lift** to jump to frame 950. The clip starts at 940, so this
-lands halfway along the slider. Each segment uses the same units as
-`value`, whether you count frames or seconds. The speed menu changes how
-fast the example advances.
+Select **Lift**. The playhead moves to frame 950, halfway from 940 to
+960. The buttons and speed menu sit above the frame ruler. Drag on the
+ruler to pick a frame. The active block changes as you cross a phase boundary.
+Each segment uses the same units as `value`, in frames or seconds.
 
 Leave out `segments` for a plain seek bar. To run an action when the reader
 selects a step, supply `onSegmentSelect`. You can reuse the segment list
 with [Media Transport](/components/media-transport/#name-the-steps).
+If you also need to inspect curves, use [Waterfall](/components/waterfall/#compare-measurements-with-commands) with sample times in seconds.
 
 ## Keyboard controls
 

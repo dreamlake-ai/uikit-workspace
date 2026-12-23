@@ -35,6 +35,8 @@ import {
   useTreeState,
 } from "../TreeView";
 
+import { WaterfallPlayer, type WaterfallPlayerProps } from "./WaterfallPlayer";
+export * from "./WaterfallPlayer";
 export * from "./types";
 export * from "./utils";
 
@@ -127,7 +129,15 @@ export interface WaterfallProps {
  * Ported from the legacy `@vuer-ai/vuer-uikit` Waterfall; restyled to DreamLake
  * panel/tone tokens.
  */
-export function Waterfall({
+export function Waterfall(props: WaterfallProps | WaterfallPlayerProps) {
+  return "playback" in props ? (
+    <WaterfallPlayer {...props} />
+  ) : (
+    <EventWaterfall {...props} />
+  );
+}
+
+function EventWaterfall({
   logData,
   labelPrefix,
   formatRowLabel,
