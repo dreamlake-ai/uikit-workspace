@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Axis3D, MoveHorizontal, Rotate3D, RotateCw } from 'lucide-react'
+import { MoveHorizontal } from 'lucide-react'
 import { Waterfall, type WaterfallSignal } from '@dreamlake/uikit'
 
 // Real Dyna paths. These short, synthetic signals make the response delay visible.
@@ -42,7 +42,6 @@ function arm(side: 'left' | 'right'): WaterfallSignal[] {
     return {
       part,
       quantity,
-      topicLabel: kind + '…' + side,
       id: side + '-' + quantity.toLowerCase(),
       topic,
       targetTopic: topic.replace('_follower_', '_leader_'),
@@ -72,9 +71,10 @@ function arm(side: 'left' | 'right'): WaterfallSignal[] {
   return [
     {
       ...source('Grip', 'gripper', '_normalized'),
-      topicLabel: 'gripper…' + side,
+      topicLabel: sideKey + ' Gripper',
       shortLabel: sideKey + ' Grip',
       icon: <MoveHorizontal size={14} />,
+      scaleGroup: 'gripper-opening',
       unit: '%',
       precision: 0,
       range: [0, 100],
@@ -83,9 +83,9 @@ function arm(side: 'left' | 'right'): WaterfallSignal[] {
     {
       ...source('Position', 'ee_pose', '_abs_se3'),
       range: [-275, 420],
-      topicLabel: 'Position · ' + side,
+      topicLabel: sideKey + ' Position',
       shortLabel: sideKey + ' Pos',
-      icon: <Axis3D size={14} />,
+      scaleGroup: 'tool-position',
       unit: 'mm',
       precision: 0,
       defaultAxis: 'Z',
@@ -98,9 +98,9 @@ function arm(side: 'left' | 'right'): WaterfallSignal[] {
     {
       ...source('Quaternion', 'ee_pose', '_abs_se3'),
       range: [-1, 1],
-      topicLabel: 'Quaternion · ' + side,
+      topicLabel: sideKey + ' Quaternion',
       shortLabel: sideKey + ' Q',
-      icon: <Rotate3D size={14} />,
+      scaleGroup: 'orientation',
       precision: 2,
       defaultAxis: 'W',
       axes: ['X', 'Y', 'Z', 'W'].map((key, i) => axis(key, (t) => pose(t)[i])),
@@ -109,8 +109,8 @@ function arm(side: 'left' | 'right'): WaterfallSignal[] {
       ...source('J' + (i + 1), 'qpos'),
       unit: 'rad',
       precision: 2,
-      icon: <RotateCw size={14} />,
-      topicLabel: 'qpos…' + side + ' · J' + (i + 1),
+      parentId: 'joints',
+      topicLabel: sideKey + ' J' + (i + 1),
       shortLabel: sideKey + ' J' + (i + 1),
       axes: [
         axis(
@@ -130,11 +130,12 @@ function arm(side: 'left' | 'right'): WaterfallSignal[] {
 const left = arm('left'),
   right = arm('right')
 const signals = left.flatMap((row, i) => [row, right[i]])
-const firstJoints = signals.map((row, index) => (index < 8 ? row : { ...row, collapsed: true }))
+const groups = [{ id: 'joints', label: 'Joints', defaultExpanded: false }]
 
 export function DynaTopics() {
-  const [timeline, setTimeline] = useState(false)
-  const [all, setAll] = useState(false)
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
+  const [expanded, setExpanded] = useState(true)
   const [time, setTime] = useState(2.6)
   const [playing, setPlaying] = useState(false)
   function seek(t: number) {
@@ -156,25 +157,15 @@ export function DynaTopics() {
     // Each run has one time origin. Seeking pauses the clock.
   }, [playing])
   return (
-    <div data-dyna-topics="" className="w-full min-w-0">
+    <div data-dyna-topics="" data-ready={ready} className="w-full min-w-0">
       <div className="flex items-center justify-between gap-1 pb-2 text-xs">
         <strong>Dyna · Two arms</strong>
-        {!timeline && (
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center gap-1 text-uikit-muted hover:text-uikit-ink"
-            aria-pressed={all}
-            aria-label="All joints"
-            onClick={() => setAll(!all)}
-          >
-            {all ? '− Fewer joints' : '+ All joints'}
-          </button>
-        )}
       </div>
       <Waterfall
-        onViewChange={(view) => setTimeline(view === 'timeline')}
+        groups={groups}
+        disclosure={{ expanded, onExpandedChange: setExpanded, scrubber: true }}
         aria-label="Dyna · Two arms"
-        signals={all ? signals : firstJoints}
+        signals={signals}
         phases={phases}
         lanes={lanes}
         playback={{

@@ -5,10 +5,23 @@ export interface WaterfallAxis {
   target?: ArrayLike<number>
 }
 
+/** An optional branch in the signal list. The id survives label changes. */
+export interface WaterfallGroup {
+  id: string
+  label: string
+  parentId?: string | null
+  /** Groups start open. Multi-axis signals start folded into a single plot. */
+  defaultExpanded?: boolean
+}
+
 /** One strip for a single part and quantity. All its axes use the same units,
  * sample times, and vertical scale. Two strips may share a source pose. */
 export interface WaterfallSignal {
   id: string
+  /** Signals in the same group share a scale within each unit by default. */
+  parentId?: string | null
+  /** Share a scale across groups by key, or pass false for an independent scale. */
+  scaleGroup?: string | false
   part: string
   quantity: string
   unit?: string
@@ -43,7 +56,11 @@ export function nearestSample(time: ArrayLike<number>, at: number) {
   return lo && at - time[lo - 1] <= time[lo] - at ? lo - 1 : lo
 }
 
-export function signalBounds(row: WaterfallSignal): readonly [number, number] {
+export type SignalRange = readonly [number, number]
+
+/** Resolve raw extrema first. An empty channel contributes no artificial
+ * zero, and a constant one must not add padding to its whole group. */
+function extent(row: WaterfallSignal): SignalRange | undefined {
   if (row.range && Number.isFinite(row.range[1] - row.range[0]) && row.range[1] > row.range[0])
     return row.range
   let min = Infinity,
@@ -60,9 +77,45 @@ export function signalBounds(row: WaterfallSignal): readonly [number, number] {
       }
     }
   }
-  if (min === Infinity) return [0, 1]
-  if (min === max) return [min - 1, max + 1]
-  return [min, max]
+  return min === Infinity ? undefined : [min, max]
+}
+
+function fit(range?: SignalRange): SignalRange {
+  if (!range) return [0, 1]
+  const [lo, hi] = range
+  return lo === hi ? [lo - 1, hi + 1] : range
+}
+
+/** Include hidden siblings and commands before projecting the tree to the
+ * current filter and disclosure state. A shared key never mixes units. */
+export function signalScales(
+  signals: readonly WaterfallSignal[],
+  groups: readonly WaterfallGroup[]
+) {
+  const known = new Set(groups.map((g) => g.id))
+  const extents = new Map<string, SignalRange>()
+  const keys = new Map<string, string>()
+  for (const s of signals) {
+    const key =
+      typeof s.scaleGroup === 'string'
+        ? ['shared', s.scaleGroup]
+        : s.scaleGroup !== false && s.parentId != null && known.has(s.parentId)
+          ? ['group', s.parentId]
+          : ['signal', s.id]
+    const id = JSON.stringify([...key, s.unit ?? ''])
+    keys.set(s.id, id)
+    const limits = extent(s)
+    if (!limits) continue
+    const prev = extents.get(id)
+    extents.set(id, prev ? [Math.min(prev[0], limits[0]), Math.max(prev[1], limits[1])] : limits)
+  }
+  // A pair of declared limits can be the same object even across units.
+  // Carry the scale key explicitly instead of inferring it from tuple identity.
+  const result = new Map<string, { key: string; range: SignalRange }>()
+  for (const [row, key] of keys) {
+    result.set(row, { key, range: fit(extents.get(key)) })
+  }
+  return result
 }
 
 export function sharedTopicPath(signals: readonly WaterfallSignal[]) {
@@ -75,25 +128,6 @@ export function sharedTopicPath(signals: readonly WaterfallSignal[]) {
     if (prefix.length <= 1) return ''
   }
   return prefix.length > 1 ? prefix : ''
-}
-
-export function matchesSignal(signal: WaterfallSignal, query: string) {
-  const fields = [
-    signal.id,
-    signal.part,
-    signal.quantity,
-    signal.topic,
-    signal.targetTopic,
-    signal.unit,
-    ...signal.axes.map((a) => a.label),
-  ]
-    .join(' ')
-    .toLowerCase()
-  return query
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => fields.includes(word))
 }
 
 export const ordinate = (n: number, [min, max]: readonly [number, number]) =>

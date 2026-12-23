@@ -84,3 +84,65 @@ it("keeps panel hover neutral once three options are mounted, including selected
     container.remove();
   }
 });
+
+it("tracks the selected segment when the group or a sibling resizes", () => {
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const watched = new Set<Element>();
+  let resized!: () => void;
+  let frame!: FrameRequestCallback;
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
+    frame = fn;
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(cb: () => void) {
+        resized = cb;
+      }
+      observe(el: Element) {
+        watched.add(el);
+      }
+      disconnect() {
+        watched.clear();
+      }
+    },
+  );
+  try {
+    act(() =>
+      root.render(
+        <ToggleButtons value="tracks" onValueChange={() => {}}>
+          <ToggleButton value="plot">Plot</ToggleButton>
+          <ToggleButton value="tracks">Tracks</ToggleButton>
+        </ToggleButtons>,
+      ),
+    );
+    const group = host.firstElementChild as HTMLElement;
+    const thumb = group.firstElementChild as HTMLElement;
+    const [first, selected] = group.querySelectorAll("button");
+    expect(watched).toEqual(new Set([group, first, selected]));
+    Object.defineProperty(group, "clientLeft", { value: 1 });
+    Object.defineProperty(group, "clientTop", { value: 1 });
+    group.getBoundingClientRect = () => new DOMRect(100, 20, 200, 34);
+    selected.getBoundingClientRect = () => new DOMRect(187, 25, 59, 24);
+    act(() => frame(0));
+    expect(thumb.style.transform).toBe("translate(86px, 4px)");
+    expect(thumb.style.left).toBe("0px");
+    selected.getBoundingClientRect = () => new DOMRect(222.5, 25, 62, 24);
+    resized();
+    act(() => frame(16));
+    expect(thumb.style.transform).toBe("translate(121.5px, 4px)");
+    expect(thumb.style.width).toBe("62px");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+  expect(watched.size).toBe(0);
+});

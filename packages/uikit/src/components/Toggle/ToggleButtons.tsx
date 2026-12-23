@@ -175,24 +175,40 @@ export function ToggleButtons({
     const el = items.get(value);
     const container = containerRef.current;
     if (el && container) {
-      const raf = requestAnimationFrame(() => {
-        const c = container.getBoundingClientRect();
-        const r = el.getBoundingClientRect();
-        // Offset the highlight back over the button by the container's own
-        // padding so the pill is button-sized and sits inside the frame — see
-        // the matching `p-1` / `p-0.5` on the container below.
-        const offset = inset;
-        setHighlight({
-          width: r.width,
-          height: r.height,
-          transform: `translate(${r.left - c.left - offset}px, ${r.top - c.top - offset}px)`,
-          opacity: 1,
+      // Centering, a font change or resizing a sibling can move the selected
+      // segment even when the value and the selected button's width stay fixed.
+      let raf = 0;
+      const measure = () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          const c = container.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          const x = r.left - c.left - container.clientLeft;
+          const y = r.top - c.top - container.clientTop;
+          setHighlight({
+            left: 0,
+            top: 0,
+            width: r.width,
+            height: r.height,
+            transform: `translate(${x}px, ${panel ? 0 : y}px)`,
+            opacity: 1,
+          });
         });
-      });
-      return () => cancelAnimationFrame(raf);
+      };
+      measure();
+      const observer =
+        typeof ResizeObserver === "undefined"
+          ? null
+          : new ResizeObserver(measure);
+      observer?.observe(container);
+      for (const item of items.values()) observer?.observe(item);
+      return () => {
+        cancelAnimationFrame(raf);
+        observer?.disconnect();
+      };
     }
     setHighlight((p) => ({ ...p, opacity: 0 }));
-  }, [value, items, inset, size, variant]);
+  }, [value, items, inset, size, variant, panel]);
 
   // Memoize so the context identity is stable — otherwise every render makes a
   // new object, re-running each ToggleButton's register effect and churning the

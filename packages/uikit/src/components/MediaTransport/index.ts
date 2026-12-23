@@ -15,3 +15,5 @@ export type {
   MediaKeyHandlers,
 } from './MediaTransport'
 export * from './TransportSegments'
+export { MediaScrubber, TimelineMarkers } from './MediaScrubber'
+export type { MediaScrubberProps, TimelineMarkersProps } from './MediaScrubber'

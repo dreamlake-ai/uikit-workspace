@@ -14,6 +14,23 @@ The example uses tenths of a second and custom start and end icons.
 Focus the ruler and use ← or → to step. Home and End jump to the
 endpoints. Press Space to play or pause.
 
+## Find an event
+
+Use `MediaScrubber` to show when events happened in a recording. Each
+amber diamond marks an instant. You can drag anywhere between the events.
+
+In this example, five contacts occur between 2.10s and 2.22s. The rail
+shows fewer diamonds when they would overlap. Use the back and forward
+buttons to visit every contact, including those that share a marker.
+Focus the slider and press ← or → to move by 0.01s. Home and End
+jump to the beginning and end of the recording.
+
+Pass the time in seconds as `value`. When `onSeek` fires, update the same
+clock that drives playback. If you already draw a time axis, place
+`TimelineMarkers` inside a relatively positioned track and pass the visible
+`start` and `end`. For several topics, put the timestamps on each
+[Waterfall](/components/waterfall/) row as `eventTimes`.
+
 ## Name the steps
 
 Use `timeline.segments` when someone wants to jump to a particular step.
@@ -74,6 +91,26 @@ its own tooltip and action.
 | `icons`                    | `Partial<Record<TransportAction, ReactNode>>` | Built-in icons       | Replace any of `start`, `back`, `play`, `pause`, `forward` and `end`. |
 | `buttonClassName`          | `string`                                      | —                    | Style all buttons. Use `data-transport-action` to target one.         |
 | `timeline`                 | `TransportTimeline`                           | —                    | Show elapsed time, duration and an optional slider.                   |
+
+### MediaScrubber
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `number` | Required | Current time in seconds. |
+| `duration` | `number` | Required | Length in seconds. Zero or invalid lengths disable seeking. |
+| `onSeek` | `(time: number) => void` | Required | Receives the requested time in seconds. |
+| `step` | `number` | `1 / 60` | Drag and arrow-key increment in seconds. |
+| `events` | `readonly number[]` | — | Event times in seconds. Events outside the clip are hidden. |
+| `label` | `string` | `"Playback time"` | Accessible name for the slider. |
+| `disabled` | `boolean` | `false` | Disables interaction and keeps the time visible. |
+| `className` | `string` | — | Styles the outer rail. |
+
+### TimelineMarkers
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `times` | `readonly number[]` | Required | Instants in seconds, measured on the same clock as the track. |
+| `start`, `end` | `number` | Required | Left and right edges of the visible time window in seconds. |
 
 ### TransportTimeline
 
