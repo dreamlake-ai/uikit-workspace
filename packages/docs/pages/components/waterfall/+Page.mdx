@@ -2,7 +2,7 @@
 title: Waterfall
 section: Developer tools
 order: 197
-description: Put events and readings on one clock. Search by full topic, compare measured values with commands, and inspect a moment in a run.
+description: Compare commands and measurements, then switch to a timeline of phases at the same instant.
 ---
 
 import { DynaTopics } from "../../../components/specimens/components/waterfall/DynaTopics";
@@ -12,39 +12,112 @@ import basicSrc from "../../../components/specimens/components/waterfall/BasicSp
 
 # Waterfall
 
-Use a Waterfall to see what happened at the same time. Each row has a
-name on the left and an interval or event on the right. Move along the
-time axis to compare rows at the same instant.
+A Waterfall puts several signals on the same clock. You can see when a
+gripper starts to close, how long it takes to follow a command and what
+the rest of the robot is doing at that moment.
 
 ## Compare measurements with commands
 
-A robot can take a moment to follow a command. Play the example or choose
-**Grasp** and drag the slider. The dashed line shows the command. The solid line shows the measured
-opening a moment later. Both lines use the same scale within each row. Turn off **Show readings** to see when each topic has data.
+At **2.60 s**, the left gripper is **69% open**. Its target is **55%**.
+Switch to **Timeline**. The hand is partway through **Close** during
+**Grasp**. Switch back to **Curves** and the same two numbers are still there.
 
 <Preview source={dynaSrc} filename="DynaTopics.tsx">
   <DynaTopics />
 </Preview>
 
-This example uses Dyna's topic names with **synthetic values and timing**.
-Each row pairs a `follower` measurement with the corresponding `leader`
-command. Both grippers report opening from 0 to 1. We show it as a
-percentage, where 100% means fully open. The other rows show joint 1
-in radians and the tool's height in millimeters.
+**Read a curve.** The solid blue line shows the measured value. The dashed
+amber line shows the target. The example uses Dyna’s topic names with
+synthetic values and timing. The follower responds to the leader 180 ms
+later. A gripper value of 1 means fully open, shown here as 100%.
 
-Search for `/observations/gripper_follower_left_normalized`. The shared
-`/observations/` path appears once above the rows. You can still search
-for the entire topic, even when the name on screen is short. Hover over
-a pair to see both paths.
+**Choose an axis.** Select **Z** next to the left position and choose **X**.
+The two numbers now describe X. Y and Z stay visible for comparison. Use
+**Taller curves** to give the plots more room. The names and numbers stay
+on one line. **Readings** hides or shows the two numeric columns.
 
-To add readings, pass `renderRowInsert`. It receives the row and the time
-under the pointer. When you leave the plot it follows `temporalCursor`
-again. The [Number Pair](/components/number-pair/) in each row uses the
-same time as the [playback controls](/components/media-transport/#name-the-steps).
+**Find a topic.** Open **Filter signals** and paste
+`/observations/ee_pose_leader_left_abs_se3`. It matches two rows because
+the pose contains both position and orientation. You can search either
+the measurement or the command path. Hover over a name to read both paths.
+
+**Move through time.** Use the controls above the ruler. Drag along the
+ruler or a curve and release to seek. With the ruler focused, use the arrow
+keys to step, Home or End to jump, and Space to play or pause. In
+**Timeline**, select a phase to jump to its start. The width of each block
+shows its duration. Gaps have no block.
+
+## Choose what shares a strip
+
+Keep axes together when they measure the same quantity on the same part
+and can share a scale. Give the other arm its own rows.
+
+| Signal | What goes in one row |
+| --- | --- |
+| Tool position | X, Y and Z in millimeters |
+| Tool orientation | The four components of a unit quaternion |
+| Gripper opening | One percentage |
+| Joint angle | One joint in radians. Choose **All joints** to see J1 through J7 on each arm. |
+
+Use `signals` and `playback` for sampled data. The parent owns the clock.
+Each axis has a `measured` array and an optional `target` array, indexed
+by the row’s ascending sample times in seconds. Use `NaN` for a missing
+value. The curve breaks at that sample. Unavailable readings show a dash.
+
+```tsx
+const time = [0, 0.5, 1]
+const position = {
+  id: 'left-position',
+  part: 'Left',
+  quantity: 'Position',
+  unit: 'mm',
+  time,
+  defaultAxis: 'Z',
+  axes: [
+    { label: 'X', measured: [90, 105, 120] },
+    { label: 'Y', measured: [36, 36, 36] },
+    { label: 'Z', measured: [10, 38, 60], target: [10, 45, 60] },
+  ],
+}
+
+<Waterfall
+  playback={{ currentTime, duration: 1, playing, onTogglePlay, onSeek }}
+  signals={[position]}
+  phases={[
+    { id: 'reach', label: 'Reach', start: 0 },
+    { id: 'lift', label: 'Lift', start: 0.5 },
+  ]}
+/>
+```
+
+Pass `phases` to add **Timeline**. Set `defaultView="timeline"` to open
+there first. If you supply phases alone, the player shows only the timeline.
+Use `lanes` to align other intervals with the phases. Each lane has an
+`id`, a `label` and a list of `intervals` in seconds.
+
+To run an action when a user selects a phase, supply `onPhaseSelect`.
+Otherwise selection calls `playback.onSeek` with the start time.
+[Media Transport](/components/media-transport/#name-the-steps) and
+[Timeline](/components/timeline/) accept the same segment format.
+
+### Playback props
+
+| Prop | Purpose |
+| --- | --- |
+| `playback` | Pass `currentTime` and `duration` in seconds, `playing`, `onTogglePlay` and `onSeek`. Optional `step` defaults to 0.01 s. Supply `onStep` or `onSkip` to add the corresponding buttons. |
+| `signals` | One `WaterfallSignal` per strip. Supply an `id`, `part`, `quantity`, `time` and `axes`. Use `range` to fix the vertical scale, `precision` for decimal places and `defaultAxis` for the initial reading. |
+| `phases`, `lanes` | Named intervals on the same clock. `activePhaseId` overrides the phase under the playhead. Use `null` to clear the highlight. |
+| `view`, `onViewChange` | Control the view from the parent. Values are `curves` and `timeline`. |
+| `defaultTall` | Start with taller plots. The default is compact. |
+| `readings`, `onReadingsChange` | Control the [number pairs](/components/number-pair/) from the parent. Use `defaultReadings={false}` to start with them hidden. |
+| `searchable` | Show the signal filter. Defaults to true. |
+| `keyboard` | Set to false when a containing player handles shortcuts. The focused ruler still handles its own keys. |
 
 ## Plot a run
 
-Choose a row type by the timing information you have.
+For an event log, pass `logData` and `getIcon` instead of `playback`.
+Choose a row type by the timing information you have. The tree, pan and
+zoom controls below apply to event logs.
 
 - **Duration bars** — rows with `startTime` + `duration` render as a bar
   spanning that interval.

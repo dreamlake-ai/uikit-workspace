@@ -8,7 +8,7 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Slider } from '../Slider'
-import { TransportSegments, type TransportSegment } from './TransportSegments'
+import { PhaseTrack, type TransportSegment } from './TransportSegments'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip'
 import { PauseSharp, PlaySharp, SkipBackSharp, SkipForwardSharp } from '../VideoAnnotator/icons'
 
@@ -78,7 +78,7 @@ export interface TransportTimeline {
   step?: number
   formatTime?: (time: number) => string
   seekLabel?: string
-  /** Named intervals above the seek bar. By default selecting one seeks to its start. */
+  /** Named intervals below the ruler. By default selecting one seeks to its start. */
   segments?: readonly TransportSegment[]
   /** Pass null for no active action. Omit to track the current time. */
   activeSegmentId?: string | null
@@ -92,7 +92,14 @@ function clock(seconds: number) {
   return (h ? h + ':' : '') + pad((seconds / 60) % 60) + ':' + pad(seconds % 60)
 }
 
-function Timeline({ timeline, disabled }: { timeline: TransportTimeline; disabled?: boolean }) {
+function Timeline({
+  timeline,
+  disabled,
+  playing,
+  onTogglePlay,
+}: Pick<MediaTransportProps, 'disabled' | 'playing' | 'onTogglePlay'> & {
+  timeline: TransportTimeline
+}) {
   const {
     currentTime,
     duration,
@@ -105,7 +112,7 @@ function Timeline({ timeline, disabled }: { timeline: TransportTimeline; disable
   const value = Number.isFinite(currentTime) ? Math.max(0, Math.min(end, currentTime)) : 0
   const slider = onSeek ? (
     <Slider
-      className={timeline.segments?.length ? 'h-7 w-full' : 'h-7 min-w-16 flex-1'}
+      className="h-7 min-w-16 flex-1"
       value={[value]}
       max={end}
       step={step > 0 && Number.isFinite(step) ? step : 0.1}
@@ -123,17 +130,20 @@ function Timeline({ timeline, disabled }: { timeline: TransportTimeline; disable
     >
       <span data-transport-time="current">{formatTime(value)}</span>
       {timeline.segments?.length && end > 0 ? (
-        <div data-transport-rail="">
-          <TransportSegments
-            segments={timeline.segments}
-            activeId={timeline.activeSegmentId}
-            currentTime={value}
-            duration={end}
-            disabled={disabled}
-            onSelect={timeline.onSegmentSelect ?? (onSeek ? (s) => onSeek(s.start) : undefined)}
-          />
-          {slider}
-        </div>
+        <PhaseTrack
+          onSeek={onSeek}
+          onTogglePlay={onTogglePlay}
+          playing={playing}
+          formatTime={formatTime}
+          seekLabel={seekLabel}
+          step={step > 0 && Number.isFinite(step) ? step : 0.1}
+          segments={timeline.segments}
+          activeId={timeline.activeSegmentId}
+          currentTime={value}
+          duration={end}
+          disabled={disabled}
+          onSelect={timeline.onSegmentSelect ?? (onSeek ? (s) => onSeek(s.start) : undefined)}
+        />
       ) : (
         (slider ?? <span aria-hidden="true">/</span>)
       )}
@@ -258,7 +268,14 @@ export function MediaTransport({
           {icons?.end ?? <SkipForwardSharp size={15} />}
         </TransportButton>
       )}
-      {timeline && <Timeline timeline={timeline} disabled={disabled} />}
+      {timeline && (
+        <Timeline
+          timeline={timeline}
+          disabled={disabled}
+          playing={playing}
+          onTogglePlay={onTogglePlay}
+        />
+      )}
     </div>
   )
 }

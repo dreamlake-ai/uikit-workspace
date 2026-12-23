@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { pct, usePlayhead } from './usePlayhead'
 import { cn } from '../../lib/utils'
 
 export type TransportSegment = {
@@ -104,6 +105,56 @@ export function TransportSegments({
           </Component>
         )
       })}
+    </div>
+  )
+}
+
+type PhaseTrackProps = TransportSegmentsProps & {
+  onSeek?: (time: number) => void
+  onTogglePlay?: () => void
+  formatTime: (time: number) => string
+  seekLabel: string
+  step: number
+  playing?: boolean
+  unit?: string
+}
+
+/** Use a single playhead for every phase. The band selects a phase and the
+ * ruler above it seeks to an exact frame or time. */
+export function PhaseTrack({
+  onSeek,
+  onTogglePlay,
+  seekLabel,
+  formatTime,
+  step,
+  playing,
+  unit,
+  ...segments
+}: PhaseTrackProps) {
+  const origin = segments.origin ?? 0
+  const { surface, at, ruler } = usePlayhead({
+    origin,
+    time: segments.currentTime,
+    length: segments.duration,
+    step,
+    playing,
+    formatTime,
+    unit,
+    live: true,
+    label: seekLabel,
+    disabled: segments.disabled || !onSeek,
+    onTogglePlay,
+    onSeek: onSeek ?? (() => {}),
+  })
+  return (
+    <div data-transport-rail="" {...surface}>
+      {onSeek && ruler}
+      <TransportSegments {...segments} />
+      <i
+        aria-hidden="true"
+        data-transport-cursor=""
+        style={{ left: pct(at - origin, segments.duration) }}
+      />
     </div>
   )
 }

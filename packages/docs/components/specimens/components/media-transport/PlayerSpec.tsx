@@ -19,7 +19,7 @@ function Jump({ end = false }: { end?: boolean }) {
   )
 }
 
-/** A fake 10 s clip: the transport, the kit Slider as the scrubber, and the
+/** A fake 10 s clip: the transport, a phase track and time ruler, and the
  *  keyboard shortcuts scoped to this box (click it, then Space / ← → / Home End). */
 export const PlayerSpec = () => {
   const [t, setT] = useState(2.5)
@@ -66,7 +66,10 @@ export const PlayerSpec = () => {
           timeline={{
             currentTime: t,
             duration: LENGTH,
-            onSeek: setT,
+            onSeek: (time) => {
+              setPlaying(false)
+              setT(time)
+            },
             segments: [
               { id: 'reach', label: 'Reach', shortLabel: 'Go', start: 0 },
               { id: 'grasp', label: 'Grasp', shortLabel: 'Grip', start: 2 },

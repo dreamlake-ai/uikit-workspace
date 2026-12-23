@@ -66,6 +66,13 @@ from the top-right corner, in dark-theme ink over the always-dark backdrop.
 Compact panel action groups stay beside the tab row and reserve their measured
 width so tabs can scroll without overlapping the controls.
 
+## Time controls and signal rows
+
+Keep the playback controls above the time ruler. Use the same horizontal
+scale for the playhead and the phase blocks. A block’s width shows its
+duration. In a [Waterfall](/components/waterfall/), align the signal name
+and both values on one line. Give curves more vertical room when they cross.
+
 ## Panel control height
 
 Measure the outside of a button group, including its track padding. A compact

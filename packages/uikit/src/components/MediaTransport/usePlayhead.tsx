@@ -1,0 +1,224 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+
+export const clampTime = (time: number, duration: number) =>
+  Number.isFinite(time) ? Math.min(Math.max(0, time), duration) : 0
+
+export function alignedTime(time: number, duration: number, step: number) {
+  if (time >= duration) return duration
+  return clampTime(Number((Math.round(time / step) * step).toPrecision(12)), duration)
+}
+
+export const pct = (time: number, length: number) => (100 * time) / (length || 1) + '%'
+
+/** Evenly spaced major ticks with space reserved for both endpoints. */
+export function rulerTicks(length: number, width: number, minimum = 0, labelCharacters = 0) {
+  if (length <= 0 || !Number.isFinite(length)) return [0]
+  // Endpoint labels are edge-aligned. Account for long frame and time codes.
+  const labelWidth = Math.max(18, Math.ceil(labelCharacters * 6.4))
+  const separation = Math.max(54, labelWidth + 12)
+  if (width < 2 * labelWidth + 6) return [0]
+  const raw = length / Math.max(1, Math.floor((width - labelWidth) / separation))
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const interval = Math.max(
+    minimum,
+    ([1, 2, 2.5, 5, 10].find((n) => n * power >= raw) ?? 10) * power
+  )
+  const ticks = [0]
+  for (let i = 1; i * interval < length && interval > 0; i++) {
+    if (((length - i * interval) * width) / length < Math.max(46, 1.5 * labelWidth + 6)) break
+    ticks.push(Number((i * interval).toPrecision(10)))
+  }
+  ticks.push(length)
+  return ticks
+}
+
+type PlayheadProps = {
+  length: number
+  time: number
+  step: number
+  origin?: number
+  disabled?: boolean
+  playing?: boolean
+  onSeek: (time: number) => void
+  onTogglePlay?: () => void
+  formatTime: (time: number) => string
+  label: string
+  /** Clear any hover or drag when the visible content changes. */
+  view?: string
+  unit?: string
+  formatTick?: (t: number) => string
+  live?: boolean
+}
+
+/** The slider is the time ruler itself. Pointer drags preview locally, then
+ * commit on release. Media players can also seek while dragging. */
+export function usePlayhead({
+  length,
+  time,
+  step,
+  origin = 0,
+  disabled,
+  playing,
+  onSeek,
+  onTogglePlay,
+  formatTime,
+  label,
+  view,
+  unit = 's',
+  formatTick,
+  live = false,
+}: PlayheadProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const pointer = useRef<{
+    id: number
+    x: number
+    y: number
+    moved: boolean
+    lastCommit?: number
+  } | null>(null)
+  const [preview, setPreview] = useState<number | null>(null)
+  const [width, setWidth] = useState(480)
+  const clear = () => {
+    pointer.current = null
+    setPreview(null)
+  }
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    const size = () => setWidth(node.clientWidth)
+    size()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(size)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(clear, [view, length, origin, disabled])
+  useEffect(() => {
+    if (!pointer.current) setPreview(null)
+  }, [time, playing])
+  const at = origin + clampTime((disabled ? time : (preview ?? time)) - origin, length)
+  const mark = (value: number) => {
+    if (formatTick) return formatTick(value)
+    if (unit === 's' && length >= 60) return formatTime(value)
+    return Number(value.toFixed(4)) + unit
+  }
+  const characters = Math.max(mark(origin).length, mark(origin + length).length)
+  const ticks = useMemo(
+    () => rulerTicks(length, width, step, characters),
+    [length, width, step, characters]
+  )
+  const snap = (t: number) => origin + alignedTime(t - origin, length, step)
+  const sample = (e: PointerEvent) => {
+    const rect = ref.current!.getBoundingClientRect()
+    return snap(origin + ((e.clientX - rect.left) * length) / Math.max(rect.width, 1))
+  }
+  const rail = (e: PointerEvent) =>
+    (e.target as Element).closest('[data-time-ruler],[data-waterfall-track]')
+  const surface = {
+    onPointerDown(e: PointerEvent<HTMLDivElement>) {
+      if (disabled || e.button !== 0 || e.isPrimary === false || !rail(e)) return
+      pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      const value = sample(e)
+      setPreview(value)
+      if (live && e.pointerType === 'mouse') {
+        pointer.current.lastCommit = value
+        onSeek(value)
+      }
+      ref.current?.focus({ preventScroll: true })
+    },
+    onPointerMove(e: PointerEvent<HTMLDivElement>) {
+      const drag = pointer.current
+      if (disabled) return
+      if (drag) {
+        if (e.pointerId !== drag.id) return
+        const dx = Math.abs(e.clientX - drag.x),
+          dy = Math.abs(e.clientY - drag.y)
+        if (!drag.moved && dy > 5 && dy > dx) {
+          clear()
+          return
+        }
+        if (dx > 4) drag.moved = true
+        const value = sample(e)
+        setPreview(value)
+        if (live && drag.moved && drag.lastCommit !== value) {
+          drag.lastCommit = value
+          onSeek(value)
+        }
+      } else if (!live && !playing && e.pointerType === 'mouse')
+        setPreview(rail(e) ? sample(e) : null)
+    },
+    onPointerLeave() {
+      if (!pointer.current) setPreview(null)
+    },
+    onPointerUp(e: PointerEvent<HTMLDivElement>) {
+      if (pointer.current?.id !== e.pointerId) return
+      const drag = pointer.current
+      clear()
+      if (!disabled && (drag.moved || Math.abs(e.clientY - drag.y) <= 5)) {
+        const value = sample(e)
+        if (drag.lastCommit !== value) onSeek(value)
+      }
+    },
+    onPointerCancel: clear,
+    onLostPointerCapture(e: PointerEvent<HTMLDivElement>) {
+      if (pointer.current?.id === e.pointerId) clear()
+    },
+  }
+  const ruler = (
+    <div
+      ref={ref}
+      data-time-ruler=""
+      data-waterfall-axis={view ? '' : undefined}
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={label}
+      aria-valuemin={origin}
+      aria-valuemax={origin + length}
+      aria-valuenow={time}
+      aria-valuetext={formatTime(time)}
+      aria-disabled={disabled}
+      aria-orientation="horizontal"
+      onKeyDown={(e) => {
+        if (disabled || e.metaKey || e.altKey || e.ctrlKey) return
+        switch (e.key) {
+          case 'Home':
+            onSeek(origin)
+            break
+          case 'End':
+            onSeek(origin + length)
+            break
+          case 'ArrowLeft':
+          case 'ArrowDown':
+            onSeek(snap(time - step))
+            break
+          case 'ArrowRight':
+          case 'ArrowUp':
+            onSeek(snap(time + step))
+            break
+          case 'PageUp':
+            onSeek(snap(time + length * 0.1))
+            break
+          case 'PageDown':
+            onSeek(snap(time - length * 0.1))
+            break
+          case ' ':
+            if (!onTogglePlay) return
+            onTogglePlay()
+            break
+          default:
+            return
+        }
+        clear()
+        e.preventDefault()
+      }}
+    >
+      {ticks.map((t) => (
+        <span key={t} style={{ left: pct(t, length) }}>
+          {mark(origin + t)}
+        </span>
+      ))}
+    </div>
+  )
+  return { surface, ruler, at, ticks, clear }
+}
