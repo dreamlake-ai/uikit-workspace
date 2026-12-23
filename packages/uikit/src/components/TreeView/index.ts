@@ -15,6 +15,7 @@ export {
   useTreeSearch,
   useTreeState,
 } from "./hooks";
+export type { TreeSearchOptions } from "./hooks";
 export type { TreeDataItem, TreeDataItemWithMeta } from "./types";
 
 export { TreeBranchGuides } from "./TreeBranchGuides";

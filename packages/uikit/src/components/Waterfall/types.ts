@@ -1,7 +1,7 @@
 import { type TreeDataItem } from "../TreeView/types";
 
-/** A timeline row: an instant event (`time`) or a duration bar
- *  (`startTime` + `duration`). */
+/** A timeline row contains one instant (`time`), a stream of instants
+ *  (`eventTimes`), or an interval (`startTime` and `duration`). */
 export type LogItemType = TreeDataItem & {
   etype: "task" | "attempt" | "info" | "step";
   icon?: "history" | "file-code" | "bot" | "check-circle" | "pause-circle";
@@ -9,7 +9,16 @@ export type LogItemType = TreeDataItem & {
   startTime?: number;
   duration?: number;
   time?: number;
-  color?: "blue" | "green" | "orange" | "gray-light" | "gray-medium" | "purple";
+  /** Multiple instants on this row, in seconds. Takes priority over time and duration. */
+  eventTimes?: readonly number[];
+  color?:
+    | "blue"
+    | "green"
+    | "orange"
+    | "yellow"
+    | "gray-light"
+    | "gray-medium"
+    | "purple";
   isCollapsible?: boolean;
   hasStripes?: boolean;
   isHaltedStep?: boolean;

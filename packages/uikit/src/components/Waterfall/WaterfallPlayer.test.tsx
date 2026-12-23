@@ -3,7 +3,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Waterfall, type WaterfallPlayerProps, type WaterfallSignal } from './index'
-import { matchesSignal, nearestSample, sharedTopicPath, signalBounds, signalPath } from './signals'
+import { nearestSample, sharedTopicPath, signalScales, signalPath } from './signals'
+import { matchSignalNode, signalTree } from './signalTree'
 import { rulerTicks } from '../MediaTransport/usePlayhead'
 
 const topic = '/observations/ee_pose_follower_left_abs_se3'
@@ -141,6 +142,39 @@ it('lets a simulation run a single action and disables the whole ruler while loa
   key('ArrowLeft')
   expect(p.onSeek).not.toHaveBeenCalled()
 })
+it('keeps inspection independent from running an action', () => {
+  const run = vi.fn()
+  const p = render({ defaultView: 'timeline', onPhaseSelect: run })
+  key('ArrowRight')
+  expect(p.onSeek).toHaveBeenCalledExactlyOnceWith(1.1)
+  click('Curves')
+  click('Filter signals')
+  typeSearch('position')
+  click('Clear filter')
+  click('Timeline')
+  expect(run).not.toHaveBeenCalled()
+  expect(p.onTogglePlay).not.toHaveBeenCalled()
+  click('Lift')
+  expect(run).toHaveBeenCalledExactlyOnceWith(phases[1])
+  expect(p.onSeek).toHaveBeenCalledTimes(1)
+})
+
+it('scrubs a folded recording without opening the plot or running an action', () => {
+  const change = vi.fn()
+  const run = vi.fn()
+  const p = render({
+    disclosure: { expanded: false, onExpandedChange: change, scrubber: true },
+    onPhaseSelect: run,
+  })
+  const slider = $('[data-slot=media-scrubber] [role=slider]')
+  expect(slider.getAttribute('aria-valuenow')).toBe('1')
+  key('ArrowRight')
+  expect(p.onSeek).toHaveBeenCalledExactlyOnceWith(1.1)
+  expect(change).not.toHaveBeenCalled()
+  expect(run).not.toHaveBeenCalled()
+  expect(p.onTogglePlay).not.toHaveBeenCalled()
+})
+
 it('displays empty data without fabricated readings or phases', () => {
   render({ signals: [], phases: [] })
   expect($('[role=status]').textContent).toBe('No samples')
@@ -152,17 +186,20 @@ it('displays empty data without fabricated readings or phases', () => {
 it('searches the complete measurement and command paths independent of display labels', () => {
   expect(sharedTopicPath(rows)).toBe('/observations/')
   expect(sharedTopicPath([...rows, { ...row, topic: 'unrelated' }])).toBe('')
-  expect(matchesSignal(row, targetTopic)).toBe(true)
-  expect(matchesSignal(row, 'POSITION left')).toBe(true)
-  expect(matchesSignal(row, 'position right')).toBe(false)
-  expect(matchesSignal(row, '[')).toBe(false)
+  const [node] = signalTree([row], [])
+  const matches = (query: string) =>
+    matchSignalNode(node, { query, regex: null, isCaseSensitive: false })
+  expect(matches(targetTopic)).toBe(true)
+  expect(matches('POSITION left')).toBe(true)
+  expect(matches('position right')).toBe(false)
+  expect(matches('[')).toBe(false)
 })
 it('uses sample times, shares bounds and leaves gaps', () => {
   expect(nearestSample([0, 1, 1.4], 1.3)).toBe(2)
   expect(nearestSample([0, 1, 1.4], 1.5)).toBe(-1)
   expect(nearestSample([], 0.1)).toBe(-1)
-  expect(signalBounds(row)).toEqual([0, 68])
-  expect(signalBounds({ ...row, range: [-20, 60] })).toEqual([-20, 60])
+  expect(signalScales([row], []).get(row.id)?.range).toEqual([0, 68])
+  expect(signalScales([{ ...row, range: [-20, 60] }], []).get(row.id)?.range).toEqual([-20, 60])
   expect(signalPath([0, 1, 2, 3], [0, 1, NaN, 2], [0, 3], [0, 2])).toBe('M0 100L333.33 50M1000 0')
 })
 it('preserves a one-sample force spike during reduction', () => {
@@ -182,4 +219,196 @@ it('keeps the endpoints and uses whole frame ticks when stepping by one', () => 
   expect(rulerTicks(10, 140)).toEqual([0, 5, 10])
   expect(rulerTicks(10, 294, 0.01, 12)).toEqual([0, 5, 10])
   expect(rulerTicks(10, 100, 0.01, 12)).toEqual([0])
+})
+const branch = [{ id: 'joints', label: 'Joints', defaultExpanded: false }]
+function joint(id: string, value: number): WaterfallSignal {
+  return {
+    id,
+    quantity: id,
+    part: 'Arm',
+    parentId: 'joints',
+    unit: 'rad',
+    time: [0, 1],
+    axes: [{ label: id, measured: [0, value], target: [0, value * 2] }],
+  }
+}
+function typeSearch(value: string) {
+  const input = $('input[aria-label="Search topics"]') as HTMLInputElement
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+const tracks = () => [...el.querySelectorAll<HTMLElement>('[data-waterfall-track]')]
+const ranges = () => tracks().map((x) => [Number(x.dataset.yMin), Number(x.dataset.yMax)])
+
+it('unfolds each vector in place and keeps all axes on its original domain', () => {
+  const p = render({ signals: [row] })
+  const button = $('button[aria-label="Left · Position"]')
+  const parentKey = vi.fn()
+  el.addEventListener('keydown', parentKey)
+  const arrow = (key: string) =>
+    act(() => {
+      button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    })
+  button.focus()
+  arrow('ArrowRight')
+  expect(document.activeElement).toBe(button)
+  expect(values()).toEqual(['Measured 25', 'Measured 28', 'Measured 20'])
+  expect(ranges()).toEqual([
+    [0, 68],
+    [0, 68],
+    [0, 68],
+  ])
+  expect(el.querySelectorAll('[data-axis-label="Z"]')).toHaveLength(1)
+  arrow('ArrowLeft')
+  expect(document.activeElement).toBe(button)
+  expect(ranges()).toEqual([[0, 68]])
+  expect(p.onSeek).not.toHaveBeenCalled()
+  expect(parentKey).not.toHaveBeenCalled()
+})
+
+it('searches a tensor by axis, restores choices and shares bounds with hidden commands', () => {
+  const signals = [row, joint('J3', -24), joint('J4', 1)]
+  render({ groups: branch, signals })
+  click('Filter signals')
+  typeSearch('left position z')
+  expect(values()).toEqual(['Measured 20'])
+  expect(ranges()).toEqual([[0, 68]])
+  typeSearch('J4')
+  expect($('[data-waterfall-group="joints"] .wf-count').textContent).toBe('1/2')
+  expect(ranges()).toEqual([[-48, 2]])
+  click('Joints')
+  expect(tracks()).toHaveLength(0)
+  typeSearch('J3')
+  typeSearch('J4')
+  expect(ranges()).toEqual([[-48, 2]])
+  click('Clear filter')
+  expect(ranges()).toEqual([[0, 68]])
+  expect($('[aria-label="Joints"]').getAttribute('aria-expanded')).toBe('false')
+})
+
+it('keeps groups separate by units even for one reused range object', () => {
+  const range = [0, 1] as const
+  const signals = [
+    { ...joint('J1', 0), range },
+    { ...joint('J2', 1), range, unit: 'mm' },
+  ]
+  render({ groups: branch, signals })
+  expect(el.querySelector('.wf-scale')).toBeNull()
+  const scales = signalScales(
+    [
+      joint('A', 1),
+      { ...joint('B', 200), unit: 'mm' },
+      { ...joint('C', 36), scaleGroup: false },
+      { ...joint('D', -2), scaleGroup: 'both' },
+      { ...joint('E', 3), parentId: null, scaleGroup: 'both' },
+    ],
+    branch
+  )
+  expect([...scales.values()].map((x) => x.range)).toEqual([
+    [0, 2],
+    [0, 400],
+    [0, 72],
+    [-4, 6],
+    [-4, 6],
+  ])
+})
+
+it('prunes empty branches before laying out guides and restores a search-only channel', () => {
+  const groups = [
+    { ...branch[0], defaultExpanded: true },
+    { id: 'loads', label: 'Loads' },
+  ]
+  const signals = [
+    joint('J1', 1),
+    { ...joint('J2', 20), collapsed: true },
+    { ...joint('J3', 4), parentId: 'loads', collapsed: true },
+  ]
+  render({ groups, signals })
+  expect(el.querySelectorAll('[data-waterfall-group]')).toHaveLength(1)
+  expect(el.querySelector('[data-tree-trunk]')).toBeNull()
+  expect(ranges()).toEqual([[0, 40]])
+  click('Filter signals')
+  typeSearch('J3')
+  expect(ranges()).toEqual([[0, 8]])
+  render({ groups, signals, searchable: false })
+  expect(ranges()).toEqual([[0, 40]])
+  expect(el.querySelector('[aria-label="Search topics"]')).toBeNull()
+})
+
+it('handles late signals, nested branches, invalid regex and repeated typed buffer updates', () => {
+  const groups = [
+    { id: 'arm', label: 'Arm' },
+    { ...branch[0], parentId: 'arm' },
+  ]
+  const measured = new Float32Array([1, 2])
+  const signal = { ...joint('J1', 1), range: [0, 100] as const, axes: [{ label: 'J1', measured }] }
+  render({ signals: [], groups, phases: [] })
+  render({ signals: [signal], groups })
+  expect(tracks()).toHaveLength(0)
+  click('Joints')
+  const path = () => $('[data-axis="J1"] path').getAttribute('d')
+  const before = path()
+  measured[1] = 68
+  render({ signals: [{ ...signal }], groups })
+  expect(path()).not.toBe(before)
+  expect(values()[0]).toContain('68')
+  click('Filter signals')
+  click('Use regular expression')
+  typeSearch('[')
+  expect($('input').getAttribute('aria-invalid')).toBe('true')
+  typeSearch('^j(1)$')
+  expect(tracks()).toHaveLength(1)
+  click('Case sensitive')
+  expect(tracks()).toHaveLength(0)
+  click('Clear filter')
+  expect(tracks()).toHaveLength(1)
+})
+
+it('maintains one transport through folding and opening, including search and selected axis', () => {
+  const change = vi.fn()
+  const settings = (expanded: boolean) => ({
+    disclosure: { expanded, onExpandedChange: change },
+    leading: <span>Speed</span>,
+  })
+  const playback = render(settings(true))
+  click('Filter signals')
+  typeSearch('left position')
+  click('Collapse waterfall')
+  expect(change).toHaveBeenCalledWith(false)
+  render({ ...settings(false), playback })
+  expect(el.querySelectorAll('[data-media-transport]')).toHaveLength(1)
+  expect($('.wf-window').hidden).toBe(true)
+  render({ ...settings(true), playback })
+  expect(($('input') as HTMLInputElement).value).toBe('left position')
+  expect(values()[0]).toContain('25')
+  expect(playback.onTogglePlay).not.toHaveBeenCalled()
+  expect(playback.onSeek).not.toHaveBeenCalled()
+})
+
+it('supports a timeline of lanes without an empty top action', () => {
+  render({ signals: [], phases: [], lanes: [{ id: 'robot', label: 'Robot', intervals: phases }] })
+  expect(el.querySelectorAll('.wf-lane')).toHaveLength(1)
+  expect($('[data-waterfall-player]').dataset.view).toBe('timeline')
+  expect($('.wf-lane-title').textContent).toBe('Robot')
+})
+
+it('leaves modified navigation keys alone on a vector disclosure', () => {
+  const p = render({ signals: [row] })
+  const button = $('button[aria-label="Left · Position"]')
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+      [modifier]: true,
+    })
+    act(() => {
+      button.dispatchEvent(event)
+    })
+    expect(event.defaultPrevented).toBe(false)
+  }
+  expect(button.getAttribute('aria-expanded')).toBe('false')
+  expect(p.onSeek).not.toHaveBeenCalled()
 })

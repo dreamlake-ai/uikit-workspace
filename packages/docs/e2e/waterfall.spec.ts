@@ -4,8 +4,13 @@ test("wide reading headings fit above compact Waterfall columns", async ({
   page,
 }) => {
   await page.goto("/components/waterfall");
+  await expect(page.locator("[data-dyna-topics]")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 20000 },
+  );
   const player = page.locator("[data-dyna-topics] [data-waterfall-player]");
-  await expect(player.locator("[data-waterfall-row]")).toHaveCount(8);
+  await expect(player.locator("[data-waterfall-row]")).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
 
   for (const width of [234, 298, 299, 370, 371, 404, 455, 456, 588, 598]) {
@@ -55,5 +60,163 @@ test("wide reading headings fit above compact Waterfall columns", async ({
     expect(result.after).toEqual(result.before);
     expect(result.units).toBeGreaterThan(0);
     expect(result.clipped, `clipped units at ${width}px`).toEqual([]);
+  }
+});
+
+test("signed joint angles keep their precision and fit side by side", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  await expect(page.locator("[data-dyna-topics]")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 20000 },
+  );
+  const player = page.locator("[data-dyna-topics] [data-waterfall-player]");
+  await player.getByRole("button", { name: "Joints", exact: true }).click();
+  const joint = player.locator('[data-waterfall-row="right-j1"]');
+  await expect(joint).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  // Coffee Pick stores angles in degrees. Exercise those wider numbers in
+  // the same inserts as Dyna, keeping their screen-reader labels intact.
+  const results = await joint.evaluate((row) => {
+    const root = row.closest<HTMLElement>("[data-waterfall-player]")!;
+    const value = (column: string, text: string) => {
+      const cell = row.querySelector(column)!;
+      const number = Array.from(cell.childNodes).find(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      )!;
+      number.textContent = text;
+      const range = document.createRange();
+      range.selectNodeContents(number);
+      return () => range.getBoundingClientRect();
+    };
+    const measured = value(".np-measured", "−131.4");
+    const target = value(".np-target", "−130.8");
+    const name = row.querySelector(".wf-name")!;
+    const plot = row.querySelector(".wf-plot")!;
+    const widths = [220, 234, 296, 298, 299, 320, 370, 371, 455, 456, 588, 598];
+    return widths.map((width) => {
+      root.style.width = width + "px";
+      return {
+        width,
+        gap: target().left - measured().right,
+        afterName: measured().left - name.getBoundingClientRect().right,
+        beforePlot: plot.getBoundingClientRect().left - target().right,
+      };
+    });
+  });
+  for (const result of results) {
+    const at = `at ${result.width}px`;
+    expect(result.gap, `angle spacing ${at}`).toBeGreaterThanOrEqual(3);
+    expect(result.afterName, `name spacing ${at}`).toBeGreaterThan(0);
+    expect(result.beforePlot, `plot spacing ${at}`).toBeGreaterThan(0);
+  }
+});
+
+test("search restores open branches and keeps both arms on the same scale", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  await expect(page.locator("[data-dyna-topics]")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 20000 },
+  );
+  const p = page.locator("[data-dyna-topics] [data-waterfall-player]");
+  const button = (name: string) => p.getByRole("button", { name, exact: true });
+  const joints = button("Joints");
+  const before = p.locator("[data-transport-time=current]");
+  await expect(before).toHaveText("2.60s");
+  await joints.press("ArrowRight");
+  await expect(joints).toHaveAttribute("aria-expanded", "true");
+  await expect(before).toHaveText("2.60s");
+  const plots = p.locator('[data-waterfall-row*="-j"] .wf-plot');
+  const scales = () =>
+    plots.evaluateAll((items) =>
+      Array.from(
+        new Set(
+          items.map((n) =>
+            [n.getAttribute("data-y-min"), n.getAttribute("data-y-max")].join(
+              ",",
+            ),
+          ),
+        ),
+      ),
+    );
+  await expect(plots).toHaveCount(14);
+  const scale = await scales();
+  expect(scale).toHaveLength(1);
+  expect(scale[0]).toMatch(/^-?[0-9.]+,-?[0-9.]+$/);
+  await joints.press("ArrowLeft");
+  await expect(plots).toHaveCount(0);
+  await button("Filter signals").click();
+  const query = p.getByLabel("Search topics");
+  await query.fill("J4");
+  await expect(plots).toHaveCount(2);
+  expect(await scales()).toEqual(scale);
+  await expect(p.locator('[data-waterfall-row="right-j4"]')).toBeVisible();
+  await button("Collapse waterfall").click();
+  await expect(button("Expand waterfall")).toBeVisible();
+  const slider = p.getByRole("slider", { name: "Seek", exact: true });
+  await expect(slider).toBeVisible();
+  await slider.press("ArrowRight");
+  await expect(before).toHaveText("2.62s");
+  await slider.press("ArrowLeft");
+  await expect(before).toHaveText("2.60s");
+  await expect(plots).toHaveCount(0);
+  await button("Expand waterfall").click();
+  await expect(query).toHaveValue("J4");
+  await expect(plots).toHaveCount(2);
+  await query.press("Escape");
+  await expect(joints).toHaveAttribute("aria-expanded", "false");
+  await expect(button("Filter signals")).toBeFocused();
+  await expect(before).toHaveText("2.60s");
+});
+
+test("opening a vector and changing views preserve the reading time", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  await expect(page.locator("[data-dyna-topics]")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 20000 },
+  );
+  const p = page.locator("[data-dyna-topics] [data-waterfall-player]");
+  const btn = (name: string) => p.getByRole("button", { name, exact: true });
+  const pos = btn("Left · Position");
+  await pos.click();
+  const plots = p.locator('[data-waterfall-row="left-position"] .wf-plot');
+  await expect(plots).toHaveCount(3);
+  expect(
+    await plots.evaluateAll((rows) =>
+      rows.map((row) => [
+        row.getAttribute("data-y-min"),
+        row.getAttribute("data-y-max"),
+      ]),
+    ),
+  ).toEqual(Array(3).fill(["-275", "420"]));
+  await expect(
+    p.locator('[data-waterfall-row="left-quaternion"] .wf-plot'),
+  ).toHaveAttribute("data-axis-count", "4");
+  await btn("Timeline").click();
+  await expect(p.locator("[data-waterfall-row]")).toHaveCount(0);
+  await expect(p.getByLabel("Phases", { exact: true })).toBeVisible();
+  await btn("Curves").click();
+  await expect(plots).toHaveCount(3);
+  await expect(p.locator("[data-transport-time=current]")).toHaveText("2.60s");
+  await expect(pos).toHaveAttribute("aria-expanded", "true");
+  await pos.click();
+  for (const side of ["left", "right"]) {
+    const row = p.locator(`[data-waterfall-row="${side}-position"]`);
+    const name = row
+      .locator(".wf-name-long:visible, .wf-name-short:visible")
+      .first();
+    await expect(name).toHaveText(side === "left" ? /^L Pos/ : /^R Pos/);
+    expect(
+      await name.evaluate((el) => el.getBoundingClientRect().width),
+    ).toBeGreaterThan(13);
   }
 });

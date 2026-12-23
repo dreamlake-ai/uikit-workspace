@@ -31,6 +31,8 @@ The `primary` and `secondary` highlight shares Tabs' `segment` pill token,
 recipe: the chip tint in light, `--uikit-segment-track` (a recess darker than the
 page) in dark, so the selected segment reads raised the same way in both.
 
+The highlight follows the selected button when a panel changes width or a label changes size. You can center the group or let it fill a row without measuring each button yourself.
+
 ## PillRadio & ChipMulti (outlined pills)
 
 A wrapping row of outlined pills for choosing from a short set: `PillRadio` for

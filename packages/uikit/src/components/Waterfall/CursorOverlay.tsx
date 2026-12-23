@@ -12,6 +12,7 @@ export interface TimelineCursorProps extends HTMLProps<HTMLDivElement> {
   color?: string;
   /** Whether to show the readout tooltip */
   showReadout?: boolean;
+  readoutWidth?: number;
   /** Whether to show magnet icon (only when showReadout is true) */
   showMagnet?: boolean;
   /** Readout variant - 'active' for interactive cursors, 'static' for fixed markers */
@@ -30,9 +31,13 @@ export function CursorOverlay({
   label,
   color,
   showReadout = false,
+  readoutWidth,
   showMagnet = false,
   variant = "active",
   zIndex = 20,
+  className,
+  style,
+  ...lineProps
 }: TimelineCursorProps) {
   const leftValue = `${left}%`;
 
@@ -44,10 +49,15 @@ export function CursorOverlay({
     <>
       {/* Cursor Line */}
       <div
-        className="pointer-events-none absolute top-0 z-75 h-full w-px"
+        {...lineProps}
+        className={cn(
+          "pointer-events-none absolute top-0 z-75 h-full w-px",
+          className,
+        )}
         style={{
           left: leftValue,
           backgroundColor: lineColor,
+          ...style,
           zIndex,
         }}
       />
@@ -74,10 +84,18 @@ export function CursorOverlay({
               "text-uikit-muted",
             ],
           )}
+          data-slot="waterfall-readout"
           style={{
-            left: leftValue,
+            left:
+              readoutWidth == null
+                ? leftValue
+                : `clamp(${readoutWidth / 2}px, ${leftValue}, 100% - ${readoutWidth / 2}px)`,
             transform: "translateX(-50%)",
-            minWidth: "11ch",
+            width: readoutWidth,
+            maxWidth: "100%",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            minWidth: readoutWidth == null ? "11ch" : undefined,
             zIndex,
           }}
         >

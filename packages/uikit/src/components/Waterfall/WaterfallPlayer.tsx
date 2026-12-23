@@ -1,8 +1,18 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useId,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import {
   ChartNoAxesCombined,
   Columns3,
-  ListFilter,
+  Search,
+  ChevronDown,
+  ChevronRight,
   X,
   Columns2,
   UnfoldVertical,
@@ -10,18 +20,22 @@ import {
 } from 'lucide-react'
 import {
   MediaTransport,
+  MediaScrubber,
   TransportSegments,
   useMediaKeys,
   type MediaTransportProps,
   type TransportSegment,
 } from '../MediaTransport'
 import { NumberPairHead } from '../NumberPair'
-import { SignalStrip } from './SignalStrip'
+import { TreeSearchBar } from '../TreeView/TreeSearchBar'
+import { SignalTreeRow } from './SignalTreeRow'
+import { useWaterfallTree } from './hooks/useWaterfallTree'
+import { signalTree, defaultExpanded, projectSignals, matchSignalNode } from './signalTree'
 import { alignedTime, clampTime, pct, usePlayhead } from '../MediaTransport/usePlayhead'
-import { matchesSignal, sharedTopicPath, type WaterfallSignal } from './signals'
+import { sharedTopicPath, type WaterfallSignal, type WaterfallGroup } from './signals'
 
 export type WaterfallView = 'curves' | 'timeline'
-export type { WaterfallAxis, WaterfallSignal } from './signals'
+export type { WaterfallAxis, WaterfallGroup, WaterfallSignal } from './signals'
 export type WaterfallPlayback = Omit<MediaTransportProps, 'timeline'> & {
   currentTime: number
   duration: number
@@ -34,6 +48,17 @@ export type WaterfallPlayback = Omit<MediaTransportProps, 'timeline'> & {
 export interface WaterfallPlayerProps {
   playback: WaterfallPlayback
   signals?: readonly WaterfallSignal[]
+  /** Optional branches shared by the signal labels, readings and plots. */
+  groups?: readonly WaterfallGroup[]
+  /** Fold the panel independently from switching Curves and Timeline. */
+  disclosure?: {
+    expanded: boolean
+    onExpandedChange: (expanded: boolean) => void
+    /** Preserve direct seeking in the folded transport, if the source supports it. */
+    scrubber?: boolean
+  }
+  /** Host controls such as playback speed. */
+  leading?: ReactNode
   /** Named phases use the same seconds as the signals. */
   phases?: readonly TransportSegment[]
   /** Optional additional rows of events in the timeline. */
@@ -60,11 +85,14 @@ export interface WaterfallPlayerProps {
   'aria-label'?: string
 }
 
-const empty: readonly WaterfallSignal[] = []
+const empty: readonly never[] = []
 const stamp = (time: number) => time.toFixed(2) + ' s'
 export function WaterfallPlayer({
   playback,
   signals = empty,
+  groups = empty,
+  disclosure,
+  leading,
   phases = [],
   lanes = [],
   defaultView = 'curves',
@@ -106,19 +134,37 @@ export function WaterfallPlayer({
   const [show, setShow] = useState(defaultReadings)
   const input = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState(false)
-  const [query, setQuery] = useState('')
+  const panelId = useId()
+  const panelOpen = disclosure?.expanded ?? true
   const shell = useRef<HTMLDivElement>(null)
   const filter = useRef<HTMLButtonElement>(null)
   const columns = readings ?? show
-  const canSwitch = !!phases.length && !!signals.length
-  const active = !phases.length ? 'curves' : !signals.length ? 'timeline' : (view ?? mode)
+  const hasTimeline = phases.length > 0 || lanes.length > 0
+  const canSwitch = hasTimeline && !!signals.length
+  const active = !hasTimeline ? 'curves' : !signals.length ? 'timeline' : (view ?? mode)
   const curves = active === 'curves'
   const hasLabels = curves || lanes.length > 0
   const prefix = useMemo(() => sharedTopicPath(signals), [signals])
-  const rows = useMemo(
-    () => signals.filter((s) => (query.trim() ? matchesSignal(s, query) : !s.collapsed)),
-    [signals, query]
+  const nodes = useMemo(
+    () => (curves && panelOpen ? signalTree(signals, groups) : []),
+    [signals, groups, curves, panelOpen]
   )
+  const {
+    visibleData: rows,
+    expandedItems,
+    toggleItem,
+    renderLabel,
+    hasActiveSearch,
+    searchProps,
+  } = useWaterfallTree({
+    data: nodes,
+    searchable,
+    defaultExpanded,
+    matchItem: matchSignalNode,
+    project: projectSignals,
+  })
+  const last = useMemo(() => new Set(rows.filter((n) => n.isLast).map((n) => n.id)), [rows])
+  const { isRegexValid, searchResultsCount } = searchProps
   const { surface, at, ticks, ruler, clear } = usePlayhead({
     length,
     time: here,
@@ -130,7 +176,7 @@ export function WaterfallPlayer({
     formatTime,
     formatTick,
     label: seekLabel,
-    view: active,
+    view: panelOpen ? active : 'folded',
   })
   const selectView = (next: WaterfallView) => {
     if (next === active) return
@@ -155,7 +201,7 @@ export function WaterfallPlayer({
   )
   const closeFilter = () => {
     setSearch(false)
-    setQuery('')
+    searchProps.setSearchQuery('')
     filter.current?.focus()
   }
   return (
@@ -166,6 +212,7 @@ export function WaterfallPlayer({
       data-waterfall=""
       data-waterfall-player=""
       data-view={active}
+      data-folded={!panelOpen || undefined}
       data-tall={tall}
       data-readings={columns}
       data-labels={hasLabels}
@@ -173,14 +220,27 @@ export function WaterfallPlayer({
       className={'wf-player ' + (className ?? '')}
     >
       <div className="wf-toolbar">
+        {leading}
         <MediaTransport compact {...controls} disabled={disabled} />
         <div className="wf-clock" data-waterfall-time="">
           <span data-transport-time="current">{formatTime(at)}</span>
           <span aria-hidden="true">/</span>
           <span data-transport-time="duration">{formatTime(length)}</span>
         </div>
-        <span className="wf-spacer" />
-        {curves && (
+        {!panelOpen && disclosure?.scrubber ? (
+          <MediaScrubber
+            value={here}
+            duration={length}
+            step={tick}
+            onSeek={seek}
+            label={seekLabel}
+            disabled={disabled}
+            className="wf-scrubber"
+          />
+        ) : (
+          <span className="wf-spacer" />
+        )}
+        {curves && panelOpen && (
           <button
             type="button"
             className="wf-tool"
@@ -196,7 +256,7 @@ export function WaterfallPlayer({
             )}
           </button>
         )}
-        {curves && (
+        {curves && panelOpen && (
           <button
             type="button"
             className="wf-tool wf-eye"
@@ -212,7 +272,7 @@ export function WaterfallPlayer({
             <span>Readings</span>
           </button>
         )}
-        {canSwitch && (
+        {canSwitch && panelOpen && (
           <div className="wf-switch" role="group" aria-label="Waterfall view">
             {(['curves', 'timeline'] as const).map((v) => {
               const Icon = v === 'curves' ? ChartNoAxesCombined : Columns3
@@ -234,8 +294,51 @@ export function WaterfallPlayer({
           </div>
         )}
         {tools}
+        {disclosure && (
+          <button
+            type="button"
+            className="wf-tool"
+            aria-expanded={panelOpen}
+            aria-controls={panelId}
+            aria-label={panelOpen ? 'Collapse waterfall' : 'Expand waterfall'}
+            onClick={() => disclosure.onExpandedChange(!panelOpen)}
+          >
+            {panelOpen ? (
+              <ChevronDown aria-hidden size={16} />
+            ) : (
+              <ChevronRight aria-hidden size={16} />
+            )}
+          </button>
+        )}
       </div>
-      <div className="wf-window">
+      {curves && panelOpen && search && searchable && (
+        <div
+          className="wf-search"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              e.stopPropagation()
+              closeFilter()
+            }
+          }}
+        >
+          <TreeSearchBar
+            {...searchProps}
+            inputRef={input}
+            inputLabel="Search topics"
+            className="wf-query"
+            showResultCount={false}
+          />
+          <span role="status">
+            {!isRegexValid
+              ? 'Invalid pattern'
+              : hasActiveSearch
+                ? searchResultsCount + (searchResultsCount === 1 ? ' match' : ' matches')
+                : ''}
+          </span>
+        </div>
+      )}
+      <div className="wf-window" id={panelId} hidden={!panelOpen}>
         <div
           className="wf-surface"
           style={{ '--wf-position': pct(at, length || 1) } as CSSProperties}
@@ -263,29 +366,13 @@ export function WaterfallPlayer({
                         aria-label={search ? 'Clear filter' : 'Filter signals'}
                         title={search ? 'Clear filter' : 'Filter signals'}
                       >
-                        {search ? <X size={13} /> : <ListFilter size={14} />}
+                        {search ? <X size={13} /> : <Search size={14} />}
                       </button>
                     )}
-                    {search ? (
-                      <input
-                        type="search"
-                        aria-label="Search topics"
-                        ref={input}
-                        placeholder="Filter topics"
-                        value={query}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') closeFilter()
-                        }}
-                        onChange={(e) => setQuery(e.currentTarget.value)}
-                      />
-                    ) : (
-                      <>
-                        <span className="wf-prefix" title={prefix || 'Signals'}>
-                          {prefix || 'Signals'}
-                        </span>
-                        {columns && <NumberPairHead label="" variant="insert" />}
-                      </>
-                    )}
+                    <span className="wf-prefix" title={prefix || 'Signals'}>
+                      {prefix || 'Signals'}
+                    </span>
+                    {columns && <NumberPairHead label="" variant="insert" />}
                   </>
                 ) : (
                   <span className="wf-prefix">Phases</span>
@@ -296,37 +383,46 @@ export function WaterfallPlayer({
           </div>
           {curves ? (
             rows.length ? (
-              rows.map((row) => (
-                <SignalStrip
-                  row={row}
+              rows.map((node) => (
+                <SignalTreeRow
+                  key={node.id}
+                  node={node}
+                  last={last}
+                  expanded={expandedItems.has(node.id)}
+                  toggle={toggleItem}
+                  highlight={renderLabel}
                   at={at}
-                  key={row.id}
-                  from={0}
-                  to={length || 1}
+                  duration={length || 1}
                   readings={columns}
-                  selection={chosen[row.id]}
+                  selection={node.kind !== 'group' ? chosen[node.row.id] : undefined}
                   onAxis={chooseAxis}
                 />
               ))
             ) : (
               <div className="wf-empty" role="status">
-                {query ? 'No matching signals' : 'No samples'}
+                {hasActiveSearch
+                  ? isRegexValid
+                    ? 'No matching signals'
+                    : 'Check your regular expression'
+                  : 'No samples'}
               </div>
             )
           ) : (
             <div className="wf-phases">
-              <div className="wf-lane">
-                {hasLabels && <span className="wf-lane-title">Action</span>}
-                <TransportSegments
-                  segments={phases}
-                  currentTime={at}
-                  duration={length}
-                  disabled={disabled}
-                  activeId={activePhaseId}
-                  onSelect={onPhaseSelect ?? ((s) => seek(s.start))}
-                  aria-label="Phases"
-                />
-              </div>
+              {phases.length > 0 && (
+                <div className="wf-lane">
+                  {hasLabels && <span className="wf-lane-title">Action</span>}
+                  <TransportSegments
+                    segments={phases}
+                    currentTime={at}
+                    duration={length}
+                    disabled={disabled}
+                    activeId={activePhaseId}
+                    onSelect={onPhaseSelect ?? ((s) => seek(s.start))}
+                    aria-label="Phases"
+                  />
+                </div>
+              )}
               {lanes.map((l) => (
                 <div className="wf-lane" key={l.id}>
                   <span className="wf-lane-title">{l.label}</span>

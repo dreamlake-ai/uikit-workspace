@@ -22,6 +22,9 @@ export type TreeSearchBarProps = {
   className?: string;
   /** Set false when the surrounding view has its own search summary. */
   showResultCount?: boolean;
+  /** Give the input its own accessible name and focus it when a panel opens. */
+  inputLabel?: string;
+  inputRef?: React.Ref<HTMLInputElement>;
 };
 
 /** Search input for {@link TreeView}, with case-sensitive and regex toggles.
@@ -37,22 +40,29 @@ export function TreeSearchBar({
   searchResultsCount,
   className,
   showResultCount = true,
+  inputLabel = "Search entries",
+  inputRef,
 }: TreeSearchBarProps) {
   return (
     <div className={cn("shrink-0 font-uikit-ui", className)}>
       <InputRoot
         type="text"
         placeholder="Search..."
-        aria-label="Search entries"
+        aria-label={inputLabel}
+        aria-invalid={!isRegexValid}
+        ref={inputRef}
         size="sm"
-        className="flex-1"
-        inputClassName={cn(!isRegexValid && "text-uikit-tone-red")}
+        className="@container/tree-search flex-1"
+        inputClassName={cn(
+          "@max-[108px]/tree-search:text-uikit-10",
+          !isRegexValid && "text-uikit-tone-red",
+        )}
         value={searchQuery}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
           setSearchQuery(e.target.value)
         }
       >
-        <InputSlot side="left">
+        <InputSlot side="left" className="@max-[154px]/tree-search:hidden">
           <Search className="text-uikit-muted size-4 stroke-1" />
         </InputSlot>
         {/* Flex, so the slot is exactly as tall as the buttons in it. As a
@@ -80,7 +90,7 @@ export function TreeSearchBar({
                     // pointer is on it; on/off has to survive the pointer
                     // leaving, which colour alone cannot do here because
                     // hover already uses it.
-                    "rounded-uikit-badge mr-1 px-1 py-px transition-colors hover:text-uikit-ink",
+                    "@max-[108px]/tree-search:px-0 @max-[108px]/tree-search:mr-0 rounded-uikit-badge mr-1 px-1 py-px transition-colors hover:text-uikit-ink",
                     isCaseSensitive ? "bg-uikit-ink-6" : "",
                   )}
                 >
@@ -97,7 +107,7 @@ export function TreeSearchBar({
                   aria-pressed={isRegex}
                   onClick={() => setIsRegex((prev) => !prev)}
                   className={cn(
-                    "rounded-uikit-badge px-1 py-px transition-colors hover:text-uikit-ink",
+                    "@max-[108px]/tree-search:px-0 rounded-uikit-badge px-1 py-px transition-colors hover:text-uikit-ink",
                     isRegex && "bg-uikit-ink-6",
                   )}
                 >

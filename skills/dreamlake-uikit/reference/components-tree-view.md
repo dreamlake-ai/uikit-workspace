@@ -76,6 +76,12 @@ A custom `renderLabel` receives the full name, even for a long path.
 You can shorten the visible name without changing what search matches.
 Without a renderer the tree keeps the last nine characters visible when it can.
 
+To search a second field such as a topic path, pass `matchItem` to
+`useTreeSearch`. Use `inputLabel` on `TreeSearchBar` to name the field.
+Set `showResultCount={false}` if the tree already shows counts on its
+branches. [Waterfall](/components/waterfall/) uses the same search field
+for its signal tree.
+
 ## Quiet rows
 
 Three opt-outs tune the tree for dense sidebars (the Dream Studio repos list

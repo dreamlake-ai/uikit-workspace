@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { type TreeDataItem, type TreeDataItemWithMeta } from "./types";
 
 /** Get all descendant node IDs of a node. */
@@ -102,110 +102,104 @@ export function getAdjacentSelectionState<T extends TreeDataItem>(
   return { hasPrevSelected, hasNextSelected };
 }
 
-/** Tree search with label highlighting + ancestor path inclusion. */
+export interface TreeSearchOptions {
+  query: string;
+  isCaseSensitive: boolean;
+  /** Compiled once per search. Null for literal searches. */
+  regex: RegExp | null;
+}
+
+/** Tree search with label highlighting and the ancestor path of each match. */
 export function useTreeSearch<T extends TreeDataItem>({
   data,
   searchQuery,
   isCaseSensitive = false,
   isRegex = false,
+  matchItem,
 }: {
   data: T[];
   searchQuery: string;
   isCaseSensitive?: boolean;
   isRegex?: boolean;
+  /** Optionally search additional fields. Only direct matches count. */
+  matchItem?: (item: T, options: TreeSearchOptions) => boolean;
 }) {
-  const [isRegexValid, setIsRegexValid] = useState(true);
+  const pattern = useMemo(() => {
+    if (!searchQuery) return null;
+    try {
+      return new RegExp(
+        isRegex
+          ? searchQuery
+          : searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        isCaseSensitive ? "" : "i",
+      );
+    } catch {
+      return null;
+    }
+  }, [searchQuery, isCaseSensitive, isRegex]);
 
-  const { filteredData, matchingIds, searchResultsCount } = useMemo(() => {
-    const dataMap = new Map(data.map((item) => [item.id, item]));
-    if (!searchQuery) {
-      return {
-        filteredData: data,
-        matchingIds: new Set<string>(),
-        searchResultsCount: 0,
-      };
-    }
-    const matchingAndAncestorIds = new Set<string>();
-    const directMatchIds = new Set<string>();
-    let regex: RegExp | null = null;
-    if (isRegex) {
-      try {
-        regex = new RegExp(searchQuery, isCaseSensitive ? "" : "i");
-        if (!isRegexValid) setIsRegexValid(true);
-      } catch {
-        if (isRegexValid) setIsRegexValid(false);
-        return {
-          filteredData: [],
-          matchingIds: new Set<string>(),
-          searchResultsCount: 0,
-        };
-      }
-    }
-    data.forEach((item) => {
-      let labelMatches = false;
-      if (regex) {
-        labelMatches = regex.test(item.label);
-      } else {
-        const source = isCaseSensitive ? item.label : item.label.toLowerCase();
-        const query = isCaseSensitive ? searchQuery : searchQuery.toLowerCase();
-        labelMatches = source.includes(query);
-      }
-      if (labelMatches) {
-        directMatchIds.add(item.id);
-        matchingAndAncestorIds.add(item.id);
-        let current = item.parentId;
-        while (current) {
-          const parent = dataMap.get(current);
-          if (parent) {
-            matchingAndAncestorIds.add(parent.id);
-            current = parent.parentId;
-          } else break;
-        }
-      }
-    });
-    const filtered = data.filter((item) => matchingAndAncestorIds.has(item.id));
-    return {
-      filteredData: filtered,
-      matchingIds: directMatchIds,
-      searchResultsCount: directMatchIds.size,
+  const { filteredData, matchingIds } = useMemo(() => {
+    const matchingIds = new Set<string>();
+    if (!searchQuery) return { filteredData: data, matchingIds };
+    if (!pattern) return { filteredData: [], matchingIds };
+
+    const parents = new Map(data.map((item) => [item.id, item.parentId]));
+    const included = new Set<string>();
+    const options = {
+      query: searchQuery,
+      isCaseSensitive,
+      regex: isRegex ? pattern : null,
     };
-  }, [searchQuery, data, isCaseSensitive, isRegex, isRegexValid]);
+    for (const item of data) {
+      if (!(matchItem ? matchItem(item, options) : pattern.test(item.label)))
+        continue;
+      matchingIds.add(item.id);
+      let id: string | null = item.id;
+      while (id != null && !included.has(id)) {
+        included.add(id);
+        id = parents.get(id) ?? null;
+      }
+    }
+    return {
+      filteredData: data.filter((item) => included.has(item.id)),
+      matchingIds,
+    };
+  }, [searchQuery, isCaseSensitive, isRegex, data, pattern, matchItem]);
 
   const renderLabel = useCallback(
     (label: string, itemId: string) => {
-      if (!searchQuery || !isRegexValid || !matchingIds.has(itemId))
-        return label;
-      let regex;
-      try {
-        regex = new RegExp(`(${searchQuery})`, isCaseSensitive ? "g" : "gi");
-      } catch {
-        return label;
+      if (!pattern || !matchingIds.has(itemId)) return label;
+      const parts: ReactNode[] = [];
+      let offset = 0;
+      // Regex capture groups aren't pieces of the label. Use only whole matches.
+      for (const hit of label.matchAll(
+        new RegExp(pattern.source, pattern.flags + "g"),
+      )) {
+        const index = hit.index!;
+        if (hit[0].length === 0) continue;
+        parts.push(label.slice(offset, index));
+        parts.push(
+          <span
+            key={index}
+            className="rounded-uikit-badge bg-uikit-tone-amber/30"
+          >
+            {hit[0]}
+          </span>,
+        );
+        offset = index + hit[0].length;
       }
-      const parts = label.split(regex);
-      return (
-        <>
-          {parts.map((part, i) =>
-            i % 2 === 1 ? (
-              <span
-                key={i}
-                className="rounded-uikit-badge bg-uikit-tone-amber/30"
-              >
-                {part}
-              </span>
-            ) : (
-              part
-            ),
-          )}
-        </>
-      );
+      if (!offset) return label;
+      parts.push(label.slice(offset));
+      return <>{parts}</>;
     },
-    [searchQuery, isCaseSensitive, isRegexValid, matchingIds],
+    [pattern, matchingIds],
   );
 
   return {
     filteredData,
-    searchResultsCount,
-    isRegexValid,
+    matchingIds,
+    searchResultsCount: matchingIds.size,
+    isRegexValid: !searchQuery || pattern !== null,
     renderLabel,
     hasActiveSearch: !!searchQuery,
   };
@@ -230,9 +224,7 @@ export function useTreeState<T extends TreeDataItem>({
       // expand chevron, which shows whenever a row has descendants) — no
       // explicit `isCollapsible` flag required.
       const parentIds = new Set(
-        data
-          .map((item) => item.parentId)
-          .filter((p): p is string => p != null),
+        data.map((item) => item.parentId).filter((p): p is string => p != null),
       );
       data.forEach((item) => parentIds.has(item.id) && initial.add(item.id));
     }

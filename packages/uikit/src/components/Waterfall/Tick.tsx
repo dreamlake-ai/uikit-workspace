@@ -24,12 +24,8 @@ export function Tick({
     return null;
   }
 
-  // Keep label visible even when tick is near edges
-  const labelHalfWidthPercent = 3;
-  const clampedCenterPercent = Math.min(
-    100 - labelHalfWidthPercent,
-    Math.max(labelHalfWidthPercent, naturalCenterPercent),
-  );
+  // Clamp just the text. At the edges the tick stays at the exact time.
+  const half = label.length * 3.5 + 4;
 
   return (
     <>
@@ -41,9 +37,10 @@ export function Tick({
       {/* Label */}
       {label && (
         <div
+          data-slot="waterfall-tick-label"
           className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 px-1 backdrop-blur-sm"
           style={{
-            left: `${clampedCenterPercent}%`,
+            left: `clamp(${half}px, ${naturalCenterPercent}%, 100% - ${half}px)`,
             zIndex,
           }}
         >
