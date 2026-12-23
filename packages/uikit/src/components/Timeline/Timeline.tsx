@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { cn } from "../../lib/utils";
 import {
   TransportButton,
+  TransportSegments,
+  type TransportSegment,
   useMediaKeys,
   PlaySharp,
   PauseSharp,
@@ -27,6 +29,11 @@ export interface TimelineProps {
   onPlaybackRateChange?: (rate: number) => void;
   playbackRates?: readonly number[];
   formatValue?: (value: number) => string;
+  /** Named intervals on this timeline's clock, in frames or time units. */
+  segments?: readonly TransportSegment[];
+  activeSegmentId?: string | null;
+  /** Override the default jump to the start of the selected interval. */
+  onSegmentSelect?: (segment: TransportSegment) => void;
   /** Scrubbing, stepping and jumping pause playback by default. */
   pauseOnSeek?: boolean;
   disabled?: boolean;
@@ -49,6 +56,9 @@ export function Timeline({
   onPlaybackRateChange,
   playbackRates = [0.25, 0.5, 1, 1.5, 2],
   formatValue = String,
+  segments,
+  activeSegmentId,
+  onSegmentSelect,
   pauseOnSeek = true,
   disabled = false,
   className,
@@ -95,6 +105,7 @@ export function Timeline({
       aria-label={label}
       tabIndex={blocked ? -1 : 0}
       data-timeline=""
+      data-segmented={segments?.length && !invalid ? "" : undefined}
       aria-disabled={blocked || undefined}
       className={cn(
         "min-w-0 w-full text-uikit-ink outline-none focus-visible:ring-2 focus-visible:ring-uikit-accent",
@@ -134,13 +145,28 @@ export function Timeline({
           className="min-w-0 flex-1 px-1"
           data-timeline-track=""
           data-dragging={dragging || undefined}
-          onPointerDownCapture={() => {
-            if (!blocked) setDragging(true);
+          onPointerDownCapture={(event) => {
+            if (
+              !blocked &&
+              !(event.target as Element).closest("[data-transport-segment]")
+            )
+              setDragging(true);
           }}
           onPointerUpCapture={() => setDragging(false)}
           onPointerCancelCapture={() => setDragging(false)}
           onLostPointerCapture={() => setDragging(false)}
         >
+          {segments?.length && !invalid ? (
+            <TransportSegments
+              segments={segments}
+              origin={start}
+              currentTime={current}
+              duration={end - start}
+              activeId={activeSegmentId}
+              disabled={blocked}
+              onSelect={onSegmentSelect ?? ((segment) => seek(segment.start))}
+            />
+          ) : null}
           <Slider
             value={[current]}
             min={start}

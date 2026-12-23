@@ -1,4 +1,11 @@
-import { type ReactNode, useEffect, useState, useRef, useId } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useState,
+  useRef,
+  useId,
+  useMemo,
+} from "react";
 
 import { ResizeDivider } from "../ResizableLayout/ResizeDivider";
 import { cn } from "../../lib/utils";
@@ -12,7 +19,7 @@ import { TimelineEvent } from "./TimelineEvent";
 import { TimelineProcessBar } from "./TimelineProcessBar";
 import { TimeRuleEventDot } from "./TimeRuleEventDot";
 import { type LogItemType, type LogItemWithMeta } from "./types";
-import { leftWedgeClasses, rightWedgeClasses } from "./utils";
+import { formatDuration, leftWedgeClasses, rightWedgeClasses } from "./utils";
 import { LeftWedge, RightWedge } from "./Wedges";
 import { WheelZoomContext } from "./WheelZoomContext";
 import {
@@ -31,9 +38,58 @@ import {
 export * from "./types";
 export * from "./utils";
 
+export interface WaterfallRowContext {
+  /** Time under the pointer (including snap), or the supplied playhead when idle. */
+  time: number | null;
+  panelWidth: number;
+  prefix: string;
+}
+
+/** Use complete path components only. Searching or collapsing a row must
+ * never change which part of the label the header represents. */
+function sharedPrefix(items: LogItemType[], requested?: string): string {
+  if (!requested || !items.length) return "";
+  if (requested !== "auto") {
+    return items.every(
+      ({ label }) =>
+        label.startsWith(requested) && label.length > requested.length,
+    )
+      ? requested
+      : "";
+  }
+  if (items.length < 2) return "";
+  const first = items[0].label;
+  let end = first.length;
+  for (let i = 1; i < items.length; i++) {
+    const next = items[i].label;
+    end = Math.min(end, next.length);
+    let j = 0;
+    while (j < end && first[j] === next[j]) j++;
+    end = j;
+    if (end <= 1) return "";
+  }
+  const slash = first.lastIndexOf("/", end - 1);
+  return slash > 0 && items.every(({ label }) => label.length > slash + 1)
+    ? first.slice(0, slash + 1)
+    : "";
+}
+
 export interface WaterfallProps {
   logData: LogItemType[];
   temporalCursor?: number;
+  /** Show a shared slash path once, or provide an exact, shared prefix. */
+  labelPrefix?: string;
+  /** Shorten the text after the prefix. Search always uses the full original label. */
+  formatRowLabel?: (label: string, context: WaterfallRowContext) => string;
+  /** Header for the left pane. Include context.prefix when using labelPrefix. */
+  renderRowHeader?: (context: WaterfallRowContext) => ReactNode;
+  /** Add a reading or other compact content after the row's existing actions. */
+  renderRowInsert?: (
+    item: LogItemWithMeta,
+    context: WaterfallRowContext,
+  ) => ReactNode;
+  /** Draw inside a duration bar. Return null to keep the standard bar and duration. */
+  renderRowTrack?: (item: LogItemWithMeta) => ReactNode;
   /** Initial list width in pixels; changing this prop resets the requested width. */
   panelWidth?: number;
   /** Enable the draggable/keyboard list divider (default: true). */
@@ -73,6 +129,11 @@ export interface WaterfallProps {
  */
 export function Waterfall({
   logData,
+  labelPrefix,
+  formatRowLabel,
+  renderRowHeader,
+  renderRowInsert,
+  renderRowTrack,
   temporalCursor,
   onTemporalCursorChange,
   getIcon,
@@ -122,7 +183,6 @@ export function Waterfall({
     setRequestedWidth(next);
     if (next !== previous) onPanelWidthChange?.(next);
   };
-  const [visibleLogData, setVisibleLogData] = useState<LogItemWithMeta[]>([]);
   const [temporalMarkers, setTemporalMarkers] = useState<number[]>([]);
 
   // Search state
@@ -162,16 +222,16 @@ export function Waterfall({
     isRegex,
   });
 
-  // Update visible log data when filtered data changes
-  useEffect(() => {
-    // If there's an active search, use filtered data, otherwise use visible data
-    const dataToUse = hasActiveSearch
-      ? dataWithMeta.filter((item) =>
-          filteredData.some((f) => f.id === item.id),
-        )
-      : visibleData;
-    setVisibleLogData(dataToUse as LogItemWithMeta[]);
+  // Keep both panes on the same row set, including ancestors of search hits.
+  const visibleLogData = useMemo(() => {
+    if (!hasActiveSearch) return visibleData;
+    const ids = new Set(filteredData.map(({ id }) => id));
+    return dataWithMeta.filter(({ id }) => ids.has(id));
   }, [filteredData, visibleData, dataWithMeta, hasActiveSearch]);
+  const prefix = useMemo(
+    () => sharedPrefix(logData, labelPrefix),
+    [logData, labelPrefix],
+  );
 
   const {
     viewStart,
@@ -185,6 +245,9 @@ export function Waterfall({
     setViewStart,
     setViewDuration,
     cursorVisible,
+    cursorTime,
+    activeTemporalCursor,
+    handleTimelineClick,
     cursorPosition,
     cursorLabel,
     showMagnet,
@@ -197,26 +260,162 @@ export function Waterfall({
     temporalCursor,
   });
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  const dragOrigin = useRef<{ x: number; y: number } | null>(null);
+  const [gutter, setGutter] = useState(0);
+  const showHeader = !!(prefix || renderRowHeader);
+  // A classic scrollbar consumes layout space. ResizeObserver also catches
+  // the gutter appearing when a search clears or a group expands.
+  useEffect(() => {
+    const list = panelRef.current?.querySelector<HTMLElement>(
+      "[data-waterfall-list]",
+    );
+    if (!showHeader || !list) return;
+    const sync = () =>
+      setGutter(Math.max(0, list.offsetWidth - list.clientWidth));
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [showHeader]);
+
+  const playhead = Number.isFinite(activeTemporalCursor)
+    ? activeTemporalCursor
+    : null;
+  const context: WaterfallRowContext = {
+    panelWidth: effectiveWidth,
+    prefix,
+    time: cursorVisible ? cursorTime : playhead,
+  };
+  // Only draw labels that fit. Outside ticks used to crowd the first and last labels.
+  const plotWidth =
+    containerWidth === null ? Infinity : containerWidth - effectiveWidth;
+  let lastPixel = -Infinity;
+  const rulerTicks = ticks.map(({ time, label }) => {
+    const pct = timeToPercent(time);
+    if (pct < 0 || pct > 100) return { time, label: "" };
+    if (plotWidth === Infinity) return { time, label };
+    const center = (plotWidth * pct) / 100;
+    const half = label.length * 3.5 + 3;
+    if (
+      center - half <= lastPixel ||
+      center - half < -3 ||
+      center + half > plotWidth + 3
+    )
+      return { time, label: "" };
+    lastPixel = center + half + 3;
+    return { time, label };
+  });
+  const showCount = hasActiveSearch && isRegexValid;
+  const entries = renderRowInsert
+    ? visibleLogData.map((item) => {
+        const insert = renderRowInsert(item, context);
+        return insert == null || insert === false
+          ? item
+          : {
+              ...item,
+              actions: (
+                <>
+                  {item.actions}
+                  <span
+                    data-waterfall-insert=""
+                    className="inline-flex shrink-0 items-center"
+                  >
+                    {insert}
+                  </span>
+                </>
+              ),
+            };
+      })
+    : visibleLogData;
+  const rowLabel = (label: string, id: string) => {
+    const name = label.slice(prefix.length);
+    const text = formatRowLabel?.(name, context) ?? name;
+    return (
+      <span title={label} data-waterfall-label={label}>
+        {text !== label && <span className="sr-only">{label}</span>}
+        <span aria-hidden={text !== label || undefined}>
+          {renderLabel(text, id)}
+        </span>
+      </span>
+    );
+  };
+  const cursorInView = Math.max(
+    viewStart,
+    Math.min(viewStart + viewDuration, playhead ?? viewStart),
+  );
+  const mark = (time: number) => {
+    if (onTemporalCursorChange) onTemporalCursorChange(time);
+    else setTemporalMarkers((prev) => [...prev, time]);
+  };
+
   return (
     <TooltipProvider>
       <SyncScrollProvider>
         <div
+          data-waterfall=""
           ref={containerRef}
           className={cn(
             "bg-uikit-panel text-uikit-ink rounded-[var(--radius)] mx-auto flex h-full min-h-0 w-full flex-col overflow-hidden font-uikit-ui shadow-uikit-soft",
             className,
           )}
         >
+          {showHeader && (
+            <div
+              data-waterfall-header=""
+              className="text-uikit-muted border-uikit-faint/50 flex h-7 shrink-0 items-stretch border-b text-xs"
+            >
+              <div
+                className="border-uikit-faint/50 grid shrink-0 items-center overflow-hidden border-r"
+                style={{
+                  width: effectiveWidth,
+                  container: "waterfall-panel / inline-size",
+                }}
+                title={prefix || undefined}
+              >
+                <div
+                  className="grid min-w-0 px-2"
+                  style={{ marginInlineEnd: gutter }}
+                >
+                  {renderRowHeader ? (
+                    renderRowHeader(context)
+                  ) : (
+                    <span className="truncate font-uikit-mono">{prefix}</span>
+                  )}
+                </div>
+              </div>
+              <div className="flex min-w-0 flex-1 items-center justify-between gap-2 px-2">
+                <span className="truncate">
+                  {showCount
+                    ? searchResultsCount +
+                      (searchResultsCount === 1 ? " result" : " results")
+                    : null}
+                </span>
+                <span
+                  data-waterfall-time=""
+                  className="shrink-0 font-uikit-mono tabular-nums"
+                >
+                  {context.time == null ? "" : formatDuration(context.time)}
+                </span>
+              </div>
+            </div>
+          )}
           {/* Header Section with Search and Timeline Ruler */}
           <div className="relative flex h-full min-h-0 flex-row items-stretch">
             {/* Search Bar and Tree View */}
             <div
+              data-waterfall-entries=""
+              ref={panelRef}
               id={panelId}
               className="border-uikit-faint/50 relative flex h-full min-w-0 flex-none flex-col overflow-hidden border-r"
-              style={{ width: effectiveWidth }}
+              style={{
+                width: effectiveWidth,
+                container: "waterfall-panel / inline-size",
+              }}
             >
               <TreeSearchBar
                 className="p-1"
+                showResultCount={!showHeader}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 isCaseSensitive={isCaseSensitive}
@@ -226,23 +425,26 @@ export function Waterfall({
                 isRegexValid={isRegexValid}
                 searchResultsCount={searchResultsCount}
               />
-              <SyncScroll className="flex-1 overflow-y-auto">
+              <SyncScroll
+                data-waterfall-list=""
+                className="flex-1 overflow-y-auto"
+              >
                 <TreeView
                   className="[&_[data-tree-row]]:rounded-r-none"
-                  data={
-                    hasActiveSearch
-                      ? dataWithMeta.filter((item) =>
-                          filteredData.some((f) => f.id === item.id),
-                        )
-                      : visibleData
-                  }
+                  data={entries}
                   getIcon={getIcon}
                   expandedItems={expandedItems}
                   onToggleItem={toggleItem}
                   onItemHover={setHoveredId}
                   hoveredId={hoveredId}
                   hasDescendants={hasDescendants}
-                  renderLabel={renderLabel}
+                  renderLabel={
+                    prefix || formatRowLabel
+                      ? rowLabel
+                      : hasActiveSearch
+                        ? renderLabel
+                        : undefined
+                  }
                 />
               </SyncScroll>
             </div>
@@ -275,25 +477,83 @@ export function Waterfall({
                 <ResizeDivider
                   axis="x"
                   size={12}
-                  onResize={(delta) => resizePanel(liveWidthRef.current + delta)}
+                  onResize={(delta) =>
+                    resizePanel(liveWidthRef.current + delta)
+                  }
                 />
               </div>
             )}
             <div
+              data-waterfall-axis=""
+              onPointerDownCapture={(e) => {
+                dragOrigin.current = { x: e.clientX, y: e.clientY };
+              }}
+              onClickCapture={(e) => {
+                const start = dragOrigin.current;
+                dragOrigin.current = null;
+                // Releasing a scroll drag over the same trace is also a DOM click.
+                if (
+                  start &&
+                  e.detail > 0 &&
+                  Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4
+                ) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+              }}
               ref={timelineContainerRef}
               className="overflow-y-none scrollbar-hide relative flex h-full min-w-0 flex-1 cursor-crosshair flex-col overflow-x-hidden pl-px active:cursor-grabbing"
             >
               {/* Timeline Ruler */}
-              <div className="sticky top-0">
+              <div
+                className="sticky top-0 focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:-outline-offset-2"
+                {...(onTemporalCursorChange && {
+                  role: "slider",
+                  tabIndex: 0,
+                  "aria-label": "Time in view",
+                  "aria-valuemin": viewStart,
+                  "aria-valuemax": viewStart + viewDuration,
+                  "aria-valuenow": cursorInView,
+                  "aria-valuetext": formatDuration(cursorInView),
+                  onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+                    const step =
+                      10 ** (Math.floor(Math.log10(viewDuration)) - 2);
+                    const direction =
+                      event.key === "ArrowRight" || event.key === "ArrowUp"
+                        ? 1
+                        : event.key === "ArrowLeft" || event.key === "ArrowDown"
+                          ? -1
+                          : 0;
+                    let next = cursorInView;
+                    if (direction)
+                      next += direction * step * (event.shiftKey ? 10 : 1);
+                    else if (event.key === "Home") next = viewStart;
+                    else if (event.key === "End")
+                      next = viewStart + viewDuration;
+                    else return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onTemporalCursorChange(
+                      Math.max(
+                        viewStart,
+                        Math.min(viewStart + viewDuration, next),
+                      ),
+                    );
+                  },
+                })}
+                onClick={
+                  onTemporalCursorChange ? handleTimelineClick : undefined
+                }
+              >
                 <div className="border-uikit-faint/50 relative h-8 border-b">
                   {/* Timeline markers */}
-                  {ticks.map((marker, ind) => (
+                  {rulerTicks.map((marker, ind) => (
                     <Tick
                       key={marker.time}
                       time={marker.time}
                       label={marker.label}
                       timeToPercent={timeToPercent}
-                      zIndex={ind < ticks.length - 1 ? 10 : 0}
+                      zIndex={ind < rulerTicks.length - 1 ? 10 : 0}
                     />
                   ))}
                   {/* Key event dots */}
@@ -304,6 +564,14 @@ export function Waterfall({
                     />
                   ))}
                 </div>
+                {!showHeader && showCount && (
+                  <div
+                    aria-hidden="true"
+                    className="text-uikit-10 invisible pb-1"
+                  >
+                    0 results
+                  </div>
+                )}
               </div>
               {/* Timeline Content */}
               <WheelZoomContext
@@ -345,6 +613,7 @@ export function Waterfall({
                     return item.time === undefined ? (
                       // Render TimelineProcessBar for duration events
                       <TimelineProcessBar
+                        track={renderRowTrack?.(item)}
                         index={index}
                         key={item.id}
                         item={item}
@@ -352,9 +621,7 @@ export function Waterfall({
                         hoverRadiusClass={hoverRadiusClass}
                         onMouseEnter={() => setHoveredId(item.id)}
                         onMouseLeave={() => setHoveredId(null)}
-                        onClick={(time: number) => {
-                          setTemporalMarkers((prev) => [...prev, time]);
-                        }}
+                        onClick={mark}
                         viewStart={viewStart}
                         viewWindow={viewDuration}
                         timeToPercent={timeToPercent}
@@ -368,9 +635,7 @@ export function Waterfall({
                         hoverRadiusClass={hoverRadiusClass}
                         onMouseEnter={() => setHoveredId(item.id)}
                         onMouseLeave={() => setHoveredId(null)}
-                        onClick={(time: number) => {
-                          setTemporalMarkers((prev) => [...prev, time]);
-                        }}
+                        onClick={mark}
                         timeToPercent={timeToPercent}
                         index={index}
                       />
@@ -442,6 +707,14 @@ export function Waterfall({
                 </div>
               ))}
 
+              {playhead != null &&
+                playhead >= viewStart &&
+                playhead <= viewStart + viewDuration && (
+                  <CursorOverlay
+                    left={timeToPercent(playhead)}
+                    color="var(--uikit-accent)"
+                  />
+                )}
               {/*Interactive cursor with readout */}
               {cursorVisible && (
                 <CursorOverlay

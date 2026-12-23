@@ -15,6 +15,42 @@ names and tooltips.
 When the slider has focus, the arrows adjust the time by `timeline.step`
 and Home / End seek to the first or last frame.
 
+## Name the steps
+
+Use `timeline.segments` when someone wants to jump to a particular step.
+Each label sits above the part of the slider it covers. In the player
+above, click **Lift**. The playhead moves to 4 seconds.
+
+```tsx
+<MediaTransport
+  playing={playing}
+  onTogglePlay={toggle}
+  timeline={{
+    currentTime: time, duration: 10, onSeek: setTime,
+    segments: [
+      { id: "reach", label: "Reach", start: 0 },
+      { id: "grasp", label: "Grasp", start: 2 },
+      { id: "lift", label: "Lift", start: 4 },
+      { id: "release", label: "Release", start: 8 },
+    ],
+  }}
+/>
+```
+
+To run one action in a simulation, pass `timeline.onSegmentSelect`.
+It receives the selected segment. Your controller decides when the action
+ends. Use `activeSegmentId` to highlight the running action and set it to
+`null` when the controller stops.
+
+A segment ends at the next start or at the end of the timeline. Set
+`end` in seconds to leave a gap. An interval that overlaps the next
+one stops at the next start. Use `shortLabel` for narrow segments.
+The full `label` is still available to screen readers.
+
+If you already have a seek bar, render `TransportSegments` above it.
+Pass `segments`, `currentTime` and `duration` on the same clock.
+Add `onSelect` to make the labels buttons.
+
 ## Compact
 
 Use `compact` for a toolbar. It reduces the play button from 36px to
@@ -49,6 +85,9 @@ its own tooltip and action.
 | `step`        | `number`                   | `0.1`                                | Slider increment in seconds.                                        |
 | `formatTime`  | `(time: number) => string` | `mm:ss`, with hours for longer clips | Formats both timestamps and the value read by assistive technology. |
 | `seekLabel`   | `string`                   | `"Seek"`                             | Accessible name for the slider.                                     |
+| `segments` | `readonly TransportSegment[]` | — | Named intervals with `id`, `label`, `start` and optional `end`, `shortLabel`, `title` and `disabled`. |
+| `activeSegmentId` | `string \| null` | Follows the time | Choose the active interval, or pass `null` for none. |
+| `onSegmentSelect` | `(segment) => void` | Seek if possible | Handle an action. Without this callback or `onSeek`, labels are read-only. |
 
 ### TransportButton
 

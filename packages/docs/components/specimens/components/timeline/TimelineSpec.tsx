@@ -19,6 +19,12 @@ export function TimelineSpec() {
         playbackRate={rate}
         onPlaybackRateChange={setRate}
         label="Example clip"
+        segments={[
+          { id: "reach", label: "Reach", shortLabel: "Go", start: 940 },
+          { id: "grasp", label: "Grasp", shortLabel: "Grip", start: 945 },
+          { id: "lift", label: "Lift", start: 950 },
+          { id: "release", label: "Release", shortLabel: "Open", start: 956 },
+        ]}
         min={940}
         max={960}
         value={frame}

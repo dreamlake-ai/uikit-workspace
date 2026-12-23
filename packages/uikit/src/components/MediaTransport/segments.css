@@ -1,0 +1,129 @@
+[data-transport-rail] {
+  flex: 1 1 12rem;
+  min-width: 4rem;
+  display: flex;
+  flex-direction: column;
+}
+[data-transport-segments] {
+  position: relative;
+  min-width: 0;
+  height: var(--seg-height, 30px);
+  font: 500 12px/1.25 var(--font-uikit-ui, system-ui, sans-serif);
+}
+[data-transport-segment] {
+  position: absolute;
+  inset-block: 0;
+  container-type: inline-size;
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  background: transparent;
+  color: inherit;
+  padding: 0 0 3px;
+  min-width: 0;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  text-align: center;
+  white-space: nowrap;
+}
+button[data-transport-segment] {
+  cursor: pointer;
+}
+button[data-transport-segment]:enabled:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+button[data-transport-segment]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+button[data-transport-segment]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+[data-transport-segment] > span {
+  min-width: 0;
+  padding-inline: min(3px, 10%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-transport-segment] > .seg-short {
+  display: none;
+}
+@container (max-width: 74px) {
+  [data-transport-segment]:has(> .seg-short) > .seg-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  [data-transport-segment] > .seg-short {
+    display: block;
+  }
+}
+[data-transport-segment][aria-current='step'] {
+  font-weight: 650;
+}
+[data-transport-segment]::before,
+[data-transport-segment]::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 1px;
+  bottom: 1px;
+  height: 3px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+[data-transport-segment]::before {
+  right: 1px;
+  background: color-mix(in srgb, currentColor 17%, transparent);
+}
+[data-transport-segment]::after {
+  width: calc((100% - 2px) * var(--segment-progress));
+  background: var(--seg-fill, var(--uikit-accent, #4054c4));
+}
+
+/* Stack only the timestamp row when the elapsed time and the duration
+   would take most of the space away from the segment labels. */
+[data-media-transport][data-segmented] {
+  container: transport / inline-size;
+  min-width: min(100%, 12rem);
+}
+@container transport (max-width: 410px) {
+  [data-transport-timeline][data-segmented] {
+    display: grid;
+    flex: 1 1 9rem;
+    min-width: 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 4px;
+    padding-inline: 4px;
+  }
+  [data-transport-timeline][data-segmented] [data-transport-time='duration'] {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  [data-transport-timeline][data-segmented] [data-transport-rail] {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+
+[data-timeline][data-segmented] {
+  container: timeline / inline-size;
+}
+[data-timeline][data-segmented] [data-timeline-controls] {
+  align-items: end;
+}
+@container timeline (max-width: 400px) {
+  [data-timeline][data-segmented] [data-timeline-controls] {
+    display: grid;
+    grid-template-columns: repeat(3, 30px) 1fr;
+  }
+  [data-timeline][data-segmented] [data-timeline-track] {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  [data-timeline][data-segmented]
+    [data-timeline-controls]
+    > :last-child:not([data-timeline-track]) {
+    justify-self: end;
+  }
+}

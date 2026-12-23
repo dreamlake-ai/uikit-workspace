@@ -119,3 +119,33 @@ it("selects playback speed from a popover", () => {
   act(() => choice.click());
   expect(change).toHaveBeenCalledExactlyOnceWith(2);
 });
+
+it("positions segments on the source frame range and preserves seek behavior", () => {
+  const segments = [
+    { id: "reach", label: "Reach", start: 940 },
+    { id: "lift", label: "Lift", start: 950 },
+  ];
+  const props = render({ playing: true, segments, value: 950 });
+  const lift = container.querySelector<HTMLElement>(
+    '[data-transport-segment="lift"]',
+  )!;
+  expect(lift.style.left).toBe("50%");
+  expect(lift.style.width).toBe("50%");
+  expect(lift.getAttribute("aria-current")).toBe("step");
+  click("Lift");
+  expect(props.onValueChange).toHaveBeenCalledExactlyOnceWith(950);
+  expect(props.onPlayingChange).toHaveBeenCalledExactlyOnceWith(false);
+  const custom = render({
+    segments,
+    activeSegmentId: null,
+    onSegmentSelect: vi.fn(),
+  });
+  expect(container.querySelector('[aria-current="step"]')).toBeNull();
+  click("Lift");
+  expect(custom.onSegmentSelect).toHaveBeenCalledWith(segments[1]);
+  expect(custom.onValueChange).not.toHaveBeenCalled();
+  expect(custom.onPlayingChange).not.toHaveBeenCalled();
+  render({ segments, disabled: true, onSegmentSelect: custom.onSegmentSelect });
+  click("Reach");
+  expect(custom.onSegmentSelect).toHaveBeenCalledTimes(1);
+});

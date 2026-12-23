@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type LogItemWithMeta } from "./types";
 import { borderColorClasses, colorClasses, formatDuration } from "./utils";
 import { cn } from "../../lib/utils";
@@ -17,6 +18,7 @@ export interface TimelineEventBarProps {
   viewWindow: number;
   timeToPercent: (time: number) => number;
   index?: number;
+  track?: ReactNode;
 }
 
 /**
@@ -33,7 +35,9 @@ export function TimelineProcessBar({
   viewStart,
   viewWindow,
   timeToPercent,
+  track,
 }: TimelineEventBarProps) {
+  if (track === false) track = null;
   const viewEnd = viewStart + viewWindow;
   const isHaltedStep = item.isHaltedStep;
   const barStart = item.startTime;
@@ -92,8 +96,9 @@ export function TimelineProcessBar({
           <div
             className={cn(
               "rounded-uikit-badge absolute top-1/2 flex h-5 -translate-y-1/2 items-center justify-center overflow-hidden",
-              item.color && colorClasses[item.color],
-              item.hasStripes &&
+              track == null && item.color && colorClasses[item.color],
+              track == null &&
+                item.hasStripes &&
                 "bg-[repeating-linear-gradient(-45deg,transparent,transparent_4px,var(--shadow-inset)_4px,var(--shadow-inset)_8px)]",
               onClick && "cursor-pointer",
             )}
@@ -101,6 +106,7 @@ export function TimelineProcessBar({
               left: `${timeToPercent(item.startTime)}%`,
               width: `${(item.duration / viewWindow) * 100}%`,
             }}
+            data-waterfall-track={item.id}
             onClick={(e) => {
               if (onClick && item.startTime !== undefined) {
                 e.stopPropagation();
@@ -113,11 +119,14 @@ export function TimelineProcessBar({
                 onClick(clickTime);
               }
             }}
-          />
+          >
+            {track}
+          </div>
         )}
 
       {/* Visible Label for Execution Bar */}
-      {item.startTime !== undefined &&
+      {track == null &&
+        item.startTime !== undefined &&
         item.duration !== undefined &&
         !isHaltedStep &&
         (() => {
@@ -154,7 +163,8 @@ export function TimelineProcessBar({
         })()}
 
       {/* Start Circle */}
-      {item.startTime !== undefined &&
+      {track == null &&
+        item.startTime !== undefined &&
         item.duration !== undefined &&
         !isHaltedStep &&
         item.color && (

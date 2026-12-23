@@ -281,13 +281,28 @@ it("resizes through the real divider and keyboard within public bounds", () => {
   expect(separator().getAttribute("aria-controls")).toBeTruthy();
   act(() =>
     separator().firstElementChild!.dispatchEvent(
-      new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, buttons: 1, clientX: 300 }),
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        pointerId: 1,
+        buttons: 1,
+        clientX: 300,
+      }),
     ),
   );
   act(() =>
-    window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, buttons: 1, clientX: 350 })),
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerId: 1,
+        buttons: 1,
+        clientX: 350,
+      }),
+    ),
   );
-  act(() => window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 350 })));
+  act(() =>
+    window.dispatchEvent(
+      new PointerEvent("pointerup", { pointerId: 1, clientX: 350 }),
+    ),
+  );
   expect(panelSize()).toBe(350);
   expect(onPanelWidthChange).toHaveBeenLastCalledWith(350);
   resizeKey("ArrowRight");
@@ -353,4 +368,213 @@ it("can disable resizing and can reset width through panelWidth", () => {
   expect(panelSize()).toBe(400);
   renderResizable({ panelWidth: 400, resizable: false });
   expect(separator()).toBeNull();
+});
+
+const topics = [
+  {
+    id: "l",
+    parentId: null,
+    label: "/observations/gripper_follower_left_normalized",
+    etype: "info" as const,
+    startTime: 0,
+    duration: 10,
+    actions: createElement("span", null, "existing"),
+  },
+  {
+    id: "r",
+    parentId: null,
+    label: "/observations/gripper_follower_right_normalized",
+    etype: "info" as const,
+    startTime: 1,
+    duration: 9,
+  },
+];
+function typeQuery(value: string) {
+  const input = container.querySelector("input")!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+it("keeps the prefix stable and searches complete topics when labels are short", () => {
+  act(() =>
+    root.render(
+      createElement(Waterfall, {
+        logData: topics,
+        getIcon: () => null,
+        labelPrefix: "auto",
+        formatRowLabel: (name) =>
+          name.replace("_follower_", "…").replace("_normalized", ""),
+        renderRowHeader: ({ prefix }) => prefix,
+        renderRowInsert: (row) => (row.id === "l" ? row.label : null),
+      }),
+    ),
+  );
+  const header = () =>
+    container.querySelector("[data-waterfall-header]")!.textContent;
+  expect(header()).toBe("/observations/");
+  expect(
+    container.querySelector("[data-waterfall-label]")!.getAttribute("title"),
+  ).toBe(topics[0].label);
+  expect(container.textContent).toContain("gripper…left");
+  expect(container.textContent).toContain("existing");
+  expect(container.querySelectorAll("[data-waterfall-insert]")).toHaveLength(1);
+  typeQuery(topics[1].label);
+  expect(header()).toContain("/observations/1 result");
+  expect(container.querySelectorAll("[data-tree-row]")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-waterfall-track]")).toHaveLength(1);
+  expect(container.querySelector("[data-waterfall-insert]")).toBeNull();
+  expect(container.textContent).toContain("gripper…right");
+  typeQuery("");
+  expect(container.querySelectorAll("[data-waterfall-track]")).toHaveLength(2);
+});
+
+it.each([
+  { prefix: undefined, labels: ["a/left", "a/right"], header: null },
+  { prefix: "auto", labels: ["/foo/a", "/bar/b"], header: null },
+  { prefix: "auto", labels: ["a/one/C", "a/one/D"], header: "a/one/" },
+  { prefix: "auto", labels: ["a/foo"], header: null },
+  { prefix: "auto", labels: ["a/", "a/bar"], header: null },
+  { prefix: "arm_", labels: ["arm_left", "arm_right"], header: "arm_" },
+  { prefix: "arm_", labels: ["arm_left", "other"], header: null },
+])(
+  "only takes a complete common prefix ($labels)",
+  ({ prefix, labels, header }) => {
+    act(() =>
+      root.render(
+        createElement(Waterfall, {
+          logData: labels.map((label, i) => ({ ...topics[i], label })),
+          getIcon: () => null,
+          labelPrefix: prefix,
+        }),
+      ),
+    );
+    expect(
+      container.querySelector("[data-waterfall-header]")?.textContent ?? null,
+    ).toBe(header);
+    expect(container.querySelector("[data-waterfall-insert]")).toBeNull();
+  },
+);
+
+it("uses the snapped pointer time for all inserts and restores the controlled playhead on leave", () => {
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
+    fn(1);
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  const show = (temporalCursor?: number) =>
+    act(() =>
+      root.render(
+        createElement(Waterfall, {
+          logData: topics,
+          getIcon: () => null,
+          temporalCursor,
+          renderRowInsert: (_, { time }) =>
+            time == null ? "missing" : String(time),
+        }),
+      ),
+    );
+  const read = () =>
+    [...container.querySelectorAll("[data-waterfall-insert]")].map(
+      (el) => el.textContent,
+    );
+  show();
+  expect(read()).toEqual(["missing", "missing"]);
+  show(2.5);
+  expect(read()).toEqual(["2.5", "2.5"]);
+  const axis = container.querySelector("[data-waterfall-axis]")!;
+  act(() => {
+    axis.dispatchEvent(new MouseEvent("mouseenter"));
+    axis.dispatchEvent(new MouseEvent("mousemove", { clientX: 400 }));
+  });
+  expect(read()).toEqual(["5", "5"]);
+  act(() => {
+    axis.dispatchEvent(new MouseEvent("mousemove", { clientX: 38 }));
+  });
+  expect(read()).toEqual(["0", "0"]);
+  show(2.8);
+  expect(read()).toEqual(["0", "0"]);
+  act(() => {
+    axis.dispatchEvent(new MouseEvent("mouseleave"));
+  });
+  expect(read()).toEqual(["2.8", "2.8"]);
+});
+
+it("draws a custom track in a duration, keeps the default for null, and seeks on a click", () => {
+  const seek = vi.fn();
+  act(() =>
+    root.render(
+      createElement(Waterfall, {
+        logData: topics,
+        getIcon: () => null,
+        temporalCursor: 0,
+        renderRowTrack: (row) =>
+          row.id === "l"
+            ? createElement("svg", { "aria-label": "opening" })
+            : null,
+        onTemporalCursorChange: seek,
+      }),
+    ),
+  );
+  const track = container.querySelector('[data-waterfall-track="l"]')!;
+  expect(track.querySelector("svg")).toBeTruthy();
+  expect(container.textContent).toContain("9.000s");
+  expect(container.textContent).not.toContain("10.000s");
+  vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
+    left: 80,
+    width: 500,
+  } as DOMRect);
+  act(() => {
+    track.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, clientX: 330 }),
+    );
+  });
+  expect(seek).toHaveBeenCalledWith(5);
+  expect(container.textContent).not.toContain("T1");
+});
+
+it("allows arrow key seeking on a controlled ruler and ignores drag releases", () => {
+  const seek = vi.fn();
+  act(() =>
+    root.render(
+      createElement(Waterfall, {
+        logData: topics,
+        getIcon: () => null,
+        temporalCursor: 3,
+        onTemporalCursorChange: seek,
+        renderRowTrack: () => false,
+        renderRowInsert: () => false,
+      }),
+    ),
+  );
+  expect(container.querySelector("[data-waterfall-insert]")).toBeNull();
+  expect(container.textContent).toContain("10.000s");
+  const slider = container.querySelector('[aria-label="Time in view"]')!;
+  const key = (key: string, shiftKey = false) =>
+    act(() => {
+      slider.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, shiftKey }),
+      );
+    });
+  key("ArrowRight");
+  key("ArrowLeft", true);
+  expect(seek.mock.calls).toEqual([[3.1], [2]]);
+  const track = container.querySelector('[data-waterfall-track="l"]')!;
+  act(() => {
+    track.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 4, clientY: 20 }),
+    );
+    track.dispatchEvent(
+      new MouseEvent("click", {
+        bubbles: true,
+        clientX: 4,
+        clientY: 35,
+        detail: 1,
+      }),
+    );
+  });
+  expect(seek).toHaveBeenCalledTimes(2);
 });

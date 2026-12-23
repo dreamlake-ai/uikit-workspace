@@ -1,0 +1,136 @@
+/* Set the tokens on any ancestor to restyle. */
+[data-number-pair] {
+  position: relative;
+  --_measured: var(--np-measured, #3044a8);
+  --_target: var(--np-target, #94500a);
+  --_dim: var(--np-dim, #62626b);
+  --_track: var(--np-track, color-mix(in srgb, currentColor 13%, transparent));
+  --_mono: var(--np-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 52px;
+  column-gap: var(--np-gap, 8px);
+  align-items: baseline;
+  align-content: center;
+  min-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='dark'] [data-number-pair] {
+  --_measured: var(--np-measured, #aebcff);
+  --_target: var(--np-target, #f5bd6a);
+  --_dim: var(--np-dim, #b4b5be);
+}
+[data-number-pair][data-paired='false'] > .np-measured {
+  grid-column: 2 / 4;
+}
+[data-number-pair] > .np-label {
+  font-size: 12px;
+  line-height: 18px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-number-pair] small {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--_dim);
+}
+[data-number-pair] > .np-measured,
+[data-number-pair] > .np-target {
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--_mono);
+  letter-spacing: -0.02em;
+}
+[data-number-pair] > .np-measured {
+  color: var(--_measured);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+[data-number-pair] > .np-target {
+  color: var(--_target);
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-number-pair] > .np-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 2px;
+  margin: 3px 0 4px;
+  background: var(--_track);
+}
+[data-number-pair] > .np-track > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--np-value) * 100%);
+  background: var(--_measured);
+}
+[data-number-pair] > .np-track > b {
+  position: absolute;
+  top: -3px;
+  left: calc(var(--np-goal) * 100%);
+  width: 2px;
+  height: 8px;
+  translate: -50% 0;
+  background: var(--_target);
+}
+[data-number-pair].np-head {
+  min-height: 16px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+}
+[data-number-pair].np-head > span {
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 16px;
+}
+[data-number-pair].np-head > .np-label {
+  color: var(--_dim);
+}
+[data-number-pair]:not(.np-head)[data-variant='insert'] {
+  display: inline-grid;
+  grid-template-columns: var(--np-reading-width, 60px) var(--np-target-width, 48px);
+  min-height: 24px;
+}
+[data-number-pair]:not(.np-head)[data-variant='insert'] > .np-label {
+  overflow: hidden;
+  height: 1px;
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+}
+[data-number-pair]:not(.np-head)[data-variant='insert'] > .np-measured {
+  grid-column: 1;
+  font-size: 12px;
+}
+[data-number-pair]:not(.np-head)[data-variant='insert'] > .np-target {
+  font-size: 11px;
+}
+[data-number-pair] .np-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A row unit occupies space before both columns. Never shift the numbers
+   as units or target availability change between adjacent inserts. */
+[data-number-pair]:not(.np-head)[data-variant='insert']:has(.np-unit) {
+  grid-template-columns: auto var(--np-reading-width, 60px) var(--np-target-width, 48px);
+}
+[data-number-pair]:not(.np-head)[data-variant='insert']:has(.np-unit) > .np-measured {
+  grid-column: 2;
+}
+[data-number-pair]:not(.np-head)[data-variant='insert'] > .np-unit {
+  grid-area: 1 / 1;
+}
+[data-number-pair].np-head[data-variant='insert'] {
+  grid-template-columns: minmax(0, 1fr) var(--np-reading-width, 60px) var(--np-target-width, 48px);
+}
+[data-number-pair].np-head[data-variant='insert'] > .np-measured {
+  grid-column: 2;
+}

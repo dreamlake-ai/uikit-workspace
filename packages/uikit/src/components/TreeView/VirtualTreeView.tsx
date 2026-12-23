@@ -53,7 +53,7 @@ export function VirtualTreeView<T extends TreeDataItem>({
   onSelectionChange,
   hideExpand = false,
   hasDescendants = () => false,
-  renderLabel = (label) => label,
+  renderLabel,
   className,
   renderContextMenu,
   selectionMode = "multi",

@@ -8,6 +8,7 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Slider } from '../Slider'
+import { TransportSegments, type TransportSegment } from './TransportSegments'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip'
 import { PauseSharp, PlaySharp, SkipBackSharp, SkipForwardSharp } from '../VideoAnnotator/icons'
 
@@ -77,6 +78,12 @@ export interface TransportTimeline {
   step?: number
   formatTime?: (time: number) => string
   seekLabel?: string
+  /** Named intervals above the seek bar. By default selecting one seeks to its start. */
+  segments?: readonly TransportSegment[]
+  /** Pass null for no active action. Omit to track the current time. */
+  activeSegmentId?: string | null
+  /** Handle a segment as an action instead of seeking. */
+  onSegmentSelect?: (segment: TransportSegment) => void
 }
 
 function clock(seconds: number) {
@@ -96,25 +103,39 @@ function Timeline({ timeline, disabled }: { timeline: TransportTimeline; disable
   } = timeline
   const end = Number.isFinite(duration) ? Math.max(0, duration) : 0
   const value = Number.isFinite(currentTime) ? Math.max(0, Math.min(end, currentTime)) : 0
+  const slider = onSeek ? (
+    <Slider
+      className={timeline.segments?.length ? 'h-7 w-full' : 'h-7 min-w-16 flex-1'}
+      value={[value]}
+      max={end}
+      step={step > 0 && Number.isFinite(step) ? step : 0.1}
+      disabled={disabled || end === 0}
+      thumbLabel={seekLabel}
+      getValueText={formatTime}
+      onValueChange={([s]) => onSeek(Math.min(s, end))}
+    />
+  ) : null
   return (
     <div
       data-transport-timeline=""
+      data-segmented={timeline.segments?.length && end > 0 ? '' : undefined}
       className="flex min-w-fit grow items-center gap-3 whitespace-nowrap px-2 font-uikit-mono text-xs tabular-nums"
     >
       <span data-transport-time="current">{formatTime(value)}</span>
-      {onSeek ? (
-        <Slider
-          className="h-7 min-w-16 flex-1"
-          value={[value]}
-          max={end}
-          step={step > 0 && Number.isFinite(step) ? step : 0.1}
-          disabled={disabled || end === 0}
-          thumbLabel={seekLabel}
-          getValueText={formatTime}
-          onValueChange={([s]) => onSeek(Math.min(s, end))}
-        />
+      {timeline.segments?.length && end > 0 ? (
+        <div data-transport-rail="">
+          <TransportSegments
+            segments={timeline.segments}
+            activeId={timeline.activeSegmentId}
+            currentTime={value}
+            duration={end}
+            disabled={disabled}
+            onSelect={timeline.onSegmentSelect ?? (onSeek ? (s) => onSeek(s.start) : undefined)}
+          />
+          {slider}
+        </div>
       ) : (
-        <span aria-hidden="true">/</span>
+        (slider ?? <span aria-hidden="true">/</span>)
       )}
       <span data-transport-time="duration" className="text-uikit-muted">
         {formatTime(end)}
@@ -174,10 +195,11 @@ export function MediaTransport({
       className={cn(
         'inline-flex items-center gap-1',
         timeline && 'flex-wrap justify-center',
-        timeline?.onSeek && 'w-full',
+        (timeline?.onSeek || !!timeline?.segments?.length) && 'w-full',
         className
       )}
       data-media-transport=""
+      data-segmented={timeline?.segments?.length && timeline.duration > 0 ? '' : undefined}
     >
       {onSkip && (
         <TransportButton

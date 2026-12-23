@@ -1,11 +1,34 @@
 # Waterfall
 
-A timeline waterfall for run traces and profiling data. The component splits
-into two synced panes: a searchable **tree** of events on the left, and a
-zoomable **time axis** on the right. Each row is positioned against the same
-clock, so parent/child timing and overlap read at a glance.
+Use a Waterfall to see what happened at the same time. Each row has a
+name on the left and an interval or event on the right. Move along the
+time axis to compare rows at the same instant.
 
-Rows come in two shapes, decided by their fields:
+## Compare measurements with commands
+
+A robot can take a moment to follow a command. Play the example or choose
+**Grasp** and drag the slider. The dashed line shows the command. The solid line shows the measured
+opening a moment later. Both lines use the same scale within each row. Turn off **Show readings** to see when each topic has data.
+
+This example uses Dyna's topic names with **synthetic values and timing**.
+Each row pairs a `follower` measurement with the corresponding `leader`
+command. Both grippers report opening from 0 to 1. We show it as a
+percentage, where 100% means fully open. The other rows show joint 1
+in radians and the tool's height in millimeters.
+
+Search for `/observations/gripper_follower_left_normalized`. The shared
+`/observations/` path appears once above the rows. You can still search
+for the entire topic, even when the name on screen is short. Hover over
+a pair to see both paths.
+
+To add readings, pass `renderRowInsert`. It receives the row and the time
+under the pointer. When you leave the plot it follows `temporalCursor`
+again. The [Number Pair](/components/number-pair/) in each row uses the
+same time as the [playback controls](/components/media-transport/#name-the-steps).
+
+## Plot a run
+
+Choose a row type by the timing information you have.
 
 - **Duration bars** — rows with `startTime` + `duration` render as a bar
   spanning that interval.
@@ -17,10 +40,9 @@ Collapsible parents can be expanded and collapsed in the tree; the search bar
 at the top of the left pane filters rows by `label` (with case-sensitive and
 regex toggles).
 
-## Interaction
+## Inspect a run
 
-The time axis manages its own viewport, so the whole timeline is navigable
-without any external state:
+The Waterfall keeps track of the part of the run you can see.
 
 - **Zoom** — `Shift`/`Alt` + mouse wheel zooms the time axis in and out around
   the cursor. Tune the feel with `zoomFactor`, and clamp the range with
@@ -32,8 +54,11 @@ without any external state:
   its bounds. `resizable={false}` hides the divider.
 - **Pan** — drag horizontally (or use the navigation controls at the bottom)
   to scroll through time while staying at the current zoom.
-- **Mark** — click anywhere on a bar or the axis to drop a temporal marker
+- **Mark** — click a bar or event to drop a time marker
   (`T1`, `T2`, …) for measuring against. Click a marker again to remove it.
+  With `onTemporalCursorChange`, click a bar, event or the ruler to seek instead.
+  Focus the ruler and use the arrow keys to step through time. Hold Shift for larger steps.
+  Home and End seek to the edges of the visible window.
 - **Hover** — hovering a row in either pane highlights its counterpart in the
   other. The highlight is continuous across the divider: only the outside
   corners are rounded, including when hovering a whole subtree.
@@ -49,7 +74,7 @@ resizing clamps the visible width without discarding the request: the timeline
 keeps 120px, or half the width in containers narrower than 240px. The preferred
 minimum is relaxed when necessary.
 
-## Example
+## Trace an agent run
 
 A small agent run trace: a root task, two attempts, and the steps inside each.
 Duration bars use varied `color` tones; the halt, checkpoint, and completion
@@ -70,8 +95,13 @@ The `<Waterfall>` fills its container, so wrap it in a fixed-height element
 | `minPanelWidth` | `number` | `160` | Preferred minimum entry width in pixels, relaxed on narrow containers. |
 | `maxPanelWidth` | `number` | `Infinity` | Maximum entry width in pixels; timeline space is also reserved. |
 | `onPanelWidthChange` | `(width: number) => void` | — | Called after a user resize with the clamped pixel width. |
+| `labelPrefix` | `string` | — | Use `"auto"` for the shared folder path or supply an exact prefix common to all labels. |
+| `formatRowLabel` | `(name, context) => string` | — | Shorten the part after the prefix. Search uses the original label. |
+| `renderRowHeader` | `(context) => ReactNode` | — | Place a header above the list. Include `context.prefix` to display the common path. |
+| `renderRowInsert` | `(row, context) => ReactNode` | — | Append content after any existing row actions. Return `null` to skip a row. |
+| `renderRowTrack` | `(row) => ReactNode` | — | Fill a duration bar with your own trace. Return `null` for a standard bar. |
 | `temporalCursor`         | `number`                           | —               | Controlled time position of the interactive cursor.                 |
-| `onTemporalCursorChange` | `(time: number) => void`           | —               | Called as the cursor moves over the axis.                           |
+| `onTemporalCursorChange` | `(time: number) => void`           | —               | Called when you click a bar, event or ruler to seek.                           |
 | `hoveredId`              | `string \| null`                   | —               | Controlled hovered row id. Falls back to internal state if omitted. |
 | `onItemHover`            | `(id: string \| null) => void`     | —               | Called when the hovered row changes.                                |
 | `minWindow`              | `number`                           | `0.01`          | Minimum zoom window duration, in seconds.                           |
@@ -80,6 +110,11 @@ The `<Waterfall>` fills its container, so wrap it in a fixed-height element
 | `enabled`                | `boolean`                          | `true`          | Enable wheel pan/zoom handling.                                     |
 | `children`               | `ReactNode`                        | —               | Extra content rendered inside the timeline (e.g. custom overlays).  |
 | `className`              | `string`                           | —               | Extra classes on the outer wrapper.                                 |
+
+The row callbacks share a `WaterfallRowContext`. Its `time` is in seconds
+and is `null` without a pointer or playhead. `panelWidth` is the current
+list width in pixels. `prefix` stays the same while you search or collapse
+rows.
 
 ## Row shape — `LogItemType`
 

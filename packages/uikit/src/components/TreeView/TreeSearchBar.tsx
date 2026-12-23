@@ -20,6 +20,8 @@ export type TreeSearchBarProps = {
   isRegexValid: boolean;
   searchResultsCount: number;
   className?: string;
+  /** Set false when the surrounding view has its own search summary. */
+  showResultCount?: boolean;
 };
 
 /** Search input for {@link TreeView}, with case-sensitive and regex toggles.
@@ -34,12 +36,14 @@ export function TreeSearchBar({
   isRegexValid,
   searchResultsCount,
   className,
+  showResultCount = true,
 }: TreeSearchBarProps) {
   return (
     <div className={cn("shrink-0 font-uikit-ui", className)}>
       <InputRoot
         type="text"
         placeholder="Search..."
+        aria-label="Search entries"
         size="sm"
         className="flex-1"
         inputClassName={cn(!isRegexValid && "text-uikit-tone-red")}
@@ -60,6 +64,9 @@ export function TreeSearchBar({
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
+                  type="button"
+                  aria-label="Case sensitive"
+                  aria-pressed={isCaseSensitive}
                   onClick={() => setIsCaseSensitive((prev) => !prev)}
                   className={cn(
                     // Hover darkens the glyph; it does not paint a box. The
@@ -85,6 +92,9 @@ export function TreeSearchBar({
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
+                  type="button"
+                  aria-label="Use regular expression"
+                  aria-pressed={isRegex}
                   onClick={() => setIsRegex((prev) => !prev)}
                   className={cn(
                     "rounded-uikit-badge px-1 py-px transition-colors hover:text-uikit-ink",
@@ -99,7 +109,7 @@ export function TreeSearchBar({
           </TooltipProvider>
         </InputSlot>
       </InputRoot>
-      {searchQuery && isRegexValid && (
+      {showResultCount && searchQuery && isRegexValid && (
         <div className="flex justify-end px-2 pb-1">
           <span className="text-uikit-10 text-uikit-muted">
             {searchResultsCount} result{searchResultsCount !== 1 ? "s" : ""}
