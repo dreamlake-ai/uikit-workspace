@@ -64,7 +64,9 @@ it("only reports the compatibility identity on an enabled, active tmux connectio
   expect(register).not.toHaveBeenCalled();
   shell.dispose();
   let current = true;
-  const writer = terminalImages(term, () => current, reply, undefined, true);
+  const writer = terminalImages(term, () => current, reply, undefined, true, {
+    replyToKittyProbes: false,
+  });
   expect(register).toHaveBeenCalledWith(
     { prefix: ">", final: "q" },
     expect.any(Function),
@@ -86,6 +88,41 @@ it("only reports the compatibility identity on an enabled, active tmux connectio
     );
     writer.dispose();
     expect(dispose).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("lets remote hosts consume repeated capability probes silently across connections", () => {
+  const { term } = fixture();
+  const handlers: ((data: string) => boolean | Promise<boolean>)[] = [];
+  Object.assign(term.parser, {
+    registerOscHandler: (_code: number, handle: (data: string) => boolean) => {
+      handlers.push(handle);
+      return { dispose: vi.fn() };
+    },
+  });
+  const reply = vi.fn();
+  vi.stubGlobal("createImageBitmap", vi.fn());
+  try {
+    for (let connection = 0; connection < 2; connection++) {
+      const writer = terminalImages(term, () => true, reply, undefined, false, {
+        replyToKittyProbes: false,
+      });
+      const handle = handlers.at(-1)!;
+      expect(handle("i=31,s=1,v=1,a=q,t=d,f=24;AAAA")).toBe(true);
+      expect(handle("i=31,s=1,v=1,a=q,t=d,f=24;AAAA")).toBe(true);
+      expect(handle("i=42,s=1,v=1,a=q,t=d,f=24;AAAA")).toBe(true);
+      writer.dispose();
+      expect(handle("i=31,s=1,v=1,a=q,t=d,f=24;AAAA")).toBe(true);
+    }
+    expect(reply).not.toHaveBeenCalled();
+
+    // Other consumers retain their existing explicit negotiation behavior.
+    const legacy = terminalImages(term, () => true, reply);
+    handlers.at(-1)!("i=31,s=1,v=1,a=q,t=d,f=24;AAAA");
+    expect(reply).toHaveBeenCalledExactlyOnceWith("\x1b_Gi=31;OK\x1b\\");
+    legacy.dispose();
   } finally {
     vi.unstubAllGlobals();
   }
