@@ -67,6 +67,7 @@ export function terminalKittyStream(
   isCurrent: () => boolean,
   reply: (data: string) => void,
   tmuxGraphics = false,
+  replyToProbes = true,
 ) {
   let renderer: KittyImages | undefined;
   let disposed = false;
@@ -90,7 +91,11 @@ export function terminalKittyStream(
     if (!active() || typeof createImageBitmap !== "function") return true;
     const id = probeId(data);
     if (id) {
-      reply(`\x1b_Gi=${id};OK\x1b\\`);
+      // Remote transports may deliver a query after the application's probe
+      // reader has exited. Such hosts can consume it without injecting a late
+      // answer into the application's ordinary input. Image rendering remains
+      // independent of capability negotiation.
+      if (replyToProbes) reply(`\x1b_Gi=${id};OK\x1b\\`);
       return true;
     }
     if (data.length > 4352) return true;

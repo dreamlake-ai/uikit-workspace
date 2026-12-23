@@ -9,13 +9,20 @@ export function terminalImages(
   reply: (data: string) => void,
   preview?: (image: HTMLCanvasElement | null) => void,
   tmuxGraphics = false,
+  options: { replyToKittyProbes?: boolean } = {},
 ) {
   let disposed = false;
   const active = () => !disposed && isCurrent();
   const clearPreview = () => preview?.(null);
   const bufferChange = preview && terminal.buffer.onBufferChange(clearPreview);
   const prepare = terminalInlineImages(terminal, active, preview);
-  const kitty = terminalKittyStream(terminal, active, reply, tmuxGraphics);
+  const kitty = terminalKittyStream(
+    terminal,
+    active,
+    reply,
+    tmuxGraphics,
+    options.replyToKittyProbes ?? true,
+  );
   return {
     write(data: Uint8Array, consumed: () => void) {
       if (!active()) return consumed();
