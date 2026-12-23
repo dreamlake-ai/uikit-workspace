@@ -230,3 +230,54 @@ it("external scrolling clamps padding after the list and remeasures preceding la
   expect(list.querySelector("[data-row]")?.textContent).toBe("0");
   pane.remove();
 });
+
+it("keeps a removed row's height when its observer reports the detached wrapper", () => {
+  // Chromium reports a removed element as 0x0 before React's passive cleanup disconnects.
+  const observed = new Map<Element, ResizeObserverCallback>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        observed.set(target, this.callback);
+      }
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40);
+  content = 4000;
+  const list = render({
+    items: Array.from({ length: 100 }, (_, i) => i),
+    itemHeight: "dynamic",
+    estimatedItemHeight: 40,
+    hasMore: false,
+  });
+  const shell = list.querySelector("[data-virtual-flow-rows]") as HTMLElement;
+  const total = () =>
+    parseFloat(shell.style.paddingTop) +
+    parseFloat(shell.style.paddingBottom) +
+    shell.children.length * 40;
+  const scrollTo = (top: number) =>
+    act(() => {
+      list.scrollTop = top;
+      list.dispatchEvent(new Event("scroll", { bubbles: true }));
+    });
+  const report = (target: Element, height: number) =>
+    act(() =>
+      observed.get(target)!(
+        [{ target, contentRect: { height } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      ),
+    );
+  const first = shell.firstElementChild as HTMLElement;
+  scrollTo(2000);
+  expect(first.isConnected).toBe(false);
+  expect(total()).toBe(4000);
+  report(first, 0);
+  expect(total()).toBe(4000);
+  // A mounted row still records a new height.
+  scrollTo(0);
+  report(shell.firstElementChild!, 400);
+  scrollTo(2000);
+  expect(total()).toBe(4360);
+});
