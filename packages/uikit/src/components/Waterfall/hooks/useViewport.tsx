@@ -63,8 +63,7 @@ export function useViewport({
 
   // Cursor state
   const [cursorVisible, setCursorVisible] = useState(false);
-  const [cursorPosition, setCursorPosition] = useState(0);
-  const [cursorLabel, setCursorLabel] = useState("");
+  const [cursorTime, setCursorTime] = useState(0);
   const [showMagnet, setShowMagnet] = useState(false);
 
   const activeTemporalCursor = temporalCursor ?? internalTemporalCursor;
@@ -159,7 +158,7 @@ export function useViewport({
     if (!isMouseOver.current) return;
 
     const timelineEl = timelineContainerRef.current;
-    if (!timelineEl) return;
+    if (!timelineEl?.offsetWidth) return;
 
     const rect = timelineEl.getBoundingClientRect();
     const cursorX = lastClientX.current - rect.left;
@@ -183,13 +182,10 @@ export function useViewport({
     }
 
     const displayTime = closestSnap?.time ?? rawHoverTime;
-    const percent = timeToPercent(displayTime);
-
-    setCursorPosition(percent);
-    setCursorLabel(formatDuration(displayTime));
+    setCursorTime(displayTime);
     setShowMagnet(!!closestSnap);
     setCursorVisible(true);
-  }, [viewStart, viewDuration, eventDots, timeToPercent]);
+  }, [viewStart, viewDuration, eventDots]);
 
   const handlePan = (direction: "left" | "right") => {
     const panAmount = viewDuration * 0.1;
@@ -334,8 +330,9 @@ export function useViewport({
     setViewDuration,
     // Cursor state
     cursorVisible,
-    cursorPosition,
-    cursorLabel,
+    cursorTime,
+    cursorPosition: timeToPercent(cursorTime),
+    cursorLabel: formatDuration(cursorTime),
     showMagnet,
   };
 }

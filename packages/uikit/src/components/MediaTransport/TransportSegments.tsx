@@ -1,0 +1,109 @@
+import type { CSSProperties } from 'react'
+import { cn } from '../../lib/utils'
+
+export type TransportSegment = {
+  id: string
+  label: string
+  /** Short visual label for a narrow segment. The accessible name stays the same. */
+  shortLabel?: string
+  /** Start and end use the same units as the seek bar. */
+  start: number
+  /** Defaults to the next segment's start or the end of the timeline. */
+  end?: number
+  title?: string
+  disabled?: boolean
+}
+
+export type TransportSegmentsProps = {
+  segments: readonly TransportSegment[]
+  currentTime: number
+  duration: number
+  /** Beginning of a nonzero frame or time range. */
+  origin?: number
+  /** Pass null to clear the step, or omit to follow currentTime. */
+  activeId?: string | null
+  disabled?: boolean
+  onSelect?: (segment: TransportSegment) => void
+  className?: string
+  'aria-label'?: string
+}
+
+/** A single row of named intervals. Percentages use the full duration, preserving gaps. */
+export function TransportSegments({
+  segments,
+  currentTime,
+  duration,
+  origin = 0,
+  activeId,
+  disabled,
+  onSelect,
+  className,
+  'aria-label': label = 'Timeline segments',
+}: TransportSegmentsProps) {
+  const limit = origin + duration
+  if (!Number.isFinite(limit) || duration <= 0 || limit <= origin) return null
+  const time = Number.isFinite(currentTime)
+    ? Math.min(limit, Math.max(origin, currentTime))
+    : origin
+  const steps = segments
+    .filter(
+      (s) =>
+        Number.isFinite(s.start) &&
+        s.start >= origin &&
+        s.start < limit &&
+        (s.end === undefined || (Number.isFinite(s.end) && s.end > s.start))
+    )
+    .sort((a, b) => a.start - b.start)
+  if (!steps.length) return null
+
+  return (
+    <div
+      className={cn('seg', className)}
+      role="group"
+      aria-label={label}
+      data-transport-segments=""
+    >
+      {steps.map((s, i) => {
+        const end = Math.min(s.end ?? limit, steps[i + 1]?.start ?? limit)
+        if (end <= s.start) return null
+        const width = end - s.start
+        const progress = Math.min(1, Math.max(0, (time - s.start) / width))
+        const reached = time >= s.start && (time < end || (time === end && end === limit))
+        const active = activeId === undefined ? reached : activeId === s.id
+        const Component = onSelect ? 'button' : 'span'
+        return (
+          <Component
+            key={s.id}
+            {...(onSelect
+              ? {
+                  type: 'button' as const,
+                  disabled: disabled || s.disabled,
+                  onClick: () => onSelect(s),
+                  'aria-label': s.label,
+                }
+              : {})}
+            data-transport-segment={s.id}
+            data-action={s.id}
+            data-reached={reached}
+            aria-current={active ? 'step' : undefined}
+            title={s.title ?? s.label}
+            style={
+              {
+                left: ((s.start - origin) / duration) * 100 + '%',
+                width: (width / duration) * 100 + '%',
+                '--segment-progress': progress,
+              } as CSSProperties
+            }
+          >
+            <span className="seg-long">{s.label}</span>
+            {s.shortLabel && (
+              <span className="seg-short" aria-hidden="true">
+                {s.shortLabel}
+              </span>
+            )}
+          </Component>
+        )
+      })}
+    </div>
+  )
+}

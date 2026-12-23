@@ -124,3 +124,33 @@
     transition-duration: 0ms;
   }
 }
+
+/* Dyna's topic preview keeps the two values aligned with the heading. */
+[data-dyna-topics] {
+  --np-measured: #3044a8;
+  --np-target: #94500a;
+}
+[data-theme="dark"] [data-dyna-topics] {
+  --np-measured: #aebcff;
+  --np-target: #f5bd6a;
+}
+@container waterfall-panel (max-width: 225px) {
+  [data-dyna-topics] [data-number-pair] {
+    --np-reading-width: 36px;
+    --np-target-width: 34px;
+    --np-gap: 4px;
+  }
+}
+@container waterfall-panel (max-width: 173px) {
+  [data-dyna-topics] [data-tree-row] > div:last-child {
+    padding-inline-start: 4px !important;
+    gap: 2px;
+  }
+  [data-dyna-topics] [data-tree-row] .size-4:has(svg) { display: none; }
+  [data-dyna-topics] [data-number-pair] {
+    --np-reading-width: 32px;
+    --np-target-width: 31px;
+    --np-gap: 2px;
+  }
+  [data-dyna-topics] [data-number-pair]:not(.np-head) > .np-measured { font-size: 11px; }
+}

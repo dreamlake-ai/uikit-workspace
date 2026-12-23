@@ -67,7 +67,7 @@ export const SearchSpec = () => {
         expandedItems={expandedItems}
         onToggleItem={toggleItem}
         hasDescendants={hasDescendants}
-        renderLabel={renderLabel}
+        renderLabel={searchQuery ? renderLabel : undefined}
       />
     </div>
   );

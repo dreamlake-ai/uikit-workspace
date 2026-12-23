@@ -67,6 +67,12 @@ export const PlayerSpec = () => {
             currentTime: t,
             duration: LENGTH,
             onSeek: setT,
+            segments: [
+              { id: 'reach', label: 'Reach', shortLabel: 'Go', start: 0 },
+              { id: 'grasp', label: 'Grasp', shortLabel: 'Grip', start: 2 },
+              { id: 'lift', label: 'Lift', start: 4 },
+              { id: 'release', label: 'Release', shortLabel: 'Open', start: 8 },
+            ],
             formatTime: (time) => time.toFixed(1) + ' s',
           }}
           icons={{ start: <Jump />, end: <Jump end /> }}

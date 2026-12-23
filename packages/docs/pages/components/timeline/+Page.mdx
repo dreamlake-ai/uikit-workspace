@@ -10,26 +10,28 @@ import source from "../../../components/specimens/components/timeline/TimelineSp
 
 # Timeline
 
-A controlled playback bar that combines Media Transport and Slider. Use it for
-synchronized videos, image sequences, simulations or recorded signals. The caller
-owns the playback clock, so every view can share exactly one frame value.
+Use a Timeline to keep a video, a simulation and its readings on the same
+frame. Your app owns the clock. The controls tell it when to play, pause
+or move to a different frame.
 
 <Preview source={source} filename="TimelineSpec.tsx">
   <TimelineSpec />
 </Preview>
 
-Three rounded buttons (start, play/pause, end), a flexible seek track and speed
-control share one row. The 12px tall rounded rectangular thumb is 1/2.5 of the
-30px button height. Hover shows a horizontal resize cursor; dragging shows a
-grabbing hand. The speed popover has a wedge pointing to its trigger. The
-formatted frame or time readout sits below. It inherits UIKit theme tokens and never sets
-its own theme. Dragging, stepping or jumping pauses playback by default.
+Select **Lift** to jump to frame 950. The clip starts at 940, so this
+lands halfway along the slider. Each segment uses the same units as
+`value`, whether you count frames or seconds. The speed menu changes how
+fast the example advances.
 
-Space toggles playback while focus is inside this timeline; arrows step and
-Home / End jump to the ends. Each instance owns only its own keyboard events.
-The seek thumb has an accessible name and formatted value. Invalid or empty
-ranges disable all controls. Playback is controlled; initialize `playing` to
-`false` for a paused first frame.
+Leave out `segments` for a plain seek bar. To run an action when the reader
+selects a step, supply `onSegmentSelect`. You can reuse the segment list
+with [Media Transport](/components/media-transport/#name-the-steps).
+
+## Keyboard controls
+
+Press Space to play or pause. Use the arrow keys to step through the clip.
+Home and End jump to its first and last frames. Each timeline handles
+shortcuts while it has focus. Seeking pauses playback by default.
 
 ## Props
 
@@ -42,9 +44,11 @@ ranges disable all controls. Playback is controlled; initialize `playing` to
 | `label`                       | `string`                                 | `Timeline`     | Accessible timeline and seek label.            |
 | `formatValue`                 | `(value: number) => string`              | `String`       | Visible readout and slider value text.         |
 | `pauseOnSeek`                 | `boolean`                                | `true`         | Pause when scrubbing, stepping or jumping.     |
+| `segments` | `readonly TransportSegment[]` | — | Name intervals above the slider. Give each one an `id`, `label` and `start`. |
+| `activeSegmentId` | `string \| null` | Follows `value` | Highlight a step. Pass `null` for none. |
+| `onSegmentSelect` | `(segment) => void` | Seek to the start | Override what happens when the reader selects a step. |
 | `disabled`                    | `boolean`                                | `false`        | Disable transport, seek and keyboard controls. |
 | `className`                   | `string`                                 | —              | Extra classes on the wrapper.                  |
-
 | `playbackRate` | `number` | `1` | Current speed multiplier. |
-| `onPlaybackRateChange` | `(rate: number) => void` | — | Shows the speed menu; caller applies rate to its clock. |
+| `onPlaybackRateChange` | `(rate: number) => void` | — | Shows the speed menu. Apply the rate to your clock. |
 | `playbackRates` | `readonly number[]` | `[0.25, 0.5, 1, 1.5, 2]` | Positive finite speed options. |

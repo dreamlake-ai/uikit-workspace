@@ -72,6 +72,10 @@ plus their ancestor paths) and a `renderLabel` that highlights the matched
 substring. Pass `filteredData` back through `useTreeState` and hand
 `renderLabel` to the `TreeView`.
 
+A custom `renderLabel` receives the full name, even for a long path.
+You can shorten the visible name without changing what search matches.
+Without a renderer the tree keeps the last nine characters visible when it can.
+
 ## Quiet rows
 
 Three opt-outs tune the tree for dense sidebars (the Dream Studio repos list
@@ -170,6 +174,7 @@ are forwarded.
 | `isRegex`            | `boolean`                                                  | Regex toggle state.                                        |
 | `setIsRegex`         | `(value: boolean \| ((prev: boolean) => boolean)) => void` | Toggles regex mode.                                        |
 | `isRegexValid`       | `boolean`                                                  | Whether the current regex compiles — from `useTreeSearch`. |
+| `showResultCount` | `boolean` | Defaults to true. Set it to false if you already show the match count elsewhere. |
 | `searchResultsCount` | `number`                                                   | Number of direct matches — from `useTreeSearch`.           |
 | `className`          | `string`                                                   | Extra classes on the container.                            |
 

@@ -55,7 +55,7 @@ const logData: LogItemType[] = [
     etype: "step",
     startTime: 2.9,
     duration: 1.5,
-    color: "green",
+    color: "blue",
   },
   {
     id: "halt",
@@ -73,7 +73,7 @@ const logData: LogItemType[] = [
     etype: "attempt",
     startTime: 4.9,
     duration: 4.3,
-    color: "green",
+    color: "blue",
   },
   {
     id: "fetch-2",
@@ -107,7 +107,7 @@ const logData: LogItemType[] = [
     label: "run complete",
     etype: "info",
     time: 9.3,
-    color: "green",
+    color: "blue",
   },
 ];
 

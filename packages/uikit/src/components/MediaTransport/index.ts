@@ -14,3 +14,4 @@ export type {
   TransportButtonProps,
   MediaKeyHandlers,
 } from './MediaTransport'
+export * from './TransportSegments'

@@ -99,7 +99,7 @@ export function TreeView<T extends TreeDataItem>({
   onSelectionChange,
   hideExpand = false,
   hasDescendants = () => false,
-  renderLabel = (label) => label,
+  renderLabel,
   className,
   renderContextMenu,
   selectionMode = "multi",
@@ -177,7 +177,7 @@ export function TreeEntryItem<T extends TreeDataItem>({
   hideExpand = false,
   hasDescendants = () => false,
   getIcon = () => null,
-  renderLabel = (label) => label,
+  renderLabel,
   dataWithMeta = [],
   renderContextMenu,
   selectionMode = "multi",
@@ -523,7 +523,8 @@ export function TreeEntryItem<T extends TreeDataItem>({
           {(() => {
             const label = item.label;
             const keepEnd = 9;
-            if (label.length <= keepEnd) {
+            // A custom renderer owns the entire label, including its truncation.
+            if (renderLabel || label.length <= keepEnd) {
               return (
                 <span
                   className={cn(
@@ -531,7 +532,7 @@ export function TreeEntryItem<T extends TreeDataItem>({
                     item.disable && "text-uikit-muted",
                   )}
                 >
-                  {renderLabel(label, item.id)}
+                  {renderLabel ? renderLabel(label, item.id) : label}
                 </span>
               );
             }

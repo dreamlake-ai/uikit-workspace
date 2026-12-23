@@ -39,15 +39,17 @@ export function Tick({
         style={{ left: `${naturalCenterPercent}%` }}
       />
       {/* Label */}
-      <div
-        className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 px-1 backdrop-blur-sm"
-        style={{
-          left: `${clampedCenterPercent}%`,
-          zIndex,
-        }}
-      >
-        {label}
-      </div>
+      {label && (
+        <div
+          className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 px-1 backdrop-blur-sm"
+          style={{
+            left: `${clampedCenterPercent}%`,
+            zIndex,
+          }}
+        >
+          {label}
+        </div>
+      )}
     </>
   );
 }
