@@ -324,7 +324,10 @@ function VirtualListFlowItem({
     if (!isDynamic || !itemRef.current) return;
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        measureItem(index, entry.contentRect.height);
+        // A removed row is reported as 0x0 before the passive cleanup below
+        // disconnects. Recording that would collapse its space and move the range.
+        if (entry.target.isConnected)
+          measureItem(index, entry.contentRect.height);
       }
     });
     ro.observe(itemRef.current);
