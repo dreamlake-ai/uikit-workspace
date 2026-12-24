@@ -667,12 +667,19 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
   const player = demo.locator(".float-player");
   await player.getByRole("button", { name: "Timeline", exact: true }).click();
   const ruler = demo.locator("[data-time-ruler]");
-  const wedge = ruler.locator("[data-slot=waterfall-wedge]");
+  const badge = ruler.locator("[data-slot=waterfall-readout]");
+  const wedge = badge.locator("[data-slot=waterfall-wedge]");
+  const labels = ruler.locator("[data-slot=waterfall-tick-label]");
+  const ticks = await labels.allTextContents();
   await expect(wedge).toHaveCount(0);
   for (const key of ["Home", "End"]) {
     await ruler.press(key);
     await expect(wedge).toBeVisible();
+    expect(await labels.allTextContents()).toEqual(ticks);
     const tip = await wedge.boundingBox();
+    const body = await badge.boundingBox();
+    expect(tip!.y).toBeLessThanOrEqual(body!.y + body!.height);
+    expect(tip!.y + tip!.height).toBeGreaterThan(body!.y + body!.height);
     const cursor = await ruler
       .locator("[data-slot=waterfall-playhead]")
       .boundingBox();

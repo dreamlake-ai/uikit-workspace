@@ -13,6 +13,9 @@ export interface TimelineCursorProps extends HTMLProps<HTMLDivElement> {
   /** Whether to show the readout tooltip */
   showReadout?: boolean;
   readoutWidth?: number;
+  /** Horizontal distance from the clamped badge center to its cursor, in pixels. */
+  readoutOffset?: number;
+  readoutBounds?: number;
   /** Identify the current time when the readout is also the player clock. */
   currentTimeLabel?: boolean;
   /** Whether to show magnet icon (only when showReadout is true) */
@@ -34,6 +37,8 @@ export function CursorOverlay({
   color,
   showReadout = false,
   readoutWidth,
+  readoutOffset = 0,
+  readoutBounds,
   currentTimeLabel,
   showMagnet = false,
   variant = "active",
@@ -42,6 +47,10 @@ export function CursorOverlay({
   style,
   ...lineProps
 }: TimelineCursorProps) {
+  const badgeWidth = Math.min(readoutBounds ?? Infinity, readoutWidth ?? 0);
+  const hasWedge = Math.abs(readoutOffset) > 0.01 && badgeWidth >= 12;
+  const tip = badgeWidth / 2 + readoutOffset;
+  const base = Math.max(0, Math.min(badgeWidth - 12, tip - 6));
   const leftValue = `${left}%`;
 
   // Default colors based on variant
@@ -97,11 +106,24 @@ export function CursorOverlay({
             width: readoutWidth,
             maxWidth: "100%",
             whiteSpace: "nowrap",
-            overflow: "hidden",
+            borderBottomLeftRadius: hasWedge && base < 5 ? 1 : undefined,
+            borderBottomRightRadius: hasWedge && base > badgeWidth - 17 ? 1 : undefined,
+            overflow: hasWedge ? "visible" : "hidden",
             minWidth: readoutWidth == null ? "11ch" : undefined,
             zIndex,
           }}
         >
+          {hasWedge && (
+            <i
+              aria-hidden="true"
+              data-slot="waterfall-wedge"
+              style={{
+                left: base - 1, // Account for the badge border.
+                width: 12,
+                clipPath: `polygon(0 0, 100% 0, ${tip - base}px 100%)`,
+              }}
+            />
+          )}
           {showMagnet && (
             <Magnet className="text-uikit-muted mr-1.5 size-3 transition-opacity" />
           )}

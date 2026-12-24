@@ -89,25 +89,14 @@ export function WaterfallPanel({
       const scale = layoutRuler(marks, width, timeToPercent, {
         time: at,
         label,
+        separateLane: view === 'timeline',
       })
       const cursor = width * timeToPercent(at) / 100
       const half = Math.min(width, scale.badgeWidth) / 2
       const center = Math.max(half, Math.min(width - half, cursor))
-      // Lean the wedge toward the cursor as the badge stops at either edge.
-      const base = Math.max(6, Math.min(width - 6, cursor))
+      const offset = cursor - center
       return (
         <>
-          {Number.isFinite(width) && width >= 12 && Math.abs(cursor - center) > 0.01 && (
-            <i
-              aria-hidden="true"
-              data-slot="waterfall-wedge"
-              style={{
-                left: base - 6,
-                width: 12,
-                clipPath: `polygon(0 0, 100% 0, ${cursor - base + 6}px 100%)`,
-              }}
-            />
-          )}
           {minorTicks(ticks, width, length, interval).map((t) => (
             <i key={t} data-slot="waterfall-minor-tick" style={{ left: pct(t, length) }} />
           ))}
@@ -121,6 +110,8 @@ export function WaterfallPanel({
             style={{ left: 'min(' + pct(at, length) + ', 100% - 1px)' }}
             label={label}
             readoutWidth={scale.badgeWidth}
+            readoutOffset={Number.isFinite(width) && width >= 12 ? offset : 0}
+            readoutBounds={width}
             color="var(--wf-playhead)"
             showReadout
             currentTimeLabel

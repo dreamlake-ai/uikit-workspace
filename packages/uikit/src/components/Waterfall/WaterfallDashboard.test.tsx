@@ -142,11 +142,14 @@ it("points edge wedges to the exact cursor and omits them when the badge is cent
   };
   for (const time of [0, 1, 99, 100]) {
     const wedge = wedgeAt(time)!;
-    const left = parseFloat(wedge.style.left);
+    const badge = wedge.parentElement!;
+    expect(badge.dataset.slot).toBe("waterfall-readout");
+    const size = parseFloat(badge.style.width);
+    const left = parseFloat(wedge.style.left) + 1;
     const tip = Number(wedge.style.clipPath.match(/([\d.]+)px 100%\)$/)?.[1]);
     expect(left).toBeGreaterThanOrEqual(0);
-    expect(left + parseFloat(wedge.style.width)).toBeLessThanOrEqual(width);
-    expect(left + tip).toBeCloseTo((time / 100) * width);
+    expect(left + parseFloat(wedge.style.width)).toBeLessThanOrEqual(size);
+    expect(left + tip + (time > 50 ? width - size : 0)).toBeCloseTo((time / 100) * width);
   }
   expect(wedgeAt(50)).toBeNull();
 });
