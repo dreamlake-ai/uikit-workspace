@@ -77,7 +77,13 @@ export const SignalStrip = memo(function SignalStrip({
       role="group"
       aria-label={label}
     >
-      <div className="wf-rowhead" data-waterfall-label={topic ?? row.id} title={title}>
+      <div
+        className="wf-rowhead"
+        data-waterfall-label={topic ?? row.id}
+        data-topic-path={topic ?? row.targetTopic}
+        data-command-path={row.targetTopic}
+        title={title}
+      >
         {head}
         {!expanded && multi && (
           <span className="wf-pick" title={'Read ' + quantity.toLowerCase() + ' · ' + chosen.label}>

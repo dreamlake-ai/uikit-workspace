@@ -135,6 +135,7 @@ const groups = [{ id: 'joints', label: 'Joints', defaultExpanded: false }]
 export function DynaTopics() {
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
+  const [placement, setPlacement] = useState<'attached' | 'detached'>('attached')
   const [expanded, setExpanded] = useState(true)
   const [time, setTime] = useState(2.6)
   const [playing, setPlaying] = useState(false)
@@ -160,36 +161,51 @@ export function DynaTopics() {
     <div data-dyna-topics="" data-ready={ready} className="w-full min-w-0">
       <div className="flex items-center justify-between gap-1 pb-2 text-xs">
         <strong>Dyna · Two arms</strong>
+        <select
+          aria-label="Playback controls"
+          value={placement}
+          onChange={(event) =>
+            setPlacement(event.currentTarget.value === 'attached' ? 'attached' : 'detached')
+          }
+          className="text-uikit-muted cursor-pointer bg-transparent px-1 text-[11px]"
+        >
+          <option value="attached">Attached</option>
+          <option value="detached">Detached</option>
+        </select>
       </div>
-      <Waterfall
-        groups={groups}
-        disclosure={{ expanded, onExpandedChange: setExpanded, scrubber: true }}
-        aria-label="Dyna · Two arms"
-        signals={signals}
-        phases={phases}
-        lanes={lanes}
-        playback={{
-          currentTime: time,
-          duration,
-          step: 0.02,
-          seekWhileDragging: true,
-          playing,
-          formatTime: (t) => t.toFixed(2) + 's',
-          onSeek: seek,
-          onTogglePlay: () => {
-            if (time >= duration) setTime(0)
-            setPlaying(!playing)
-          },
-          onStep: (direction) => {
-            const sample = time * 50
-            const next =
-              direction > 0 ? Math.floor(sample + 1e-8) + 1 : Math.ceil(sample - 1e-8) - 1
-            seek(next / 50)
-          },
-          stepLabel: 'sample',
-          onSkip: (where) => seek(where === 'start' ? 0 : duration),
-        }}
-      />
+      <div style={{ height: 300 }} data-dyna-preview="">
+        <Waterfall
+          transport={placement}
+          height="100%"
+          groups={groups}
+          disclosure={{ expanded, onExpandedChange: setExpanded, scrubber: true }}
+          aria-label="Dyna · Two arms"
+          signals={signals}
+          phases={phases}
+          lanes={lanes}
+          playback={{
+            currentTime: time,
+            duration,
+            step: 0.02,
+            seekWhileDragging: true,
+            playing,
+            formatTime: (t) => t.toFixed(2) + 's',
+            onSeek: seek,
+            onTogglePlay: () => {
+              if (time >= duration) setTime(0)
+              setPlaying(!playing)
+            },
+            onStep: (direction) => {
+              const sample = time * 50
+              const next =
+                direction > 0 ? Math.floor(sample + 1e-8) + 1 : Math.ceil(sample - 1e-8) - 1
+              seek(next / 50)
+            },
+            stepLabel: 'sample',
+            onSkip: (where) => seek(where === 'start' ? 0 : duration),
+          }}
+        />
+      </div>
     </div>
   )
 }

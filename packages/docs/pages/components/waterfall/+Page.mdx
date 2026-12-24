@@ -49,8 +49,14 @@ together. Use the **Z** menu to read **X** without opening the topic.
 **Find a topic.** You can also search for a full path. Paste
 `/observations/ee_pose_leader_left_abs_se3`. It matches two rows because
 the pose contains both position and orientation. You can search either
-the measurement or the command path. Hover over a name to read both paths.
-Clear the filter to restore the rest of the tree.
+the measurement or the command path. Clear the filter to restore the
+rest of the tree.
+
+**Keep the full path in view.** At the top of the topic list, scroll up
+or pull down on a row. You can also select the thin line above Search.
+The path stays visible while you scroll. Select a reading to see its
+measurement path, or a target for its command path. Use **Choose topic
+path** to browse with the keyboard. Select **Hide topic path** to close it.
 
 **Inspect an instant.** Drag on the ruler or a curve. The badge follows
 the playhead and shows the same time in both views.
@@ -60,6 +66,12 @@ Select **Taller curves** to give each plot more height. Turn off **Readings**
 to leave more room for the curves on a narrow screen.
 
 ## Use your own playback controls
+
+**Where do the controls go?** Switch from **Attached** to **Detached**
+above the example. Attached gives the controls and the plot one border.
+Detached leaves a gap. Both keep the same time when you switch views.
+This preview reserves 300 px for the player. Open **Joints** and scroll
+inside the plot to see all 14 joints.
 
 The clock belongs to your app. A player that already has a play button
 can add a plot or a timeline without getting a second set of controls.
@@ -225,6 +237,8 @@ commands to a robot.
 | `defaultTall` | Start with taller plots. The default is compact. |
 | `readings`, `onReadingsChange` | Control the [number pairs](/components/number-pair/) from the parent. Use `defaultReadings={false}` to start with them hidden. |
 | `searchable` | Show the signal filter. Defaults to true. |
+| `transport` | `"attached"` shares the panel border. `"detached"` places the controls above the panel with a gap and is the default. |
+| `height` | Height of the expanded player in pixels or CSS units. Extra rows scroll inside the panel. Give the parent a fixed height to keep the page steady when you fold it. |
 | `keyboard` | Set to false when a containing player handles shortcuts. The focused ruler still handles its own keys. |
 
 ## Plot a run

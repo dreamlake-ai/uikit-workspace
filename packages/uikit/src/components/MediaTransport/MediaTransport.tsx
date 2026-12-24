@@ -29,6 +29,8 @@ export interface TransportButtonProps extends Omit<
   label: string
   /** The larger centre button (play / pause). */
   primary?: boolean
+  /** Use the 24px target shared with compact playback controls. */
+  compact?: boolean
   /** Toggle state: accent when on. */
   active?: boolean
   children: ReactNode
@@ -36,7 +38,7 @@ export interface TransportButtonProps extends Omit<
 
 export const TransportButton = forwardRef<HTMLButtonElement, TransportButtonProps>(
   function TransportButton(
-    { label, primary, active, className, children, type = 'button', ...props },
+    { label, primary, compact, active, className, children, type = 'button', ...props },
     ref
   ) {
     return (
@@ -47,6 +49,7 @@ export const TransportButton = forwardRef<HTMLButtonElement, TransportButtonProp
             type={type}
             aria-label={label}
             data-transport-button=""
+            data-compact={compact || undefined}
             className={cn(
               'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[6px] border-0 bg-transparent p-0 outline-none',
               'text-uikit-ink opacity-75 transition-[opacity,background-color,color] duration-[120ms] ease-out',
@@ -54,7 +57,7 @@ export const TransportButton = forwardRef<HTMLButtonElement, TransportButtonProp
               'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:-outline-offset-2 focus-visible:opacity-100',
               'disabled:pointer-events-none disabled:opacity-35',
               '[&_svg]:shrink-0 [&_svg]:[stroke-linejoin:miter] [&_svg]:[stroke-linecap:square]',
-              primary ? 'h-9 w-9' : 'h-[30px] w-[30px]',
+              compact ? 'h-[24px] w-[24px]' : primary ? 'h-9 w-9' : 'h-[30px] w-[30px]',
               active && 'text-uikit-accent opacity-100',
               className
             )}
@@ -179,7 +182,7 @@ export interface MediaTransportProps {
   playLabel?: string
   pauseLabel?: string
   disabled?: boolean
-  /** Smaller play button, for compact bars. */
+  /** 24px controls with smaller icons for dense toolbars. */
   compact?: boolean
   className?: string
 }
@@ -209,38 +212,43 @@ export function MediaTransport({
       role="group"
       aria-label="Playback"
       className={cn(
-        'inline-flex items-center gap-1',
+        'inline-flex items-center',
+        compact ? 'gap-0' : 'gap-1',
         timeline && 'flex-wrap justify-center',
         (timeline?.onSeek || !!timeline?.segments?.length) && 'w-full',
         className
       )}
       data-media-transport=""
+      data-compact={compact || undefined}
       data-segmented={timeline?.segments?.length && timeline.duration > 0 ? '' : undefined}
     >
       {onSkip && (
         <TransportButton
+          compact={compact}
           data-transport-action="start"
           className={buttonClassName}
           label="Go to start (Home)"
           onClick={() => onSkip('start')}
           disabled={disabled}
         >
-          {icons?.start ?? <SkipBackSharp size={15} />}
+          {icons?.start ?? <SkipBackSharp size={compact ? 13 : 15} />}
         </TransportButton>
       )}
       {onStep && (
         <TransportButton
+          compact={compact}
           data-transport-action="back"
           className={buttonClassName}
           label={`Back one ${stepLabel} (←)`}
           onClick={() => onStep(-1)}
           disabled={disabled}
         >
-          {icons?.back ?? <ChevronLeft size={16} strokeWidth={2} />}
+          {icons?.back ?? <ChevronLeft size={compact ? 13 : 16} strokeWidth={2} />}
         </TransportButton>
       )}
       <TransportButton
-        primary={!compact}
+        primary
+        compact={compact}
         data-transport-action={playing ? 'pause' : 'play'}
         className={buttonClassName}
         label={`${playing ? pauseLabel : playLabel} (Space)`}
@@ -249,29 +257,31 @@ export function MediaTransport({
         disabled={disabled}
       >
         {playing
-          ? (icons?.pause ?? <PauseSharp size={compact ? 14 : 16} />)
-          : (icons?.play ?? <PlaySharp size={compact ? 14 : 16} />)}
+          ? (icons?.pause ?? <PauseSharp size={compact ? 12 : 16} />)
+          : (icons?.play ?? <PlaySharp size={compact ? 12 : 16} />)}
       </TransportButton>
       {onStep && (
         <TransportButton
+          compact={compact}
           data-transport-action="forward"
           className={buttonClassName}
           label={`Forward one ${stepLabel} (→)`}
           onClick={() => onStep(1)}
           disabled={disabled}
         >
-          {icons?.forward ?? <ChevronRight size={16} strokeWidth={2} />}
+          {icons?.forward ?? <ChevronRight size={compact ? 13 : 16} strokeWidth={2} />}
         </TransportButton>
       )}
       {onSkip && (
         <TransportButton
+          compact={compact}
           data-transport-action="end"
           className={buttonClassName}
           label="Go to end (End)"
           onClick={() => onSkip('end')}
           disabled={disabled}
         >
-          {icons?.end ?? <SkipForwardSharp size={15} />}
+          {icons?.end ?? <SkipForwardSharp size={compact ? 13 : 15} />}
         </TransportButton>
       )}
       {timeline && (

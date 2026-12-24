@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { NumberPairHead } from '../NumberPair'
 import { TreeSearchBar } from '../TreeView/TreeSearchBar'
+import { TopicPath } from './TopicPath'
 import { SignalTreeRow } from './SignalTreeRow'
 import { useWaterfallTree } from './hooks/useWaterfallTree'
 import { signalTree, defaultExpanded, projectSignals, matchSignalNode } from './signalTree'
@@ -33,6 +34,7 @@ export function WaterfallCurves({
   ...panel
 }: WaterfallCurvesProps) {
   const search = useRef<HTMLInputElement>(null)
+  const [path, setPath] = useState<string | null>(null)
   const [chosen, setChosen] = useState<Record<string, string>>({})
   const chooseAxis = useCallback(
     (id: string, key: string) => setChosen((before) => ({ ...before, [id]: key })),
@@ -58,6 +60,16 @@ export function WaterfallCurves({
     project: projectSignals,
   })
   const last = useMemo(() => new Set(rows.filter((n) => n.isLast).map((n) => n.id)), [rows])
+  // Each joint in a tensor can reference the same measurement and command.
+  const paths = useMemo(() => {
+    const visible = new Set<string>()
+    for (const node of rows) {
+      if (node.kind === 'group') continue
+      if (node.row.topic) visible.add(node.row.topic)
+      if (node.row.targetTopic) visible.add(node.row.targetTopic)
+    }
+    return Array.from(visible)
+  }, [rows])
   if (hidden) return null
   const { isRegexValid, searchResultsCount, searchQuery, setSearchQuery } = searchProps
   const summary = !isRegexValid
@@ -66,10 +78,12 @@ export function WaterfallCurves({
       ? searchResultsCount + (searchResultsCount === 1 ? ' match' : ' matches')
       : prefix || 'Signals'
   const header = (
-    <div className="wf-column" data-waterfall-entries="">
-      {searchable && (
+    <div className="wf-column wf-head" data-waterfall-entries="">
+      <TopicPath path={path} paths={paths} onChange={setPath} />
+      {searchable ? (
         <div
           className="wf-search"
+          title={prefix || undefined}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && searchQuery) {
               e.preventDefault()
@@ -86,6 +100,11 @@ export function WaterfallCurves({
             showResultCount={false}
           />
           {searchQuery && (
+            <span className="wf-match" role="status">
+              {summary}
+            </span>
+          )}
+          {searchQuery && (
             <button
               className="wf-tool"
               type="button"
@@ -99,13 +118,12 @@ export function WaterfallCurves({
             </button>
           )}
         </div>
-      )}
-      <div className="wf-head">
-        <span className="wf-prefix" role={hasActiveSearch ? 'status' : undefined} title={summary}>
+      ) : (
+        <span className="wf-prefix" title={summary}>
           {summary}
         </span>
-        {readings && <NumberPairHead label="" variant="insert" />}
-      </div>
+      )}
+      {readings && <NumberPairHead label="" variant="insert" />}
     </div>
   )
   return (
@@ -114,7 +132,6 @@ export function WaterfallCurves({
       view="curves"
       tall={tall}
       readings={readings}
-      searchable={searchable}
       header={header}
       empty={!rows.length}
     >
