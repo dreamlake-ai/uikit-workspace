@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { pct, usePlayhead } from './usePlayhead'
+import { pct, usePlayhead, type PlaybackStep } from './usePlayhead'
 import { cn } from '../../lib/utils'
 
 export type TransportSegment = {
@@ -112,6 +112,7 @@ export function TransportSegments({
 type PhaseTrackProps = TransportSegmentsProps & {
   onSeek?: (time: number) => void
   onTogglePlay?: () => void
+  onStep?: PlaybackStep
   formatTime: (time: number) => string
   seekLabel: string
   step: number
@@ -124,6 +125,7 @@ type PhaseTrackProps = TransportSegmentsProps & {
 export function PhaseTrack({
   onSeek,
   onTogglePlay,
+  onStep,
   seekLabel,
   formatTime,
   step,
@@ -144,6 +146,7 @@ export function PhaseTrack({
     label: seekLabel,
     disabled: segments.disabled || !onSeek,
     onTogglePlay,
+    onStep,
     onSeek: onSeek ?? (() => {}),
   })
   return (

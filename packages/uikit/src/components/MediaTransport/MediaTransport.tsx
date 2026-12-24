@@ -8,6 +8,7 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Slider } from '../Slider'
+import { handleStepKey } from './usePlayhead'
 import { PhaseTrack, type TransportSegment } from './TransportSegments'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip'
 import { PauseSharp, PlaySharp, SkipBackSharp, SkipForwardSharp } from '../VideoAnnotator/icons'
@@ -94,10 +95,11 @@ function clock(seconds: number) {
 
 function Timeline({
   timeline,
+  onStep,
   disabled,
   playing,
   onTogglePlay,
-}: Pick<MediaTransportProps, 'disabled' | 'playing' | 'onTogglePlay'> & {
+}: Pick<MediaTransportProps, 'disabled' | 'playing' | 'onTogglePlay' | 'onStep'> & {
   timeline: TransportTimeline
 }) {
   const {
@@ -117,6 +119,9 @@ function Timeline({
       max={end}
       step={step > 0 && Number.isFinite(step) ? step : 0.1}
       disabled={disabled || end === 0}
+      onKeyDownCapture={(e) => {
+        if (!disabled && end > 0) handleStepKey(e, onStep)
+      }}
       thumbLabel={seekLabel}
       getValueText={formatTime}
       onValueChange={([s]) => onSeek(Math.min(s, end))}
@@ -131,6 +136,7 @@ function Timeline({
       <span data-transport-time="current">{formatTime(value)}</span>
       {timeline.segments?.length && end > 0 ? (
         <PhaseTrack
+          onStep={onStep}
           onSeek={onSeek}
           onTogglePlay={onTogglePlay}
           playing={playing}
@@ -270,6 +276,7 @@ export function MediaTransport({
       )}
       {timeline && (
         <Timeline
+          onStep={onStep}
           timeline={timeline}
           disabled={disabled}
           playing={playing}

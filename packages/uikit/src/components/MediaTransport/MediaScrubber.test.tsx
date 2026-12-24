@@ -137,3 +137,20 @@ it('bounds dense markers by available pixels and reveals more data after resize 
   act(() => root.render(null))
   expect(disconnect).toHaveBeenCalled()
 })
+
+it('steps by event when requested but leaves precise seeks available', () => {
+  const onStep = vi.fn()
+  const onSeek = vi.fn()
+  const props = { value: 0.04, duration: 1.67, step: 0.001, onStep, onSeek }
+  act(() => root.render(<MediaScrubber {...props} />))
+  key('ArrowRight')
+  key('ArrowLeft')
+  expect(onStep.mock.calls).toEqual([[1], [-1]])
+  expect(onSeek).not.toHaveBeenCalled()
+  key('ArrowDown')
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(0.039)
+  act(() => root.render(<MediaScrubber {...props} disabled />))
+  key('ArrowRight')
+  expect(onStep).toHaveBeenCalledTimes(2)
+  expect(onSeek).toHaveBeenCalledTimes(1)
+})

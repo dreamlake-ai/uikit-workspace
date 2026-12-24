@@ -225,3 +225,38 @@ describe('useMediaKeys', () => {
     expect(onStep).not.toHaveBeenCalled()
   })
 })
+
+it.each([false, true])(
+  'makes the slider and buttons agree for sparse events, phases %s',
+  (segmented) => {
+    const onStep = vi.fn()
+    const onSeek = vi.fn()
+    const onSegmentSelect = vi.fn()
+    act(() =>
+      root.render(
+        <MediaTransport
+          playing={false}
+          onTogglePlay={vi.fn()}
+          onStep={onStep}
+          timeline={{
+            currentTime: 0.04,
+            duration: 1.67,
+            step: 0.001,
+            onSeek,
+            segments: segmented ? [{ id: 'a', label: 'Reach', start: 0 }] : undefined,
+            onSegmentSelect,
+          }}
+        />
+      )
+    )
+    const slider = container.querySelector('[role=slider]')!
+    for (const key of ['ArrowRight', 'ArrowLeft']) {
+      act(() => {
+        slider.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      })
+    }
+    expect(onStep.mock.calls).toEqual([[1], [-1]])
+    expect(onSeek).not.toHaveBeenCalled()
+    expect(onSegmentSelect).not.toHaveBeenCalled()
+  }
+)

@@ -1,11 +1,12 @@
 # Tree View
 
-A hierarchical tree for scene graphs, file trees, and outlines. You supply a
-flat array of `TreeDataItem` nodes (each pointing at its `parentId`); the
-`useTreeState` hook derives the visible rows — with indent and guideline
-metadata — and manages expand-collapse state. Icons and label rendering are
-left to the caller. For trees with thousands of nodes, swap `TreeView` for
-`VirtualTreeView` — it shares the same props plus a `height`.
+A tree lets you follow a path through a scene or a folder. Each item gives
+its parent’s ID. When you open a branch, `useTreeState` works out which rows
+to show and where to draw the connecting lines.
+
+Pass a flat list of `TreeDataItem` objects to the hook. You choose the icons
+and labels. For thousands of items, use `VirtualTreeView` and give it a
+`height` so it can render just the rows in view.
 
 ## Basic
 
@@ -18,22 +19,13 @@ The expand chevrons are lucide `ChevronRight` / `ChevronDown` at lucide's defaul
 
 ## Connectors
 
-The branch into a row is an arc on every row, not only the last child — a column
-of connectors is one drawn path, and a corner that is square here and round
-there reads as two line systems in the same rail. A row with siblings below it
-keeps an unbroken vertical running _past_ its branch; the arc leaves the trunk
-rather than replacing it.
+A rounded line connects each child to its parent. Follow a branch down
+the page. The vertical line continues to the last sibling and stops there.
 
-The line is `--tree-guide`, **not** `--faint`. Rows hover and select, and a
-translucent hairline takes a tint from each of those, so one connector ended up
-drawn in several shades down a single column — reporting the row's state
-instead of the structure it is there to describe. `--tree-guide` is the same
-colour held still.
-
-It is legible on the page and faint where it crosses a filled row (1.03:1 in
-light). That is the cost of a neutral line in a tree whose surfaces sit within
-19 levels of each other — see
-[Color → Lines that cross rows](reference/style-guide-color.md#lines-that-cross-rows).
+**Why use an opaque line?** Hover over a row, then select it. The row
+changes color. The branch stays the same shade, even where the curve
+meets the vertical line. `--tree-guide` supplies that color in both themes.
+See [Lines that cross rows](reference/style-guide-color.md#lines-that-cross-rows).
 
 For one-line rows with independent selection and source links, see the
 [Compact tree list](reference/components-compact-tree-list.md) composition. It reuses these
@@ -84,17 +76,17 @@ for its signal tree.
 
 ## Quiet rows
 
-Three opt-outs tune the tree for dense sidebars (the Dream Studio repos list
-uses all three). `chevronPosition="trailing"` moves a smaller, dimmed expand
-chevron to sit right after the label text — collapsed it points left, toward
-the label it reveals under. `hoverSubtree={false}` limits the hover wash to
-the row under the cursor instead of highlighting the whole subtree as one
-block. `loneSelectionStyle="ring"` draws a lone selected row with the same
-accent ring group selections use, leaving the row background transparent
-instead of the solid fill. A fourth, `groupSelection="row"`, changes what
-selecting a group MEANS: only the clicked row is marked — descendants are
-untouched, and a selected group renders like any lone selection instead of
-a ring around its whole subtree.
+For a dense list of topics, set `chevronPosition="trailing"`. The label
+starts at the same position as a leaf at that depth. The chevron follows
+the text, as in [Waterfall](/components/waterfall/). With the chevron in
+focus, press Right to open a branch or Left to close it.
+
+You can also control how much of the tree lights up when you point to a row
+or select it.
+
+- `hoverSubtree={false}` highlights only the row under the pointer.
+- `loneSelectionStyle="ring"` outlines a single selection and leaves the background visible.
+- `groupSelection="row"` lets you select a folder without selecting its contents.
 
 ## Selected runs — `SelectionRun`
 
@@ -151,7 +143,7 @@ are forwarded.
 | `renderContextMenu`  | `(item: T) => ReactNode`                       | —             | Right-click menu content for a row.                                                              |
 | `hoverSubtree`       | `boolean`                                      | `true`        | Hovering a group also highlights its whole subtree as one block. Set `false` for row-only hover. |
 | `loneSelectionStyle` | `'fill' \| 'ring'`                             | `'fill'`      | Lone selected row: solid fill, or the accent ring group selections use (transparent background). |
-| `chevronPosition`    | `'leading' \| 'trailing'`                      | `'leading'`   | `trailing` renders a smaller, dimmed chevron after the label text; collapsed points left.        |
+| `chevronPosition`    | `'leading' \| 'trailing'`                      | `'leading'`   | `trailing` puts a smaller chevron after the label. It points right when closed.        |
 | `groupSelection`     | `'subtree' \| 'row'`                           | `'subtree'`   | `'row'` = selecting a group marks only that row; descendants stay unmarked.                      |
 | `className`          | `string`                                       | —             | Extra classes on the container.                                                                  |
 | `height`             | `number \| string`                             | `'100%'`      | **`VirtualTreeView` only** — container height for virtualization.                                |

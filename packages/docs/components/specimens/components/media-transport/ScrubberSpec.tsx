@@ -9,6 +9,8 @@ export function ScrubberSpec() {
   const origin = useRef(0)
   const [time, setTime] = useState(2.75)
   const [playing, setPlaying] = useState(false)
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
   const seek = (next: number) => {
     setPlaying(false)
     setTime(next)
@@ -49,6 +51,7 @@ export function ScrubberSpec() {
     <div
       ref={panel}
       data-contact-scrubber=""
+      data-ready={ready}
       role="group"
       aria-label="Gripper contacts"
       tabIndex={0}
@@ -68,6 +71,7 @@ export function ScrubberSpec() {
           value={time}
           duration={duration}
           events={contacts}
+          onStep={controls.onStep}
           step={0.01}
           onSeek={seek}
         />

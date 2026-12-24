@@ -220,3 +220,108 @@ test("opening a vector and changing views preserve the reading time", async ({
     ).toBeGreaterThan(13);
   }
 });
+test("topic names stay left aligned and branch colors stay solid", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-topics]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const player = demo.locator("[data-waterfall-player]");
+  const left = player.getByRole("button", {
+    name: "Left · Position",
+    exact: true,
+  });
+  const first = player
+    .locator(".wf-rowhead")
+    .first()
+    .locator(".wf-icon:visible,.wf-name:visible")
+    .first();
+  for (const width of [272, 320, 390, 454, 501, 720]) {
+    await player.evaluate((el, n) => {
+      el.style.width = n + "px";
+    }, width);
+    const label = await left.evaluate((button) => {
+      const text = button.querySelector(".wf-name")!.getBoundingClientRect();
+      const arrow = button.querySelector("svg")!.getBoundingClientRect();
+      const row = button.closest("[data-tree-row]")!;
+      const style = getComputedStyle(row);
+      return {
+        x: text.x,
+        gap: arrow.left - text.right,
+        lr: style.borderTopLeftRadius,
+        bl: style.borderBottomLeftRadius,
+        rr: style.borderTopRightRadius,
+        rb: style.borderBottomRightRadius,
+      };
+    });
+    expect(label.x).toBeCloseTo(
+      await first.evaluate((el) => el.getBoundingClientRect().x),
+      1,
+    );
+    expect(label.gap).toBeGreaterThanOrEqual(-0.5);
+    expect(label.gap).toBeLessThanOrEqual(5);
+    expect([label.lr, label.bl, label.rr, label.rb]).toEqual([
+      "6px",
+      "6px",
+      "0px",
+      "0px",
+    ]);
+  }
+  await player.evaluate((el) => el.style.removeProperty("width"));
+  await left.click();
+  const elbows = player.locator("[data-tree-elbow]");
+  await expect(elbows).toHaveCount(3);
+  for (const theme of ["dark", "light"]) {
+    const data = await player.evaluate((root, theme) => {
+      const html = document.documentElement;
+      html.dataset.theme = theme;
+      html.classList.toggle("dark", theme === "dark");
+      const swatch = document.createElement("span");
+      swatch.style.color = "var(--tree-guide)";
+      root.append(swatch);
+      const color = getComputedStyle(swatch).color;
+      swatch.remove();
+      const strokes = [
+        ...root.querySelectorAll("[data-tree-elbow],[data-tree-trunk]"),
+      ].map((node) => {
+        const edge = getComputedStyle(node);
+        return [
+          edge.borderLeftColor,
+          edge.opacity,
+          ...(node.hasAttribute("data-tree-elbow")
+            ? [edge.borderBottomColor]
+            : []),
+        ];
+      });
+      return { color, strokes };
+    }, theme);
+    expect(data.color).toMatch(/^rgb\(/);
+    expect(data.strokes).toHaveLength(5);
+    for (const [left, opacity, bottom] of data.strokes) {
+      expect(left).toBe(data.color);
+      expect(opacity).toBe("1");
+      if (bottom !== undefined) expect(bottom).toBe(data.color);
+    }
+  }
+});
+
+test("the folded contact rail visits every contact even when markers overlap", async ({
+  page,
+}) => {
+  await page.goto("/components/media-transport");
+  const demo = page.locator("[data-contact-scrubber]");
+  const back = demo.locator('[data-transport-action="back"]');
+  const rail = demo.getByRole("slider", { name: "Gripper contact time" });
+  await expect(rail).toHaveAttribute("aria-valuenow", "2.75", {
+    timeout: 20000,
+  });
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await back.click();
+  await expect(rail).toHaveAttribute("aria-valuenow", "2.22");
+  await rail.press("ArrowLeft");
+  await expect(rail).toHaveAttribute("aria-valuenow", "2.19");
+  await rail.press("ArrowUp");
+  await expect(rail).toHaveAttribute("aria-valuenow", "2.2");
+  await rail.press("ArrowRight");
+  await expect(rail).toHaveAttribute("aria-valuenow", "2.22");
+});

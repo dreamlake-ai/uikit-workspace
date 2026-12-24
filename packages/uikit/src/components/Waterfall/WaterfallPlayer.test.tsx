@@ -78,6 +78,45 @@ const key = (value: string) =>
     )
   })
 
+it('keeps disclosure after the topic and outside the axis picker and value columns', () => {
+  render({ groups: [{ id: 'tools', label: 'Tools' }], signals: [{ ...row, parentId: 'tools' }] })
+  for (const name of ['Tools', 'Left · Position']) {
+    const button = $('button[aria-label="' + name + '"]')
+    expect(button.firstElementChild?.className).toBe('wf-name')
+    expect(button.querySelector('.wf-name + svg')).not.toBeNull()
+    expect(button.querySelector('select, .wf-reading')).toBeNull()
+  }
+  act(() => $('button[aria-label="Left · Position"]').click())
+  expect(el.querySelectorAll('[data-axis-label] .wf-disclosure')).toHaveLength(0)
+  expect(el.querySelectorAll('[data-axis-label] [data-tree-elbow]')).toHaveLength(3)
+  expect(el.querySelectorAll('[data-axis-label] [data-tree-trunk]')).toHaveLength(2)
+})
+it.each([true, false])(
+  'sends Left and Right to the source step when expanded is %s',
+  (expanded) => {
+    const onStep = vi.fn()
+    const onSeek = vi.fn()
+    render({
+      playback: {
+        currentTime: 0.04,
+        playing: false,
+        onTogglePlay: vi.fn(),
+        duration: 1.67,
+        step: 0.001,
+        onStep,
+        onSeek,
+      },
+      disclosure: { expanded, onExpandedChange: vi.fn(), scrubber: true },
+    })
+    key('ArrowRight')
+    key('ArrowLeft')
+    expect(onStep.mock.calls).toEqual([[1], [-1]])
+    expect(onSeek).not.toHaveBeenCalled()
+    key('ArrowUp')
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(0.041)
+  }
+)
+
 it('keeps different quantities in distinct rows even for one pose topic', () => {
   render()
   expect(el.querySelectorAll('[data-waterfall-track]')).toHaveLength(2)

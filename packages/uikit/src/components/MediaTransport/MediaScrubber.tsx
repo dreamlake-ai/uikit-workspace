@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../lib/utils'
 import { Slider } from '../Slider'
+import { handleStepKey, type PlaybackStep } from './usePlayhead'
 
 export interface TimelineMarkersProps {
   /** Event times in seconds, on the same clock as the visible window. */
@@ -104,7 +105,9 @@ export interface MediaScrubberProps {
   value: number
   duration: number
   onSeek: (time: number) => void
-  /** Drag and arrow-key step in seconds. Defaults to a frame at 60 fps. */
+  /** Let the source choose a sample for Left and Right. */
+  onStep?: PlaybackStep
+  /** Time increment for seeking in seconds. Defaults to a frame at 60 fps. */
   step?: number
   /** Instant events annotate the track without constraining the seek position. */
   events?: readonly number[]
@@ -118,6 +121,7 @@ export function MediaScrubber({
   value,
   duration,
   onSeek,
+  onStep,
   step = 1 / 60,
   events,
   disabled,
@@ -134,6 +138,9 @@ export function MediaScrubber({
         max={end}
         step={step > 0 && Number.isFinite(step) ? step : 1 / 60}
         disabled={disabled || end === 0}
+        onKeyDownCapture={(e) => {
+          if (!disabled && end > 0) handleStepKey(e, onStep)
+        }}
         thumbLabel={label}
         getValueText={(time) => time.toFixed(3) + ' s'}
         onValueChange={([time]) => onSeek(time)}
