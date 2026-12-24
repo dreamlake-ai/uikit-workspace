@@ -1,31 +1,35 @@
-import { memo, type ReactNode } from 'react'
-import { TreeDisclosure } from '../TreeView/TreeDisclosure'
-import { TreeBranchGuides } from '../TreeView/TreeBranchGuides'
-import type { TreeDataItemWithMeta } from '../TreeView/types'
-import type { SignalNode } from './signalTree'
-import type { SignalRange } from './signals'
-import { SignalStrip } from './SignalStrip'
+import { memo, type ReactNode } from "react";
+import { TreeDisclosure } from "../TreeView/TreeDisclosure";
+import { TreeBranchGuides } from "../TreeView/TreeBranchGuides";
+import type { TreeDataItemWithMeta } from "../TreeView/types";
+import type { SignalNode } from "./signalTree";
+import type { SignalRange } from "./signals";
+import { SignalStrip } from "./SignalStrip";
 
-const tick = (v: number) => String(+v.toPrecision(3)).replace('-', '−')
+const tick = (v: number) => String(+v.toPrecision(3)).replace("-", "−");
 const bounds = ([lo, hi]: SignalRange, unit?: string) =>
-  tick(lo) + ' … ' + tick(hi) + (unit ? ' ' + unit : '')
+  tick(lo) + " … " + tick(hi) + (unit ? " " + unit : "");
 
 type Props = {
-  node: TreeDataItemWithMeta<SignalNode>
-  last: ReadonlySet<string>
-  expanded: boolean
-  toggle: (id: string) => void
-  highlight: (text: string, id: string) => ReactNode
-  at: number
-  duration: number
-  selection?: string
-  onAxis: (id: string, axis: string) => void
-  readings: boolean
-}
+  focus: (id: string) => void;
+  focused: boolean;
+  node: TreeDataItemWithMeta<SignalNode>;
+  last: ReadonlySet<string>;
+  expanded: boolean;
+  toggle: (id: string) => void;
+  highlight: (text: string, id: string) => ReactNode;
+  at: number;
+  duration: number;
+  selection?: string;
+  onAxis: (id: string, axis: string) => void;
+  readings: boolean;
+};
 
 /** The event and sample views share a tree projection. This row keeps a
  * vector's axis picker and paired readings outside its disclosure button. */
 export const SignalTreeRow = memo(function SignalTreeRow({
+  focus,
+  focused,
   node,
   last,
   expanded,
@@ -37,25 +41,26 @@ export const SignalTreeRow = memo(function SignalTreeRow({
   onAxis,
   readings,
 }: Props) {
-  const { id, label, ancestors, range } = node
-  const row = node.kind === 'group' ? undefined : node.row
-  const axis = node.kind === 'axis' ? node.axis : undefined
+  const { id, label, ancestors, range } = node;
+  const row = node.kind === "group" ? undefined : node.row;
+  const axis = node.kind === "axis" ? node.axis : undefined;
   const opened =
-    node.kind === 'group' || (node.kind === 'signal' && !!node.isCollapsible && expanded)
-  const unit = node.kind === 'group' ? node.unit : node.row.unit
-  const domain = range && bounds(range, unit)
-  const title = [label, domain && 'Y · ' + domain, row?.topic, row?.targetTopic]
+    node.kind === "group" ||
+    (node.kind === "signal" && !!node.isCollapsible && expanded && !focused);
+  const unit = node.kind === "group" ? node.unit : node.row.unit;
+  const domain = range && bounds(range, unit);
+  const title = [label, domain && "Y · " + domain, row?.topic, row?.targetTopic]
     .filter(Boolean)
-    .join('\n')
-  const long = axis != null ? label : (row?.topicLabel ?? label)
-  const short = axis != null ? label : (row?.shortLabel ?? long)
+    .join("\n");
+  const long = axis != null ? label : (row?.topicLabel ?? label);
+  const short = axis != null ? label : (row?.shortLabel ?? long);
   const name = (
     <span className="wf-name">
       <span className="wf-name-long">{highlight(long, id)}</span>
       <span className="wf-name-short">{highlight(short, id)}</span>
       {!opened && unit && <span className="wf-unit">{unit}</span>}
     </span>
-  )
+  );
   const guides = ancestors.length > 0 && (
     <span className="wf-indent">
       <TreeBranchGuides
@@ -65,23 +70,37 @@ export const SignalTreeRow = memo(function SignalTreeRow({
         branch
       />
     </span>
-  )
+  );
+  const entry = (
+    <button
+      type="button"
+      className="wf-solo"
+      aria-pressed={focused}
+      title={focused ? "Show all signals" : "Focus " + label}
+      onClick={() => focus(id)}
+    >
+      {name}
+    </button>
+  );
   const head = (
     <>
-      {guides}
-      {node.isCollapsible ? (
+      {!focused && guides}
+      {node.isCollapsible && !focused ? (
         <>
+          {row && entry}
           <TreeDisclosure
             label={label}
             className="wf-disclosure"
             expanded={expanded}
             onToggle={() => toggle(id)}
           >
-            {name}
+            {!row && name}
           </TreeDisclosure>
-          {node.kind === 'group' && (
+          {node.kind === "group" && (
             <span className="wf-count">
-              {node.matched != null && node.matched !== node.count && node.matched + '/'}
+              {node.matched != null &&
+                node.matched !== node.count &&
+                node.matched + "/"}
               {node.count}
             </span>
           )}
@@ -93,17 +112,17 @@ export const SignalTreeRow = memo(function SignalTreeRow({
               {row.icon}
             </span>
           )}
-          {name}
+          {entry}
         </>
       )}
     </>
-  )
+  );
   const scale = domain && (
-    <span className="wf-scale" aria-label={'Shared Y axis ' + domain}>
+    <span className="wf-scale" aria-label={"Shared Y axis " + domain}>
       {domain}
     </span>
-  )
-  if (node.kind === 'group')
+  );
+  if (node.kind === "group")
     return (
       <div
         className="wf-branch"
@@ -114,7 +133,7 @@ export const SignalTreeRow = memo(function SignalTreeRow({
         <div className="wf-rowhead">{head}</div>
         {scale}
       </div>
-    )
+    );
   return (
     <SignalStrip
       row={node.row}
@@ -131,5 +150,5 @@ export const SignalTreeRow = memo(function SignalTreeRow({
       selection={selection}
       onAxis={onAxis}
     />
-  )
-})
+  );
+});

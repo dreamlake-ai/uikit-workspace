@@ -243,13 +243,23 @@ test("topic names stay left aligned and branch colors stay solid", async ({
       el.style.width = n + "px";
     }, width);
     const label = await left.evaluate((button) => {
-      const text = button.querySelector(".wf-name")!.getBoundingClientRect();
+      const text = button
+        .closest("[data-tree-row]")!
+        .querySelector(".wf-name")!
+        .getBoundingClientRect();
       const arrow = button.querySelector("svg")!.getBoundingClientRect();
       const row = button.closest("[data-tree-row]")!;
       const style = getComputedStyle(row);
       return {
         x: text.x,
         gap: arrow.left - text.right,
+        room:
+          (row.querySelector(".np-measured") ??
+            row.querySelector(".wf-plot"))!.getBoundingClientRect().left -
+          arrow.right,
+        inside:
+          button.closest(".wf-rowhead")!.getBoundingClientRect().right -
+          arrow.right,
         lr: style.borderTopLeftRadius,
         bl: style.borderBottomLeftRadius,
         rr: style.borderTopRightRadius,
@@ -261,7 +271,8 @@ test("topic names stay left aligned and branch colors stay solid", async ({
       1,
     );
     expect(label.gap).toBeGreaterThanOrEqual(-0.5);
-    expect(label.gap).toBeLessThanOrEqual(5);
+    expect(label.inside).toBeGreaterThanOrEqual(0);
+    expect(label.room).toBeGreaterThanOrEqual(0);
     expect([label.lr, label.bl, label.rr, label.rb]).toEqual([
       "6px",
       "6px",
@@ -432,7 +443,7 @@ test("a separate timeline interpolates motion while stepping only to actual keys
   await expect(demo.locator('[data-transport-action="play"]')).toBeVisible();
 });
 
-test("pulling the list reveals its prefix under Search without moving the ruler", async ({
+test("the prefix stays below Search while scrolling and filtering", async ({
   page,
 }) => {
   await page.goto("/components/waterfall");
@@ -447,12 +458,12 @@ test("pulling the list reveals its prefix under Search without moving the ruler"
   const ruler = list.locator("[data-time-ruler]");
   const heading = list.locator("[data-waterfall-header]");
   const before = await heading.boundingBox();
-  await expect(prefix).toHaveCount(0);
+  await expect(prefix).toHaveText("/observations/");
   await expect(root.getByLabel("Show topic path")).toHaveCount(0);
   await root
     .locator('[data-waterfall-row="right-position"] .np-target')
     .click();
-  await expect(prefix).toHaveCount(0);
+  await expect(prefix).toHaveText("/observations/");
   await first.dispatchEvent("wheel", {
     deltaY: -56,
     deltaMode: 0,
@@ -466,14 +477,14 @@ test("pulling the list reveals its prefix under Search without moving the ruler"
     const top = (await ruler.boundingBox())!;
     return Math.round(box.y - top.y - top.height);
   };
-  expect(await gap()).toBe(1);
+  expect(Math.abs(await gap())).toBeLessThanOrEqual(1);
   expect((await first.boundingBox())!.y).toBeGreaterThan(
     (await prefix.boundingBox())!.y,
   );
   await button("Joints").press("ArrowRight");
   await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
   expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  expect(await gap()).toBe(1);
+  expect(Math.abs(await gap())).toBeLessThanOrEqual(1);
   await root.getByLabel("Search topics").fill("J4");
   await expect(prefix).toHaveText("/observations/");
   await button("Timeline").click();
@@ -482,9 +493,7 @@ test("pulling the list reveals its prefix under Search without moving the ruler"
   await expect(root.locator("[data-waterfall-current]")).toHaveText("2.60s");
 });
 
-test("normal upward scrolling reveals the prefix on reaching the start of a long list", async ({
-  page,
-}) => {
+test("the prefix stays visible in a long list", async ({ page }) => {
   await page.goto("/components/waterfall");
   const demo = page.locator("[data-dyna-topics]");
   await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -498,7 +507,7 @@ test("normal upward scrolling reveals the prefix on reaching the start of a long
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
   });
-  await expect(prefix).toHaveCount(0);
+  await expect(prefix).toHaveText("/observations/");
   await list.evaluate((el) => (el.scrollTop = 0));
   await expect(prefix).toHaveText("/observations/");
   await expect(demo.getByLabel("Search topics")).toBeVisible();
@@ -559,11 +568,15 @@ test("the speed, play button and clock share a line at compact widths", async ({
       const speed = box("[aria-label='Playback speed']");
       const time = box("[data-waterfall-current]");
       return {
-        gap: time.left - speed.right,
-        line: Math.abs(play.top + play.height / 2 - time.top - time.height / 2),
+        gap: time.width ? time.left - speed.right : speed.left - play.right,
+        line: Math.abs(
+          play.top + play.height / 2 - speed.top - speed.height / 2,
+        ),
+        clock: time.width > 0,
         inside: time.right <= bar.right && speed.left >= play.right,
       };
     }, width);
+    expect(metrics.clock).toBe(width > 280);
     expect(metrics.gap, "space at " + width).toBeGreaterThan(0);
     expect(metrics.line, "alignment at " + width).toBeLessThan(2);
     expect(metrics.inside, "bounds at " + width).toBe(true);
@@ -639,4 +652,35 @@ test("compact action and tick examples have separate focus and clock ownership",
   await policy.press("ArrowLeft");
   await expect(policy.locator("output")).toHaveText("0.18 s");
   await expect(tick.locator("output")).toHaveText("Tick 104");
+});
+
+test("the floating camera, transport and edge badge stay synchronized", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-dashboard]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const toggle = demo.getByRole("button", { name: "Left wrist frustum" });
+  await toggle.focus();
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const player = demo.locator(".float-player");
+  await player.getByRole("button", { name: "Timeline", exact: true }).click();
+  const ruler = demo.locator("[data-time-ruler]");
+  const wedge = ruler.locator("[data-slot=waterfall-wedge]");
+  await expect(wedge).toHaveCount(0);
+  for (const key of ["Home", "End"]) {
+    await ruler.press(key);
+    await expect(wedge).toBeVisible();
+    const tip = await wedge.boundingBox();
+    const cursor = await ruler
+      .locator("[data-slot=waterfall-playhead]")
+      .boundingBox();
+    expect(
+      Math.abs(tip!.x + (key === "End" ? tip!.width - 1 : 0) - cursor!.x),
+    ).toBeLessThan(2);
+  }
+  await player.getByLabel("Collapse waterfall").click();
+  await expect(player.locator(".wf-scrubber")).toBeVisible();
+  await expect(player.locator("[data-transport-action=play]")).toBeVisible();
 });

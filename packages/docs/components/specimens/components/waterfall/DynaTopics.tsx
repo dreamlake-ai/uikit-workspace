@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MoveHorizontal } from 'lucide-react'
-import { Waterfall, type WaterfallSignal } from '@dreamlake/uikit'
+import { CameraTile, WaterfallPlayer, type WaterfallSignal } from '@dreamlake/uikit'
 
 // Real Dyna paths. These short, synthetic signals make the response delay visible.
 const duration = 10
@@ -132,10 +132,55 @@ const left = arm('left'),
 const signals = left.flatMap((row, i) => [row, right[i]])
 const groups = [{ id: 'joints', label: 'Joints', defaultExpanded: false }]
 
-export function DynaTopics() {
+// A synthetic overhead view. Both jaws and both plots read the same samples.
+function Hands({
+  time,
+  detail = false,
+  pinned = false,
+}: {
+  time: number
+  detail?: boolean
+  pinned?: boolean
+}) {
+  return (
+    <svg
+      viewBox={detail ? '75 16 120 116' : '0 0 400 200'}
+      className="h-full w-full"
+      preserveAspectRatio={detail ? 'xMidYMid slice' : 'xMidYMin meet'}
+      aria-label={detail ? 'Left gripper' : 'Two grippers'}
+      role="img"
+    >
+      <rect width="400" height="200" fill="currentColor" opacity=".04" />
+      {pinned && <path d="M135 6 75 125H195Z" stroke="#23aaff" fill="none" />}
+      {[left, right].map((arm, i) => {
+        const sample = Math.max(0, Math.round(time * 50) - i * 10)
+        const opening = arm[0].axes[0].measured[sample]
+        const height = arm[1].axes[2].measured[sample]
+        return (
+          <g key={i} transform={`translate(${135 + i * 130} ${54 - (height - 164) / 12})`}>
+            <rect x="-12" y="-68" width="24" height="75" rx="4" fill="#818b9b" />
+            <rect x="-45" width="90" height="24" rx="6" fill="#343947" />
+            <path d="M-36 12H36" stroke="#9ca3af" strokeWidth="3" />
+            {[-1, 1].map((sign) => (
+              <g key={sign} transform={`translate(${sign * (8 + opening * 0.27)} 0)`}>
+                <rect x="-7" y="10" width="14" height="45" rx="3" fill="#626b7d" />
+                <rect x="-7" y="42" width="14" height="15" rx="3" fill="#23aaff" />
+              </g>
+            ))}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+export function DynaTopics({ floating = true }: { floating?: boolean }) {
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
   const [placement, setPlacement] = useState<'attached' | 'detached'>('attached')
+  const [host, setHost] = useState<HTMLDivElement | null>(null)
+  const [pinned, setPinned] = useState(false)
+  const [view, setView] = useState<'timeline' | 'curves'>('curves')
   const [expanded, setExpanded] = useState(true)
   const [time, setTime] = useState(2.6)
   const [playing, setPlaying] = useState(false)
@@ -159,25 +204,47 @@ export function DynaTopics() {
     // A rate change starts from the current time. Seeking pauses the clock.
   }, [playing, playbackRate])
   return (
-    <div data-dyna-topics="" data-ready={ready} className="w-full min-w-0">
+    <div
+      data-dyna-topics={!floating ? '' : undefined}
+      data-dyna-dashboard={floating ? '' : undefined}
+      data-ready={ready}
+      className="w-full min-w-0"
+    >
       <div className="flex items-center justify-between gap-1 pb-2 text-xs">
         <strong>Dyna · Two arms</strong>
-        <select
-          aria-label="Playback controls"
-          value={placement}
-          onChange={(event) =>
-            setPlacement(event.currentTarget.value === 'attached' ? 'attached' : 'detached')
-          }
-          className="text-uikit-muted cursor-pointer bg-transparent px-1 text-[11px]"
-        >
-          <option value="attached">Attached</option>
-          <option value="detached">Detached</option>
-        </select>
+        {!floating && (
+          <select
+            aria-label="Playback controls"
+            value={placement}
+            onChange={(event) => setPlacement(event.currentTarget.value as typeof placement)}
+            className="text-uikit-muted cursor-pointer bg-transparent px-1 text-[11px]"
+          >
+            <option value="attached">Attached</option>
+            <option value="detached">Detached</option>
+          </select>
+        )}
       </div>
-      <div style={{ height: 300 }} data-dyna-preview="">
-        <Waterfall
-          transport={placement}
-          height="100%"
+      {floating && (
+        <div className="bg-uikit-ink-5 mb-1 flex h-56 overflow-hidden rounded-lg">
+          <div className="w-1/5 shrink-0 border-r border-uikit-faint">
+            <CameraTile label="Left wrist" pinned={pinned} onPinnedChange={setPinned}>
+              <Hands time={time} detail />
+            </CameraTile>
+          </div>
+          <div className="relative min-w-0 flex-1">
+            <Hands time={time} pinned={pinned} />
+            <div ref={setHost} className="absolute inset-x-0 bottom-3" />
+          </div>
+        </div>
+      )}
+      <div style={{ height: floating ? undefined : 300 }} data-dyna-preview="">
+        <WaterfallPlayer
+          transport={floating ? 'detached' : placement}
+          transportHost={floating ? host : null}
+          resizeEdge={floating ? 'top' : undefined}
+          view={view}
+          onViewChange={setView}
+          height={floating ? (view === 'curves' ? 290 : undefined) : '100%'}
           groups={groups}
           disclosure={{ expanded, onExpandedChange: setExpanded, scrubber: true }}
           aria-label="Dyna · Two arms"

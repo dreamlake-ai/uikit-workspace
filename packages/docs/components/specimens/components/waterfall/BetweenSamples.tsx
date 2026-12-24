@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MediaTransport, WaterfallTimeline, sampleSpan } from '@dreamlake/uikit'
+import { WaterfallPlayer, sampleSpan } from '@dreamlake/uikit'
 
 // Four keyframes in seconds. Only the middle pair changes the carriage position.
 const times = [0, 0.04, 0.12, 0.16]
@@ -11,9 +11,11 @@ const phases = [
 ]
 const duration = times[times.length - 1]
 const ms = (t: number) => Math.round(t * 1000) + ' ms'
-const rate = 0.05
 
 export function BetweenSamples() {
+  const [host, setHost] = useState<HTMLDivElement | null>(null)
+  const [expanded, setExpanded] = useState(true)
+  const [rate, setRate] = useState(0.05)
   const [time, setTime] = useState(0.08)
   const [playing, setPlaying] = useState(false)
   const start = useRef(0)
@@ -48,29 +50,16 @@ export function BetweenSamples() {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing])
+  }, [playing, rate])
 
   const { from, to, alpha } = sampleSpan(times, time)!
   const position = x[from] + alpha * (x[to] - x[from])
   return (
-    <div className="w-full min-w-0 text-xs" data-between-samples="">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <MediaTransport {...controls} stepLabel="keyframe" compact />
-        <div className="flex items-center gap-3">
-          <span className="text-uikit-muted">0.05×</span>
-          <button
-            type="button"
-            onClick={() => seek(0.08)}
-            className="bg-uikit-ink-5 hover:bg-uikit-ink-8 cursor-pointer rounded-md px-2 py-1"
-          >
-            Go to 80 ms
-          </button>
-        </div>
-      </div>
+    <div className="wf-player w-full min-w-0 text-xs" data-between-samples="">
       <div className="my-4 grid gap-3">
         {[
-          { name: 'Keyframe', value: x[from], color: 'var(--np-target, #c57526)' },
-          { name: 'Animation', value: position, color: 'var(--np-measured, #6877db)' },
+          { name: 'Keyframe', value: x[from], color: 'var(--np-target)' },
+          { name: 'Animation', value: position, color: 'var(--np-measured)' },
         ].map(({ name, value, color }) => (
           <div key={name} className="flex items-center gap-2" data-motion={name}>
             <span className="w-16">{name}</span>
@@ -86,17 +75,36 @@ export function BetweenSamples() {
           </div>
         ))}
       </div>
-      <WaterfallTimeline
-        {...controls}
-        currentTime={time}
-        duration={duration}
-        onSeek={seek}
-        seekWhileDragging
-        step={0.001}
-        formatTick={ms}
-        formatTime={ms}
+      <div ref={setHost} className="mb-3" />
+      <WaterfallPlayer
+        transportHost={host}
+        disclosure={{ expanded, onExpandedChange: setExpanded, scrubber: true }}
+        playback={{
+          ...controls,
+          currentTime: time,
+          duration,
+          onSeek: seek,
+          seekWhileDragging: true,
+          step: 0.001,
+          stepLabel: 'keyframe',
+          formatTime: ms,
+          formatTick: ms,
+          playbackRates: [0.05, 0.1, 0.25, 0.5, 1],
+          playbackRate: rate,
+          onPlaybackRateChange: (next) => {
+            start.current = performance.now() - (time * 1000) / next
+            setRate(next)
+          },
+        }}
         phases={phases}
       />
+      <button
+        type="button"
+        onClick={() => seek(0.08)}
+        className="bg-uikit-ink-5 hover:bg-uikit-ink-8 mt-2 cursor-pointer rounded-md px-2 py-1"
+      >
+        Go to 80 ms
+      </button>
     </div>
   )
 }

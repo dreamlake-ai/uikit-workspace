@@ -16,10 +16,15 @@ amber line shows the target. The example uses Dyna’s topic names with
 synthetic values and timing. The follower responds to the leader 180 ms
 later. A gripper value of 1 means fully open, shown here as 100%.
 
-**Open a topic.** Select **L Position** or the chevron after its name.
-Each axis gets a row. The three plots share a scale, so a 10 mm change
-has the same height on each one. Close the topic to see all three curves
-together. Use the **Z** menu to read **X** without opening the topic.
+**Replay a sample.** The two grippers and the charts share one clock.
+Drag the progress bar above Play, even with the panel folded. Hover over
+the left camera or tab to its video button to pin its field of view.
+Drag the top of the panel to resize it. Double-click the handle to reset it.
+
+**Open a topic.** Select **L Position** to focus its plot. Use the back
+button in the path row to return. The chevron beside the name opens the
+three axes together. They share a scale, so a 10 mm change has the same
+height on each one. Use the **Z** menu to read **X** without opening the topic.
 
 **Follow one joint.** Try this with **Joints** closed and the clock at 2.60 s.
 
@@ -34,15 +39,14 @@ the pose contains both position and orientation. You can search either
 the measurement or the command path. Clear the filter to restore the
 rest of the tree.
 
-**See the shared folder.** The topic names leave out `/observations/` so
-you can see more of each name. Scroll up to the top of the list to reveal
-the prefix below Search. If you’re already at the top, scroll up once more
-or pull down on a row. With a topic focused, press Page Up. The prefix
-stays in view as you browse or filter.
+**See the shared folder.** The path row below Search shows the shared
+`/observations/` prefix. Inside a branch it becomes a back button.
+Hovering over a row highlights it without changing the time.
 
 **Slow down a movement.** Choose **0.5×** beside Play to watch the arms at
-half speed. The time at the right of the bar still counts seconds in the
-recording, and one step still advances one sample.
+half speed. The clock still counts seconds in the recording, and one step
+still advances one sample. In Timeline the time badge stays above the
+cursor. A wedge points to the cursor when the badge reaches either edge.
 
 **Inspect an instant.** Drag on the ruler or a curve. The badge follows
 the playhead and shows the same time in both views.
@@ -53,8 +57,14 @@ to leave more room for the curves on a narrow screen.
 
 ## Use your own playback controls
 
-**Where do the controls go?** Switch from **Attached** to **Detached**
-above the example. Attached gives the controls and the plot one border.
+The replay above passes a DOM element to `transportHost` so the view
+switch sits at the lower left and Play stays centered over the scene.
+`CameraTile` fills its tile by default. Pass `fit="contain"` to preserve the
+whole image. Use `pinned` and `onPinnedChange` to control the frustum in
+your renderer.
+
+**Where do the controls go without a scene?** Switch from **Attached**
+to **Detached** in this example. Attached gives the controls and the plot one border.
 Detached leaves a gap. Both keep the same time when you switch views.
 This preview reserves 300 px for the player. Open **Joints** and scroll
 inside the plot to see all 14 joints.
@@ -221,6 +231,8 @@ commands to a robot.
 | `defaultTall` | Start with taller plots. The default is compact. |
 | `readings`, `onReadingsChange` | Control the [number pairs](/components/number-pair/) from the parent. Use `defaultReadings={false}` to start with them hidden. |
 | `searchable` | Show the signal filter. Defaults to true. |
+| `transportHost` | A DOM element for the floating controls. Set `disclosure.scrubber` to keep the progress bar visible while the panel is open or folded. |
+| `resizeEdge` | Set `"top"` for a bottom dock or `"bottom"` for an inline panel. Each view remembers its own height. |
 | `transport` | `"attached"` shares the panel border. `"detached"` places the controls above the panel with a gap and is the default. |
 | `height` | Height of the expanded player in pixels or CSS units. Extra rows scroll inside the panel. Give the parent a fixed height to keep the page steady when you fold it. |
 | `keyboard` | Set to false when a containing player handles shortcuts. The focused ruler still handles its own keys. |
