@@ -432,76 +432,142 @@ test("a separate timeline interpolates motion while stepping only to actual keys
   await expect(demo.locator('[data-transport-action="play"]')).toBeVisible();
 });
 
-test("a full topic stays above the search and ruler as the rows scroll", async ({
+test("pulling the list reveals its prefix under Search without moving the ruler", async ({
   page,
 }) => {
   await page.goto("/components/waterfall");
   const demo = page.locator("[data-dyna-topics]");
   await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   const root = demo.locator("[data-waterfall-player]");
-  const windowEl = root.locator(".wf-window");
-  const readout = root.getByLabel("Full topic path");
+  const list = root.locator(".wf-window");
+  const prefix = list.locator("[data-waterfall-prefix]");
   const button = (name: string) =>
     root.getByRole("button", { name, exact: true });
-  await expect(readout).toHaveCount(0);
-  const rows = root.locator("[data-topic-path]");
-  await rows.first().dispatchEvent("wheel", {
+  const first = list.locator(".wf-rowhead").first();
+  const ruler = list.locator("[data-time-ruler]");
+  const heading = list.locator("[data-waterfall-header]");
+  const before = await heading.boundingBox();
+  await expect(prefix).toHaveCount(0);
+  await expect(root.getByLabel("Show topic path")).toHaveCount(0);
+  await root
+    .locator('[data-waterfall-row="right-position"] .np-target')
+    .click();
+  await expect(prefix).toHaveCount(0);
+  await first.dispatchEvent("wheel", {
     deltaY: -56,
     deltaMode: 0,
     bubbles: true,
     cancelable: true,
   });
-  await expect(readout).toHaveValue(/follower_left/);
-  const leader = root.locator(
-    '[data-waterfall-row="right-position"] .np-target',
+  await expect(prefix).toHaveText("/observations/");
+  expect((await heading.boundingBox())!.height).toBe(before!.height);
+  const gap = async () => {
+    const box = (await prefix.boundingBox())!;
+    const top = (await ruler.boundingBox())!;
+    return Math.round(box.y - top.y - top.height);
+  };
+  expect(await gap()).toBe(1);
+  expect((await first.boundingBox())!.y).toBeGreaterThan(
+    (await prefix.boundingBox())!.y,
   );
-  await leader.click();
-  await expect(readout).toHaveValue(
-    "/observations/ee_pose_leader_right_abs_se3",
-  );
-  expect(
-    await readout.evaluate((node) => node.scrollHeight - node.clientHeight),
-  ).toBeLessThanOrEqual(1);
-  const picker = root.getByLabel("Choose topic path");
-  await picker.selectOption("/observations/ee_pose_follower_left_abs_se3");
-  await expect(readout).toHaveValue(
-    "/observations/ee_pose_follower_left_abs_se3",
-  );
-  for (const key of ["Home", "ArrowRight", "End", "ArrowLeft", "Space"])
-    await readout.press(key);
-  await expect(root.locator("[data-transport-time=current]")).toHaveText(
-    "2.60s",
-  );
-  const top = () =>
-    windowEl.evaluate((el) => {
-      const box = (q: string) => el.querySelector(q)!.getBoundingClientRect();
-      return {
-        offset: Math.round(
-          box(".wf-path").top - el.getBoundingClientRect().top,
-        ),
-        gap: Math.round(box("[data-time-ruler]").top - box(".wf-path").bottom),
-        overhang: Math.round(
-          box("[data-time-ruler]").bottom - box(".wf-heading").bottom,
-        ),
-        search: Math.round(box(".wf-search").top - box(".wf-path").bottom),
-      };
-    });
-  expect((await top()).gap).toBe(0);
-  expect((await top()).overhang).toBeLessThanOrEqual(0);
-  expect((await top()).search).toBeGreaterThanOrEqual(0);
   await button("Joints").press("ArrowRight");
-  await windowEl.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  expect(await windowEl.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  expect((await top()).offset).toBe(0);
+  await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await gap()).toBe(1);
   await root.getByLabel("Search topics").fill("J4");
-  await expect(readout).toHaveValue(/qpos_follower_/);
+  await expect(prefix).toHaveText("/observations/");
   await button("Timeline").click();
   await button("Curves").click();
-  await expect(readout).toHaveValue(/qpos_follower_/);
-  await button("Hide topic path").click();
-  await expect(readout).toHaveCount(0);
-  await button("Show topic path").press("Enter");
-  await expect(readout).toHaveValue(/qpos_follower_/);
+  await expect(prefix).toHaveText("/observations/");
+  await expect(root.locator("[data-waterfall-current]")).toHaveText("2.60s");
+});
+
+test("normal upward scrolling reveals the prefix on reaching the start of a long list", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-topics]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const list = demo.locator(".wf-window");
+  const prefix = list.locator("[data-waterfall-prefix]");
+  await demo
+    .getByRole("button", { name: "Joints", exact: true })
+    .press("ArrowRight");
+  await list.evaluate(async (el) => {
+    el.scrollTop = el.scrollHeight;
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  await expect(prefix).toHaveCount(0);
+  await list.evaluate((el) => (el.scrollTop = 0));
+  await expect(prefix).toHaveText("/observations/");
+  await expect(demo.getByLabel("Search topics")).toBeVisible();
+});
+
+test("a speed change leaves playback time and sample steps in recording seconds", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-topics]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const bar = demo.locator(".wf-toolbar");
+  const current = bar.locator("[data-waterfall-current]");
+  const rate = bar.getByLabel("Playback speed");
+  const step = bar.locator('[data-transport-action="forward"]');
+  await expect(current).toHaveText("2.60s");
+  await rate.selectOption("0.25");
+  await expect(current).toHaveText("2.60s");
+  await step.click();
+  await expect(current).toHaveText("2.62s");
+  await expect(demo.locator("[data-slot=waterfall-readout]")).toHaveText(
+    "2.62s",
+  );
+  await bar.getByRole("button", { name: "Timeline", exact: true }).click();
+  await expect(rate).toHaveValue("0.25");
+  await bar.getByLabel("Collapse waterfall").click();
+  await expect(current).toBeVisible();
+  await expect(rate).toHaveValue("0.25");
+  await rate.selectOption("2");
+  await step.click();
+  await expect(current).toHaveText("2.64s");
+  await bar.getByLabel("Expand waterfall").click();
+  const ruler = demo.locator("[data-time-ruler]");
+  await ruler.press("Space");
+  await expect(current).not.toHaveText("2.64s");
+  await ruler.press("Space");
+  await expect(bar.locator('[data-transport-action="play"]')).toBeVisible();
+  await expect(demo.locator("[data-slot=waterfall-readout]")).toHaveText(
+    (await current.innerText()).trim(),
+  );
+});
+
+test("the speed, play button and clock share a line at compact widths", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-topics]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const player = demo.locator("[data-waterfall-player]");
+  await demo.getByLabel("Playback speed").selectOption("0.25");
+  await demo.locator("[data-time-ruler]").press("End");
+  for (const width of [240, 320, 375, 394, 480, 531, 598, 710]) {
+    const metrics = await player.evaluate((el, width) => {
+      el.style.width = width + "px";
+      const box = (q: string) => el.querySelector(q)!.getBoundingClientRect();
+      const bar = box(".wf-toolbar");
+      const play = box("[data-transport-action=play]");
+      const speed = box("[aria-label='Playback speed']");
+      const time = box("[data-waterfall-current]");
+      return {
+        gap: time.left - speed.right,
+        line: Math.abs(play.top + play.height / 2 - time.top - time.height / 2),
+        inside: time.right <= bar.right && speed.left >= play.right,
+      };
+    }, width);
+    expect(metrics.gap, "space at " + width).toBeGreaterThan(0);
+    expect(metrics.line, "alignment at " + width).toBeLessThan(2);
+    expect(metrics.inside, "bounds at " + width).toBe(true);
+  }
 });
 
 test("changing the controls or the signal list leaves the preview the same height", async ({

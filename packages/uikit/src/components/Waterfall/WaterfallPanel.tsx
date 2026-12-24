@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, ReactNode, Ref } from 'react'
 import { clampTime, pct, usePlayhead, type PlaybackStep } from '../MediaTransport/usePlayhead'
 import { CursorOverlay } from './CursorOverlay'
 import { Tick } from './Tick'
@@ -29,6 +29,7 @@ export const safeDuration = (t: number) => (Number.isFinite(t) && t > 0 ? t : 0)
 export const safeStep = (t?: number) => (t && Number.isFinite(t) && t > 0 ? t : 0.01)
 
 type PanelProps = WaterfallTimeProps & {
+  windowRef?: Ref<HTMLDivElement>
   header?: ReactNode
   children: (at: number) => ReactNode
   empty?: boolean
@@ -41,6 +42,7 @@ type PanelProps = WaterfallTimeProps & {
 
 /** The ruler, playhead and rows use the same plot bounds and unrounded preview. */
 export function WaterfallPanel({
+  windowRef,
   header,
   children,
   empty,
@@ -122,7 +124,7 @@ export function WaterfallPanel({
       data-readings={readings}
       className={'wf-player wf-panel ' + (className ?? '')}
     >
-      <div className="wf-window">
+      <div className="wf-window" ref={windowRef}>
         <div
           className="wf-surface"
           style={{ '--wf-position': pct(at, length) } as CSSProperties}

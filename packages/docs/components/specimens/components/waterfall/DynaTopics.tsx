@@ -139,6 +139,7 @@ export function DynaTopics() {
   const [expanded, setExpanded] = useState(true)
   const [time, setTime] = useState(2.6)
   const [playing, setPlaying] = useState(false)
+  const [playbackRate, setPlaybackRate] = useState(1)
   function seek(t: number) {
     setPlaying(false)
     setTime(Math.max(0, Math.min(duration, t)))
@@ -147,16 +148,16 @@ export function DynaTopics() {
     if (!playing) return
     let start: number | undefined, frame: number
     const tick = (now: number) => {
-      start ??= now - time * 1000
-      const next = Math.min(duration, (now - start) / 1000)
+      start ??= now
+      const next = Math.min(duration, time + ((now - start) * playbackRate) / 1000)
       setTime(next)
       if (next < duration) frame = requestAnimationFrame(tick)
       else setPlaying(false)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-    // Each run has one time origin. Seeking pauses the clock.
-  }, [playing])
+    // A rate change starts from the current time. Seeking pauses the clock.
+  }, [playing, playbackRate])
   return (
     <div data-dyna-topics="" data-ready={ready} className="w-full min-w-0">
       <div className="flex items-center justify-between gap-1 pb-2 text-xs">
@@ -185,6 +186,8 @@ export function DynaTopics() {
           lanes={lanes}
           playback={{
             currentTime: time,
+            playbackRate,
+            onPlaybackRateChange: setPlaybackRate,
             duration,
             step: 0.02,
             seekWhileDragging: true,

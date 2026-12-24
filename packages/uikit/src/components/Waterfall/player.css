@@ -45,6 +45,8 @@
   box-sizing: border-box;
 }
 .wf-toolbar,
+.wf-view-tools,
+.wf-playback-status,
 .wf-clock,
 .wf-switch,
 .wf-switch button,
@@ -169,10 +171,55 @@
   opacity: 1;
   background: var(--wf-wash);
 }
-.wf-spacer {
-  flex: 1;
+/* Leave equal space beside the play buttons until a group needs more room. */
+.wf-view-tools,
+.wf-playback-status {
+  flex: 1 0 0;
+  gap: inherit;
+}
+.wf-rate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: inherit;
+}
+.wf-rate select {
+  appearance: none;
+  width: 58px;
+  height: 24px;
+  padding: 0 16px 0 4px;
+  text-align: center;
+  border: 0;
+  border-radius: 5px;
+  background: var(--wf-wash);
+  color: inherit;
+  cursor: pointer;
+  font: 500 11px/1 var(--wf-mono);
+}
+.wf-rate select:hover:enabled {
+  background: var(--wf-line);
+}
+.wf-rate select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.wf-rate select:focus-visible {
+  outline: 2px solid var(--wf-c0);
+  outline-offset: -2px;
+}
+.wf-rate option {
+  background: var(--wf-panel-bg);
+  color: inherit;
+}
+.wf-rate svg {
+  position: absolute;
+  right: 4px;
+  pointer-events: none;
+  opacity: 0.7;
 }
 .wf-clock {
+  margin-inline-start: auto;
   gap: 6px;
   font: 500 11px/1 var(--wf-mono);
   white-space: nowrap;
@@ -1003,7 +1050,7 @@
     padding-left: 4px;
   }
 }
-@container wf-player (max-width:370px) {
+@container wf-player (max-width:394px) {
   .wf-player .wf-disclosure {
     gap: 1px;
   }
@@ -1048,31 +1095,61 @@
   }
 }
 
-/* Give the folded transport a single seek target. On narrow screens the
-   rail can have a full row without squeezing the time or the play button. */
+/* Folding keeps the play button, rate and time in place. */
 .wf-toolbar .wf-scrubber {
-  flex: 1 1 80px;
-  margin-inline: 6px;
+  flex: 0 0 100%;
+  height: 22px;
+  display: flex;
+  align-items: center;
 }
-@container wf-player (max-width: 420px) {
-  .wf-toolbar .wf-scrubber {
-    order: 1;
+.wf-toolbar .wf-scrubber [data-slot='slider'] {
+  width: 100%;
+}
+.wf-toolbar:has(.wf-scrubber) {
+  row-gap: 0;
+}
+@container wf-player (max-width: 690px) {
+  .wf-toolbar .wf-eye span {
+    display: none;
+  }
+  .wf-toolbar .wf-eye {
+    width: 24px;
+    padding: 0;
+  }
+}
+@container wf-player (max-width: 580px) {
+  .wf-toolbar .wf-clock span:not(:first-child) {
+    display: none;
+  }
+}
+@container wf-player (max-width: 530px) {
+  .wf-toolbar .wf-switch button span {
+    display: none;
+  }
+  .wf-toolbar .wf-switch svg {
+    display: block;
+  }
+  .wf-toolbar .wf-switch button {
+    width: 25px;
+    padding: 0;
+  }
+}
+@container wf-player (max-width: 370px) {
+  .wf-rate select {
+    font-size: 10px;
+    padding-inline: 2px;
+    width: 38px;
+  }
+  .wf-rate svg {
+    display: none;
+  }
+}
+@container wf-player (max-width: 310px) {
+  .wf-toolbar .wf-view-tools:not(:empty) {
     flex-basis: 100%;
-    height: 22px;
-    display: flex;
-    align-items: center;
-  }
-  .wf-toolbar .wf-scrubber [data-slot='slider'] {
-    width: 100%;
-  }
-  .wf-toolbar:has(.wf-scrubber) {
-    row-gap: 0;
-  }
-  .wf-toolbar:has(.wf-scrubber) .wf-clock {
-    margin-inline-end: auto;
+    justify-content: space-between;
   }
 }
-
 /* The original Waterfall tick and cursor are also used by the two sampled
    panels. Keep the tick centered on its grid line and move only its label. */
 .wf-panel [data-time-ruler] {
@@ -1160,104 +1237,33 @@
   .wf-head, .wf-rowhead { padding-inline: 2px }
 }
 
-/* The optional path occupies no row until the reader pulls it into view. */
-.wf-surface:has(> .wf-heading .wf-path[data-open='true']) {
-  --wf-path-height: 26px;
-  --wf-head-height: calc(36px + var(--wf-path-height));
-}
-.wf-heading:has(.wf-path[data-open='true']) {
-  padding-top: var(--wf-path-height);
-}
-.wf-path {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 25;
-  display: flex;
-  align-items: center;
-}
-.wf-path[data-open='true'] {
-  width: 100%;
-  height: var(--wf-path-height);
-  padding-inline: 7px 2px;
-  gap: 4px;
+/* The prefix is the first line in the list. Keep both sides of the plot
+   aligned as rows pass under it. The search and ruler keep their own height. */
+.wf-prefix-row {
+  position: sticky;
+  top: var(--wf-head-height);
+  z-index: 2;
+  background: var(--wf-panel-bg);
   border-bottom: 1px solid var(--wf-line);
 }
-.wf-path-text {
-  font: 500 11px/14px var(--wf-mono);
-  resize: none;
-  height: calc(var(--wf-path-height) - 8px);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+.wf-prefix-row .wf-prefix {
+  width: var(--wf-left);
+  line-height: 23px;
+  padding-inline: 9px;
+  overflow-x: auto;
+  text-overflow: clip;
   scrollbar-width: none;
-  min-width: 0;
-  flex: 1;
-  padding: 2px;
-  border: 0;
-  background: none;
-  color: inherit;
   user-select: text;
 }
-.wf-path-choices {
-  position: relative;
+.wf-window:has(.wf-prefix-row) {
+  scroll-padding-block-start: calc(var(--wf-head-height) + 24px);
 }
-.wf-path-choices select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.wf-path :is(button, textarea):focus-visible,
-.wf-path-choices:focus-within {
-  outline: 2px solid var(--wf-c0);
-  outline-offset: -2px;
-  border-radius: 4px;
-}
-.wf-path button, .wf-path-choices {
-  color: var(--wf-muted);
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
+.wf-surface:has(.wf-prefix-row) > .wf-gridlines {
+  z-index: 3;
 }
 @container wf-player (max-width: 405px) {
-  .wf-surface:has(> .wf-heading .wf-path[data-open='true']) {
-    --wf-path-height: 40px;
-  }
   .wf-player[data-fixed-height] .wf-window {
     scrollbar-gutter: auto;
     scrollbar-width: none;
   }
-}
-@container wf-player (max-width: 225px) {
-  .wf-surface:has(> .wf-heading .wf-path[data-open='true']) {
-    --wf-path-height: 54px;
-  }
-}
-.wf-path[data-open='false'] {
-  width: min(110px,var(--wf-left));
-  justify-content: center;
-}
-.wf-path[data-open='false'] button {
-  width: 64px;
-  height: 10px;
-  align-content: start;
-  padding-top: 2px;
-}
-.wf-path[data-open='false'] button::after {
-  content: '';
-  width: 28px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--wf-line);
-}
-.wf-path[data-open='false'] button:is(:hover,:focus-visible)::after {
-  background: var(--wf-muted);
 }

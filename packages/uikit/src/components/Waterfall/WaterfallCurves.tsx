@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { NumberPairHead } from '../NumberPair'
 import { TreeSearchBar } from '../TreeView/TreeSearchBar'
-import { TopicPath } from './TopicPath'
+import { useTopicPrefix } from './hooks/useTopicPrefix'
 import { SignalTreeRow } from './SignalTreeRow'
 import { useWaterfallTree } from './hooks/useWaterfallTree'
 import { signalTree, defaultExpanded, projectSignals, matchSignalNode } from './signalTree'
@@ -34,7 +34,6 @@ export function WaterfallCurves({
   ...panel
 }: WaterfallCurvesProps) {
   const search = useRef<HTMLInputElement>(null)
-  const [path, setPath] = useState<string | null>(null)
   const [chosen, setChosen] = useState<Record<string, string>>({})
   const chooseAxis = useCallback(
     (id: string, key: string) => setChosen((before) => ({ ...before, [id]: key })),
@@ -60,30 +59,19 @@ export function WaterfallCurves({
     project: projectSignals,
   })
   const last = useMemo(() => new Set(rows.filter((n) => n.isLast).map((n) => n.id)), [rows])
-  // Each joint in a tensor can reference the same measurement and command.
-  const paths = useMemo(() => {
-    const visible = new Set<string>()
-    for (const node of rows) {
-      if (node.kind === 'group') continue
-      if (node.row.topic) visible.add(node.row.topic)
-      if (node.row.targetTopic) visible.add(node.row.targetTopic)
-    }
-    return Array.from(visible)
-  }, [rows])
+  const { windowRef, revealed } = useTopicPrefix(prefix, hidden || !rows.length)
   if (hidden) return null
   const { isRegexValid, searchResultsCount, searchQuery, setSearchQuery } = searchProps
   const summary = !isRegexValid
     ? 'Invalid pattern'
     : hasActiveSearch
       ? searchResultsCount + (searchResultsCount === 1 ? ' match' : ' matches')
-      : prefix || 'Signals'
+      : 'Signals'
   const header = (
     <div className="wf-column wf-head" data-waterfall-entries="">
-      <TopicPath path={path} paths={paths} onChange={setPath} />
       {searchable ? (
         <div
           className="wf-search"
-          title={prefix || undefined}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && searchQuery) {
               e.preventDefault()
@@ -129,6 +117,7 @@ export function WaterfallCurves({
   return (
     <WaterfallPanel
       {...panel}
+      windowRef={windowRef}
       view="curves"
       tall={tall}
       readings={readings}
@@ -137,21 +126,30 @@ export function WaterfallCurves({
     >
       {(at) =>
         rows.length ? (
-          rows.map((node) => (
-            <SignalTreeRow
-              key={node.id}
-              node={node}
-              last={last}
-              expanded={expandedItems.has(node.id)}
-              toggle={toggleItem}
-              highlight={renderLabel}
-              at={at}
-              duration={safeDuration(panel.duration) || 1}
-              readings={readings}
-              selection={node.kind !== 'group' ? chosen[node.row.id] : undefined}
-              onAxis={chooseAxis}
-            />
-          ))
+          <>
+            {revealed && (
+              <div className="wf-prefix-row" data-waterfall-prefix="">
+                <span className="wf-column wf-prefix" title={prefix}>
+                  {prefix}
+                </span>
+              </div>
+            )}
+            {rows.map((node) => (
+              <SignalTreeRow
+                key={node.id}
+                node={node}
+                last={last}
+                expanded={expandedItems.has(node.id)}
+                toggle={toggleItem}
+                highlight={renderLabel}
+                at={at}
+                duration={safeDuration(panel.duration) || 1}
+                readings={readings}
+                selection={node.kind !== 'group' ? chosen[node.row.id] : undefined}
+                onAxis={chooseAxis}
+              />
+            ))}
+          </>
         ) : (
           <div className="wf-empty" role="status">
             {hasActiveSearch

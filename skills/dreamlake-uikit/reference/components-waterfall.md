@@ -34,11 +34,15 @@ the pose contains both position and orientation. You can search either
 the measurement or the command path. Clear the filter to restore the
 rest of the tree.
 
-**Keep the full path in view.** At the top of the topic list, scroll up
-or pull down on a row. You can also select the thin line above Search.
-The path stays visible while you scroll. Select a reading to see its
-measurement path, or a target for its command path. Use **Choose topic
-path** to browse with the keyboard. Select **Hide topic path** to close it.
+**See the shared folder.** The topic names leave out `/observations/` so
+you can see more of each name. Scroll up to the top of the list to reveal
+the prefix below Search. If you’re already at the top, scroll up once more
+or pull down on a row. With a topic focused, press Page Up. The prefix
+stays in view as you browse or filter.
+
+**Slow down a movement.** Choose **0.5×** beside Play to watch the arms at
+half speed. The time at the right of the bar still counts seconds in the
+recording, and one step still advances one sample.
 
 **Inspect an instant.** Drag on the ruler or a curve. The badge follows
 the playhead and shows the same time in both views.
@@ -202,13 +206,15 @@ commands to a robot.
 | Prop | Purpose |
 | --- | --- |
 | `playback` | Pass `currentTime` and `duration` in seconds, `playing`, `onTogglePlay` and `onSeek`. Optional `step` defaults to 0.01 s. Supply `onStep` or `onSkip` to add the corresponding buttons. |
+| `playback.playbackRate`, `playback.onPlaybackRateChange` | Supply the rate and change handler to show the speed menu. Your clock multiplies elapsed time by the selected rate. The default is 1. |
+| `playback.playbackRates` | Choose the available speeds. Defaults to `[0.25, 0.5, 1, 1.5, 2]`. The menu also includes the current rate. |
 | `playback.continuous` | Drag to any time, including between samples. Defaults to true. Set to false to snap to `step`. |
 | `playback.seekWhileDragging` | Send intermediate seeks on the plot or ruler. Defaults to false. Use true for an interactive scene. |
-| `playback.formatTime`, `playback.formatTick` | Format the badge and tick labels independently. Both functions receive seconds. |
+| `playback.formatTime`, `playback.formatTick` | Use `formatTime` for the bar and ruler badge, and `formatTick` for tick labels. Both functions receive seconds. |
 | `signals` | One `WaterfallSignal` per strip. Supply an `id`, `part`, `quantity`, `time` and `axes`. Use `range` to fix the vertical scale, `precision` for decimal places and `defaultAxis` for the initial reading. |
 | `groups` | Each branch has an `id` and `label`. Nest it with `parentId`. Set `defaultExpanded: false` to start folded. |
 | `disclosure` | Supply `{ expanded, onExpandedChange }` to keep controls visible when the plot folds. Add `scrubber: true` for a compact seek bar. |
-| `leading`, `tools` | Place extra controls before or after playback, such as a speed selector or camera button. |
+| `leading`, `tools` | Place extra controls before or after playback, such as a camera button. |
 | `onPhaseSelect` | Handle a selected phase in the app. Omit to seek to its start. |
 | `phases`, `lanes` | Named intervals on the same clock. `activePhaseId` overrides the phase under the playhead. Use `null` to clear the highlight. |
 | `view`, `onViewChange` | Control the view from the parent. Values are `curves` and `timeline`. |
