@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   ChartNoAxesCombined,
   Columns3,
@@ -30,7 +30,14 @@ export {
   type WaterfallSignal,
 } from './signals'
 export type WaterfallView = 'curves' | 'timeline'
-export type WaterfallPlayback = Omit<MediaTransportProps, 'timeline'> & WaterfallTimeProps
+export type WaterfallPlayback = Omit<MediaTransportProps, 'timeline'> &
+  WaterfallTimeProps & {
+    /** The host applies the rate to elapsed time. Seeking and stepping stay in source seconds. */
+    playbackRate?: number
+    /** Supply this handler to show the speed selector. */
+    onPlaybackRateChange?: (rate: number) => void
+    playbackRates?: readonly number[]
+  }
 export interface WaterfallPlayerProps
   extends
     Partial<Pick<WaterfallCurvesProps, 'signals' | 'groups' | 'searchable' | 'readings'>>,
@@ -47,7 +54,7 @@ export interface WaterfallPlayerProps
     /** Preserve direct seeking in the folded transport, if the source supports it. */
     scrubber?: boolean
   }
-  /** Host controls such as playback speed. */
+  /** Extra controls before the playback buttons. */
   leading?: ReactNode
   /** The initial view when both phases and signals are present. */
   defaultView?: WaterfallView
@@ -64,6 +71,41 @@ export interface WaterfallPlayerProps
   className?: string
   'aria-label'?: string
 }
+
+const defaultRates = [0.25, 0.5, 1, 1.5, 2]
+// Avoid rebuilding the menu on every frame of playback.
+const PlaybackSpeed = memo(function PlaybackSpeed({
+  rate,
+  rates,
+  onChange,
+  disabled,
+}: {
+  rate: number
+  rates: readonly number[]
+  onChange: (rate: number) => void
+  disabled: boolean
+}) {
+  return (
+    <label className="wf-rate">
+      <select
+        aria-label="Playback speed"
+        value={rate}
+        disabled={disabled}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+      >
+        {Array.from(new Set([...rates, rate]))
+          .filter((rate) => Number.isFinite(rate) && rate > 0)
+          .sort((a, b) => a - b)
+          .map((rate) => (
+            <option key={rate} value={rate}>
+              {rate}×
+            </option>
+          ))}
+      </select>
+      <ChevronDown aria-hidden="true" size={12} />
+    </label>
+  )
+})
 
 const empty: readonly never[] = []
 /** Convenience composition. Each panel also works alone under an existing transport. */
@@ -102,6 +144,9 @@ export function WaterfallPlayer({
     formatTime = stamp,
     formatTick,
     seekLabel = 'Seek',
+    playbackRate = 1,
+    playbackRates = defaultRates,
+    onPlaybackRateChange,
     ...controls
   } = playback
   const length = safeDuration(duration)
@@ -172,18 +217,105 @@ export function WaterfallPlayer({
       className={'wf-player ' + (className ?? '')}
     >
       <div className="wf-toolbar">
+        <div className="wf-view-tools">
+          {canSwitch && panelOpen && (
+            <div className="wf-switch" role="group" aria-label="Waterfall view">
+              {(['curves', 'timeline'] as const).map((v) => {
+                const Icon = v === 'curves' ? ChartNoAxesCombined : Columns3
+                const name = v === 'curves' ? 'Curves' : 'Timeline'
+                return (
+                  <button
+                    type="button"
+                    key={v}
+                    aria-pressed={active === v}
+                    title={name}
+                    aria-label={name}
+                    onClick={() => selectView(v)}
+                  >
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {curves && panelOpen && (
+            <button
+              type="button"
+              className="wf-tool"
+              aria-label="Taller curves"
+              title={tall ? 'Compact curves' : 'Taller curves'}
+              aria-pressed={tall}
+              onClick={() => setTall(!tall)}
+            >
+              {tall ? (
+                <FoldVertical aria-hidden="true" size={15} />
+              ) : (
+                <UnfoldVertical aria-hidden="true" size={15} />
+              )}
+            </button>
+          )}
+          {curves && panelOpen && (
+            <button
+              type="button"
+              className="wf-tool wf-eye"
+              title={columns ? 'Hide readings' : 'Show readings'}
+              aria-label="Show readings"
+              aria-pressed={columns}
+              onClick={() => {
+                setShow(!columns)
+                onReadingsChange?.(!columns)
+              }}
+            >
+              <Columns2 size={15} aria-hidden="true" />
+              <span>Readings</span>
+            </button>
+          )}
+        </div>
         <div className="wf-transport" data-waterfall-transport="">
           {leading}
           <MediaTransport compact {...controls} disabled={disabled} />
         </div>
-        {!panelOpen && (
+        <div className="wf-playback-status">
+          {onPlaybackRateChange && (
+            <PlaybackSpeed
+              rate={playbackRate}
+              rates={playbackRates}
+              onChange={onPlaybackRateChange}
+              disabled={disabled}
+            />
+          )}
           <div className="wf-clock" data-waterfall-time="">
-            <span data-transport-time="current">{formatTime(here)}</span>
-            <span aria-hidden="true">/</span>
-            <span data-transport-time="duration">{formatTime(length)}</span>
+            {/* While expanded, the ruler owns the transport's preview time. */}
+            <span data-waterfall-current="" data-transport-time={panelOpen ? undefined : 'current'}>
+              {formatTime(here)}
+            </span>
+            {!panelOpen && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span data-transport-time="duration">{formatTime(length)}</span>
+              </>
+            )}
           </div>
-        )}
-        {!panelOpen && disclosure?.scrubber ? (
+          {tools}
+          {disclosure && (
+            <button
+              type="button"
+              className="wf-tool"
+              aria-expanded={panelOpen}
+              aria-controls={panelId}
+              aria-label={panelOpen ? 'Collapse waterfall' : 'Expand waterfall'}
+              onClick={() => disclosure.onExpandedChange(!panelOpen)}
+            >
+              {panelOpen ? (
+                <ChevronDown aria-hidden size={16} />
+              ) : (
+                <ChevronRight aria-hidden size={16} />
+              )}
+            </button>
+          )}
+        </div>
+        {!panelOpen && disclosure?.scrubber && (
           <MediaScrubber
             value={here}
             duration={length}
@@ -195,78 +327,6 @@ export function WaterfallPlayer({
             disabled={disabled}
             className="wf-scrubber"
           />
-        ) : (
-          <span className="wf-spacer" />
-        )}
-        {curves && panelOpen && (
-          <button
-            type="button"
-            className="wf-tool"
-            aria-label="Taller curves"
-            title={tall ? 'Compact curves' : 'Taller curves'}
-            aria-pressed={tall}
-            onClick={() => setTall(!tall)}
-          >
-            {tall ? (
-              <FoldVertical aria-hidden="true" size={15} />
-            ) : (
-              <UnfoldVertical aria-hidden="true" size={15} />
-            )}
-          </button>
-        )}
-        {curves && panelOpen && (
-          <button
-            type="button"
-            className="wf-tool wf-eye"
-            title={columns ? 'Hide readings' : 'Show readings'}
-            aria-label="Show readings"
-            aria-pressed={columns}
-            onClick={() => {
-              setShow(!columns)
-              onReadingsChange?.(!columns)
-            }}
-          >
-            <Columns2 size={15} aria-hidden="true" />
-            <span>Readings</span>
-          </button>
-        )}
-        {canSwitch && panelOpen && (
-          <div className="wf-switch" role="group" aria-label="Waterfall view">
-            {(['curves', 'timeline'] as const).map((v) => {
-              const Icon = v === 'curves' ? ChartNoAxesCombined : Columns3
-              const name = v === 'curves' ? 'Curves' : 'Timeline'
-              return (
-                <button
-                  type="button"
-                  key={v}
-                  aria-pressed={active === v}
-                  title={name}
-                  aria-label={name}
-                  onClick={() => selectView(v)}
-                >
-                  <Icon size={14} aria-hidden="true" />
-                  <span>{name}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
-        {tools}
-        {disclosure && (
-          <button
-            type="button"
-            className="wf-tool"
-            aria-expanded={panelOpen}
-            aria-controls={panelId}
-            aria-label={panelOpen ? 'Collapse waterfall' : 'Expand waterfall'}
-            onClick={() => disclosure.onExpandedChange(!panelOpen)}
-          >
-            {panelOpen ? (
-              <ChevronDown aria-hidden size={16} />
-            ) : (
-              <ChevronRight aria-hidden size={16} />
-            )}
-          </button>
         )}
       </div>
       <div id={panelId} hidden={!panelOpen} className="wf-visualization">
