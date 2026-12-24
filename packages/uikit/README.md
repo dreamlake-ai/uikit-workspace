@@ -87,6 +87,14 @@ iTerm2 files are unsupported. Always include useful text alongside plots.
 
 [uikit.dreamlake.ai](https://uikit.dreamlake.ai)
 
+### Inspect playback
+
+Use the handle on the player edge to resize each view. The arrow keys resize a focused handle. Double-click it to reset. Folding keeps the current time and playback speed. In recordings with signals, select a name under **Curves** to focus it, then select the path below Search to return to its parent. The chevron expands individual axes. The shared topic path appears above the list when available.
+
+Pass a mounted element to `WaterfallPlayer.transportHost` to float playback over a scene. Position the host at the bottom of the preview and pass `disclosure.scrubber` for a progress bar above playback. The timeline badge points at the cursor when it reaches either edge. The panel uses `--wf-panel-radius` and `--wf-search-inset` to keep the search field concentric.
+
+Wrap a video or image in `CameraTile` with a `label`, `pinned` and `onPinnedChange`. The camera button appears on hover or keyboard focus and stays available on touch devices. The default fit is `cover`. Use `fit="contain"` to preserve the entire image. The host renders the frustum and handles calibration.
+
 ## License
 
 MIT

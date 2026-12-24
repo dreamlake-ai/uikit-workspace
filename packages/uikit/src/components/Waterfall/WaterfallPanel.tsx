@@ -89,7 +89,12 @@ export function WaterfallPanel({
       const scale = layoutRuler(marks, width, timeToPercent, {
         time: at,
         label,
+        separateLane: view === 'timeline',
       })
+      const cursor = width * timeToPercent(at) / 100
+      const half = Math.min(width, scale.badgeWidth) / 2
+      const center = Math.max(half, Math.min(width - half, cursor))
+      const offset = cursor - center
       return (
         <>
           {minorTicks(ticks, width, length, interval).map((t) => (
@@ -105,6 +110,8 @@ export function WaterfallPanel({
             style={{ left: 'min(' + pct(at, length) + ', 100% - 1px)' }}
             label={label}
             readoutWidth={scale.badgeWidth}
+            readoutOffset={Number.isFinite(width) && width >= 12 ? offset : 0}
+            readoutBounds={width}
             color="var(--wf-playhead)"
             showReadout
             currentTimeLabel
