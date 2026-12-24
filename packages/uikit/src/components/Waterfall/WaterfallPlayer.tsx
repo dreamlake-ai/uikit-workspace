@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   ChartNoAxesCombined,
   Columns3,
@@ -36,6 +36,10 @@ export interface WaterfallPlayerProps
     Partial<Pick<WaterfallCurvesProps, 'signals' | 'groups' | 'searchable' | 'readings'>>,
     Pick<WaterfallTimelineProps, 'phases' | 'lanes' | 'onPhaseSelect' | 'activePhaseId'> {
   playback: WaterfallPlayback
+  /** Attach the transport to the panel or leave a gap for a separate control bar. */
+  transport?: 'attached' | 'detached'
+  /** Height of the open player. Rows scroll inside the plot. Folding releases the space. */
+  height?: CSSProperties['height']
   /** Fold the panel independently from switching Curves and Timeline. */
   disclosure?: {
     expanded: boolean
@@ -65,6 +69,8 @@ const empty: readonly never[] = []
 /** Convenience composition. Each panel also works alone under an existing transport. */
 export function WaterfallPlayer({
   playback,
+  transport = 'detached',
+  height,
   signals = empty,
   groups = empty,
   disclosure,
@@ -107,6 +113,7 @@ export function WaterfallPlayer({
   const [show, setShow] = useState(defaultReadings)
   const panelId = useId()
   const panelOpen = disclosure?.expanded ?? true
+  const fixed = panelOpen && height != null
   const shell = useRef<HTMLDivElement>(null)
   const columns = readings ?? show
   const hasTimeline = phases.length > 0 || lanes.length > 0
@@ -155,6 +162,9 @@ export function WaterfallPlayer({
       aria-label={label}
       data-waterfall=""
       data-waterfall-player=""
+      data-transport-placement={transport}
+      data-fixed-height={fixed || undefined}
+      style={fixed ? { height } : undefined}
       data-view={active}
       data-folded={!panelOpen || undefined}
       data-tall={tall}

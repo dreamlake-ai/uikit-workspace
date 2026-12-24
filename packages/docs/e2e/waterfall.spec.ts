@@ -431,3 +431,146 @@ test("a separate timeline interpolates motion while stepping only to actual keys
   });
   await expect(demo.locator('[data-transport-action="play"]')).toBeVisible();
 });
+
+test("a full topic stays above the search and ruler as the rows scroll", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-topics]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const root = demo.locator("[data-waterfall-player]");
+  const windowEl = root.locator(".wf-window");
+  const readout = root.getByLabel("Full topic path");
+  const button = (name: string) =>
+    root.getByRole("button", { name, exact: true });
+  await expect(readout).toHaveCount(0);
+  const rows = root.locator("[data-topic-path]");
+  await rows.first().dispatchEvent("wheel", {
+    deltaY: -56,
+    deltaMode: 0,
+    bubbles: true,
+    cancelable: true,
+  });
+  await expect(readout).toHaveValue(/follower_left/);
+  const leader = root.locator(
+    '[data-waterfall-row="right-position"] .np-target',
+  );
+  await leader.click();
+  await expect(readout).toHaveValue(
+    "/observations/ee_pose_leader_right_abs_se3",
+  );
+  expect(
+    await readout.evaluate((node) => node.scrollHeight - node.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  const picker = root.getByLabel("Choose topic path");
+  await picker.selectOption("/observations/ee_pose_follower_left_abs_se3");
+  await expect(readout).toHaveValue(
+    "/observations/ee_pose_follower_left_abs_se3",
+  );
+  for (const key of ["Home", "ArrowRight", "End", "ArrowLeft", "Space"])
+    await readout.press(key);
+  await expect(root.locator("[data-transport-time=current]")).toHaveText(
+    "2.60s",
+  );
+  const top = () =>
+    windowEl.evaluate((el) => {
+      const box = (q: string) => el.querySelector(q)!.getBoundingClientRect();
+      return {
+        offset: Math.round(
+          box(".wf-path").top - el.getBoundingClientRect().top,
+        ),
+        gap: Math.round(box("[data-time-ruler]").top - box(".wf-path").bottom),
+        overhang: Math.round(
+          box("[data-time-ruler]").bottom - box(".wf-heading").bottom,
+        ),
+        search: Math.round(box(".wf-search").top - box(".wf-path").bottom),
+      };
+    });
+  expect((await top()).gap).toBe(0);
+  expect((await top()).overhang).toBeLessThanOrEqual(0);
+  expect((await top()).search).toBeGreaterThanOrEqual(0);
+  await button("Joints").press("ArrowRight");
+  await windowEl.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  expect(await windowEl.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect((await top()).offset).toBe(0);
+  await root.getByLabel("Search topics").fill("J4");
+  await expect(readout).toHaveValue(/qpos_follower_/);
+  await button("Timeline").click();
+  await button("Curves").click();
+  await expect(readout).toHaveValue(/qpos_follower_/);
+  await button("Hide topic path").click();
+  await expect(readout).toHaveCount(0);
+  await button("Show topic path").press("Enter");
+  await expect(readout).toHaveValue(/qpos_follower_/);
+});
+
+test("changing the controls or the signal list leaves the preview the same height", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-topics]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const p = demo.locator("[data-waterfall-player]");
+  const height = () => demo.evaluate((el) => el.getBoundingClientRect().height);
+  const size = await height();
+  const button = (name: string) => p.getByRole("button", { name, exact: true });
+  for (const mode of ["attached", "detached"]) {
+    await demo.getByLabel("Playback controls").selectOption(mode);
+    await expect(p).toHaveAttribute("data-transport-placement", mode);
+    await expect(p).toHaveCSS("height", "300px");
+    await expect(p).toHaveCSS(
+      "border-top-width",
+      mode === "attached" ? "1px" : "0px",
+    );
+    await expect(p.locator('[data-transport-action="play"]')).toHaveCSS(
+      "height",
+      "24px",
+    );
+    await button("Joints").press("ArrowRight");
+    await expect(p.locator('[data-waterfall-row*="-j"]')).toHaveCount(14);
+    expect(await height()).toBe(size);
+    await button("Timeline").click();
+    expect(await height()).toBe(size);
+    await button("Collapse waterfall").click();
+    expect(await p.evaluate((el) => el.clientHeight)).toBeLessThan(105);
+    expect(await height()).toBe(size);
+    await button("Expand waterfall").click();
+    await button("Curves").click();
+    await button("Joints").press("ArrowLeft");
+    expect(await height()).toBe(size);
+  }
+});
+
+test("compact action and tick examples have separate focus and clock ownership", async ({
+  page,
+}) => {
+  await page.goto("/components/media-transport");
+  await expect(page.locator("[data-contact-scrubber]")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 20000 },
+  );
+  const policy = page.getByRole("group", { name: "Controller and policy" });
+  const tick = page.getByRole("group", { name: "Inspect ticks" });
+  const advance = policy.locator('[data-transport-action="forward"]');
+  await expect(advance).toHaveCSS("width", "24px");
+  await expect(
+    policy.locator('[data-transport-action="play"] svg'),
+  ).toHaveAttribute("width", "12");
+  await advance.click();
+  await advance.click();
+  await expect(policy.locator("output")).toHaveText("0.04 s");
+  await policy.getByLabel("Next policy call").click();
+  await expect(policy.locator("output")).toHaveText("0.20 s");
+  await expect(tick.locator("[data-media-transport]")).toHaveCount(0);
+  await tick.getByLabel("Jump to push").click();
+  await expect(tick.locator("output")).toHaveText("Tick 104");
+  await tick.press("ArrowRight");
+  await expect(tick.locator("output")).toHaveText("Tick 105");
+  await tick.press("ArrowLeft");
+  await expect(tick.locator("output")).toHaveText("Tick 104");
+  await expect(policy.locator("output")).toHaveText("0.20 s");
+  await policy.press("ArrowLeft");
+  await expect(policy.locator("output")).toHaveText("0.18 s");
+  await expect(tick.locator("output")).toHaveText("Tick 104");
+});

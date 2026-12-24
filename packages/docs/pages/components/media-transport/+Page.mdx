@@ -8,15 +8,21 @@ description: The shared playback cluster — sharp ⏮ ‹ ▶ › ⏭ glyphs, q
 import { PlayerSpec } from "../../../components/specimens/components/media-transport/PlayerSpec";
 import { ScrubberSpec } from "../../../components/specimens/components/media-transport/ScrubberSpec";
 import scrubberSrc from "../../../components/specimens/components/media-transport/ScrubberSpec.tsx?raw";
+import { TickSpec } from "../../../components/specimens/components/media-transport/TickSpec";
+import tickSrc from "../../../components/specimens/components/media-transport/TickSpec.tsx?raw";
 import { CompactSpec } from "../../../components/specimens/components/media-transport/CompactSpec";
 import playerSrc from "../../../components/specimens/components/media-transport/PlayerSpec.tsx?raw";
 import compactSrc from "../../../components/specimens/components/media-transport/CompactSpec.tsx?raw";
 
 # Media Transport
 
-Media Transport lets you play, pause and step through a recording or a
-simulation. You can start with a single play button and add controls as
-the player needs them.
+Which parts of your example should move together? Give them one clock
+and one set of controls. If I pause one trial to watch another one catch
+up, each trial needs its own clock.
+
+Use `MediaTransport` for Play and Pause. Add stepping when you know what
+one step means. To inspect a run one tick at a time, you can start with
+[just the buttons](#inspect-a-tick).
 
 ## Player
 
@@ -101,13 +107,36 @@ and steps at the same instant, use [Waterfall](/components/waterfall/#compare-me
 
 ## Compact
 
-Use `compact` for a toolbar. It reduces the play button from 36px to
-30px to match the other buttons. You can add a `TransportButton` with
-its own tooltip and action.
+**How far does one step take me?** This controller updates every 20 ms.
+It asks the policy for a new action every 200 ms. Try stepping forward
+twice. At 0.04 s, select **Next call**. The clock jumps to 0.20 s.
+
+Use `compact` to give the buttons a 24 px height and smaller icons.
+`onStep` handles the arrows. A separate `TransportButton` can take you
+straight to the next policy call.
 
 <Preview source={compactSrc} filename="CompactSpec.tsx">
   <CompactSpec />
 </Preview>
+
+## Inspect a tick
+
+Sometimes I just want to see the controller’s response to a push.
+**Jump to push** takes me to tick 104. The next tick shows what the
+controller did right afterwards.
+
+<Preview source={tickSrc} filename="TickSpec.tsx">
+  <TickSpec />
+</Preview>
+
+Use `TransportButton` for each action. Pass the same step function to
+`useMediaKeys` and the two arrows. Click inside this example and press
+Right. Only the tick counter changes. The player above keeps its time.
+
+**What if Play runs a simulation?** Keep **Replay** and **Run again**
+separate. Replay reads saved samples. Run again starts a new trial.
+If the solver can only advance, offer **Step** or **Run one cycle**.
+A scrubber makes sense when you can restore an earlier state.
 
 ## Props
 
@@ -121,7 +150,7 @@ its own tooltip and action.
 | `onSkip`                   | `(to: "start" \| "end") => void`              | —                    | Jump to the ends. Omit to hide.                                       |
 | `stepLabel`                | `string`                                      | `"frame"`            | Unit named in the step tooltips.                                      |
 | `playLabel` / `pauseLabel` | `string`                                      | `"Play"` / `"Pause"` | Names for the main button.                                            |
-| `compact`                  | `boolean`                                     | `false`              | 30px play button instead of 36px.                                     |
+| `compact`                  | `boolean`                                     | `false`              | 24px buttons with smaller icons.                                     |
 | `disabled`                 | `boolean`                                     | `false`              | Disables all buttons and seeking.                                     |
 | `icons`                    | `Partial<Record<TransportAction, ReactNode>>` | Built-in icons       | Replace any of `start`, `back`, `play`, `pause`, `forward` and `end`. |
 | `buttonClassName`          | `string`                                      | —                    | Style all buttons. Use `data-transport-action` to target one.         |
@@ -167,12 +196,13 @@ its own tooltip and action.
 
 | Prop      | Type      | Default | Description                                        |
 | --------- | --------- | ------- | -------------------------------------------------- |
-| `label`   | `string`  | —       | Tooltip and accessible name; include the shortcut. |
-| `primary` | `boolean` | `false` | 36px instead of 30px.                              |
+| `label`   | `string`  | —       | Give the tooltip and accessible name, including any shortcut. |
+| `primary` | `boolean` | `false` | Enlarge the standard button from 30 px to 36 px. |
+| `compact` | `boolean` | `false` | Use a 24 px button even when `primary` is set. |
 | `active`  | `boolean` | `false` | Accent colour, for toggles.                        |
 
 ### useMediaKeys(ref, handlers)
 
-`handlers` takes `onTogglePlay`, `onStep` and `onSkip`; each key is only
-handled when its handler is given. Keys are ignored while typing in an input,
-textarea or slider, and Space on a focused button is left to the button.
+Pass `onTogglePlay`, `onStep` or `onSkip` in `handlers` to enable those
+shortcuts inside the player. Inputs, text areas, selects and sliders keep
+their own keys. Space activates the focused button.

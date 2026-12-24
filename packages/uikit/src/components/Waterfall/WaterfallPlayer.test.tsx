@@ -139,7 +139,10 @@ it('keeps different quantities in distinct rows even for one pose topic', () => 
   expect(el.querySelectorAll('[data-waterfall-row="rotation"] [data-axis]')).toHaveLength(4)
   expect(el.querySelector('[data-transport-segment]')).toBeNull()
   expect($('[data-waterfall-label]').getAttribute('title')).toContain(targetTopic)
-  expect($('[data-waterfall-header]').textContent).toContain('/observations/')
+  expect($('.wf-search').title).toBe('/observations/')
+  expect($('[data-waterfall-header] .wf-prefix')).toBeNull()
+  expect($('.wf-head').contains($('[aria-label="Search topics"]'))).toBe(true)
+  expect($('.wf-head').contains($('.np-head'))).toBe(true)
   expect(
     $('[data-media-transport]').compareDocumentPosition($('[data-waterfall-axis]')) &
       Node.DOCUMENT_POSITION_FOLLOWING
@@ -564,4 +567,117 @@ it.each([
   act(() => root.render(<WaterfallCurves {...clock} signals={[row]} />))
   key(arrow)
   expect(clock.onSeek).toHaveBeenCalledExactlyOnceWith(expected)
+})
+
+it('keeps a pulled path visible and resolves it against the current filtered topics', () => {
+  const elbow = {
+    ...joint('Elbow', 4),
+    parentId: undefined,
+    topic: '/arm/elbow',
+    targetTopic: '/commands/elbow',
+  }
+  const play = render({ signals: [row, elbow] })
+  const toggle = () => $('[aria-label="Show topic path"]')
+  expect(toggle().getAttribute('aria-expanded')).toBe('false')
+  const wheel = (target: HTMLElement, init: WheelEventInit) => {
+    const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -40, ...init })
+    act(() => {
+      target.dispatchEvent(event)
+    })
+    return event.defaultPrevented
+  }
+  const windowEl = $('.wf-window')
+  const head = $('.wf-rowhead')
+  windowEl.scrollTop = 32
+  expect(wheel(head, {})).toBe(false)
+  windowEl.scrollTop = 0
+  expect(wheel(head, { ctrlKey: true })).toBe(false)
+  expect(wheel(head, { deltaX: 100 })).toBe(false)
+  expect(wheel($('.wf-plot'), {})).toBe(false)
+  expect(toggle()).toBeTruthy()
+  const target = $('.wf-rowhead .np-target')
+  expect(wheel(target, { deltaY: -18 })).toBe(true)
+  expect(toggle()).toBeTruthy()
+  expect(wheel(target, { deltaY: -17 })).toBe(true)
+  const path = () => $('[aria-label="Full topic path"]') as HTMLTextAreaElement
+  expect(path().value).toBe(targetTopic)
+  expect(wheel(head, {})).toBe(false)
+  for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End', ' ']) {
+    act(() => {
+      path().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    })
+  }
+  expect(play.onTogglePlay).not.toHaveBeenCalled()
+  expect(play.onSeek).not.toHaveBeenCalled()
+  typeSearch('Elbow')
+  expect(path().value).toBe('/arm/elbow')
+  const picker = $('[aria-label="Choose topic path"]') as HTMLSelectElement
+  act(() => {
+    picker.value = '/commands/elbow'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(path().value).toBe('/commands/elbow')
+  typeSearch('missing')
+  expect(path().value).toBe('')
+  typeSearch('')
+  click('Timeline')
+  click('Curves')
+  expect(path().value).toBe('/commands/elbow')
+  render({ signals: [row] })
+  expect(path().value).toBe(topic)
+  click('Hide topic path')
+  expect(path()).toBeNull()
+})
+
+it('only responds to single-finger pulls at the top of the topic list', () => {
+  render()
+  const move = (type: string, y: number, x = 12, count = 1, el = $('.wf-rowhead')) => {
+    const e = new Event(type, { bubbles: true, cancelable: true })
+    Object.defineProperty(e, 'touches', {
+      value: Array.from({ length: count }, () => ({ clientX: x, clientY: y })),
+    })
+    act(() => {
+      el.dispatchEvent(e)
+    })
+    return e.defaultPrevented
+  }
+  move('touchstart', 0)
+  expect(move('touchmove', 52, 100)).toBe(false)
+  move('touchstart', 0)
+  expect(move('touchmove', 52, 12, 2)).toBe(false)
+  move('touchstart', 0)
+  expect(move('touchmove', 52, 12, 0)).toBe(false)
+  move('touchstart', 0, 12, 1, $('.wf-plot'))
+  expect(move('touchmove', 60, 12, 1, $('.wf-plot'))).toBe(false)
+  move('touchstart', 55)
+  expect(move('touchmove', 6)).toBe(false)
+  expect($('[aria-label="Full topic path"]')).toBeNull()
+  move('touchstart', 0)
+  expect(move('touchmove', 16)).toBe(true)
+  expect(move('touchmove', 45)).toBe(true)
+  move('touchcancel', 45, 12, 0)
+  expect($('[aria-label="Full topic path"]')).toBeNull()
+  move('touchstart', 0)
+  expect(move('touchmove', 62)).toBe(true)
+  move('touchend', 62, 12, 0)
+  expect(($('[aria-label="Full topic path"]') as HTMLTextAreaElement).value).toBe(topic)
+  expect($('[aria-label="Choose topic path"]').querySelectorAll('option')).toHaveLength(2)
+})
+
+it('folds an attached player down to the bar and keeps its path on reopening', () => {
+  const show = (expanded: boolean) =>
+    render({
+      transport: 'attached',
+      height: 286,
+      disclosure: { expanded, onExpandedChange: vi.fn() },
+    })
+  show(true)
+  const player = () => $('[data-waterfall-player]')
+  expect(player().dataset.transportPlacement).toBe('attached')
+  expect(player().style.height).toBe('286px')
+  click('Show topic path')
+  show(false)
+  expect(player().style.height).toBe('')
+  show(true)
+  expect(($('[aria-label="Full topic path"]') as HTMLTextAreaElement).value).toBe(topic)
 })

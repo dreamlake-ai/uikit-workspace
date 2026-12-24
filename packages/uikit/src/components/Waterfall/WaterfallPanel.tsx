@@ -37,7 +37,6 @@ type PanelProps = WaterfallTimeProps & {
   'aria-label'?: string
   tall?: boolean
   readings?: boolean
-  searchable?: boolean
 }
 
 /** The ruler, playhead and rows use the same plot bounds and unrounded preview. */
@@ -50,7 +49,6 @@ export function WaterfallPanel({
   'aria-label': label,
   tall,
   readings,
-  searchable,
   currentTime,
   duration,
   step,
@@ -122,7 +120,6 @@ export function WaterfallPanel({
       data-tall={tall}
       data-labels={!!header}
       data-readings={readings}
-      data-searchable={searchable}
       className={'wf-player wf-panel ' + (className ?? '')}
     >
       <div className="wf-window">
