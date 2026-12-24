@@ -1,16 +1,24 @@
 # Toolbar
 
-A horizontal bar for grouped actions. Wrap related buttons in `ToolbarGroup` and
-divide groups with `ToolbarSeparator`. The `floating` variant adds a soft shadow
-for overlay toolbars.
+A toolbar keeps the actions you need close to the thing you’re working on.
+Use `ToolbarGroup` to keep related buttons together. A `ToolbarSeparator`
+marks the start of another group.
 
-## Floating studio toolbar
+## Scene controls
 
-A faithful rebuild of the Vuer studio's floating top toolbar: a segmented
-`ToggleButtons` for the select modes, a standalone `Toggle` for the
-world/local coordinate mode, a ghost button for the scene editor, a separator,
-then the Add action. `variant="floating"` adds the overlay shadow for a bar
-that floats over the 3D canvas.
+Drag the number between **−** and **+** to zoom in small steps. Double-click
+it to return to 1×. Turn on **Pan** to drag the view, or focus the scene
+and use the arrow keys. **Reset view** restores both position and zoom.
+
+`SceneToolbar` reads its zoom and pan mode from your viewer. Keep the camera
+position there too, so a touch gesture updates the same number as a button
+press. Put your own actions before the controls as children and after them in
+`end`. For a fixed camera, omit `zoom` to hide the navigation group.
+
+Use `viewKeyDown` on the viewport’s `onKeyDownCapture`. The arrow keys move
+the camera, **Shift** increases the step, **+** and **−** zoom, and **0**
+resets the view. Pass a `pan(dx, dy)` callback that shifts the picture in
+screen pixels. The helper leaves keys in adjacent controls to those controls.
 
 ## Props
 
@@ -24,3 +32,25 @@ that floats over the 3D canvas.
 
 `ToolbarGroup` and `ToolbarSeparator` accept `className` and native `<div>`
 attributes.
+
+### `SceneToolbar`
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `zoom` | `ZoomControlProps` | Show the zoom controls and any optional navigation buttons. |
+| `pan`, `onPanChange` | `boolean`, `(active: boolean) => void` | Add a button to switch drag mode. |
+| `onResetView` | `() => void` | Restore the initial camera. |
+| `children`, `end` | `ReactNode` | Actions before and after the navigation controls. |
+| `className` | `string` | Position the toolbar inside the viewer. |
+
+### `ZoomControl`
+
+Use this control on its own in a timeline or pass the same props to `SceneToolbar`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `zoom`, `minZoom`, `maxZoom` | `number` | Current ratio and positive limits. Use `1` for the original scale. |
+| `onZoom` | `(ratio: number) => void` | Receive the new absolute ratio. |
+| `stepFactor` | `number` | Each button multiplies or divides the ratio by this amount. Defaults to `1.22`. |
+| `buttons` | `'signs' \| 'chevrons'` | Choose plus and minus (default) or the compact timeline controls. |
+| `className` | `string` | Extra classes for the control. |

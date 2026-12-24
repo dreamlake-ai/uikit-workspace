@@ -44,7 +44,7 @@ file that matches the question; each is a self-contained markdown page.
 - `reference/components-button.md` — Button: Action button with primary, secondary, ghost and danger variants.
 - `reference/components-split-button.md` — Split Button: A direct action and dropdown alternatives joined with the shared Button variants.
 - `reference/components-toggle.md` — Toggle: Two-state toggle button, a segmented ToggleButtons group, and the outlined pill rows.
-- `reference/components-toolbar.md` — Toolbar: Horizontal container for grouped actions, with separators.
+- `reference/components-toolbar.md` — Toolbar: Group related actions and give a scene its own pan and zoom controls.
 
 **Forms & inputs**
 

@@ -26,6 +26,10 @@ with no gaps or overlaps (`end === next.start`); any structural edit resets the
 segments** — the selection follows the playhead and stops at the last segment's
 end (no per-segment loop).
 
+Drag the zoom value left or right to change the time scale. With the number
+focused, press an arrow key to adjust it or **0** to return to 1×. The
+[shared zoom control](reference/components-toolbar.md#scene-controls) uses chevrons here.
+
 The component is **controlled** on `segments` + `selectedIndex`: it runs the
 split/merge/boundary invariants internally and hands the host a fresh array via
 `onSegmentsChange`, so the host owns state and persistence.
