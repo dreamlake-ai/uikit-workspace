@@ -180,43 +180,9 @@ export const CSS = `
 .va-tlscroll::-webkit-scrollbar{height:8px}
 .va-tlscroll::-webkit-scrollbar-thumb{background:color-mix(in srgb, var(--va-text) 18%, transparent);border-radius:4px}
 .va-tlscroll::-webkit-scrollbar-track{background:transparent}
-/* Timeline zoom capsule — a direct port of the viz episode-timeline ZoomBar.
-   FLOATS at the top-center of the timeline (over the ruler), exactly like the
-   reference (absolute, top:0, left:50%, translateX(-50%)). A pill with the
-   two steppers around a draggable value (drag right = zoom in). */
-/* Top edge sits at the TOP of the ruler zone (y:0), centered — the capsule
-   hangs down over the labels rather than resting on the baseline. */
-.va-zoomfloat{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:9;pointer-events:auto}
-/* Zoom capsule — ported 1:1 from the design's raised-surface pill: fixed 92×24,
-   no border (a 1px ink ring + soft shadow), mono, round muted ‹ / › steppers. */
-.va-zoom{display:inline-flex;align-items:center;justify-content:space-between;gap:1px;
-  width:92px;height:24px;padding:0 4px;border-radius:6px;
-  background:var(--va-bg);
-  box-shadow:0 1px 2px rgba(0,0,0,.05), 0 0 0 1px color-mix(in srgb, var(--va-text) 6%, transparent);
-  font:11px var(--f-mono, ui-monospace, Menlo, monospace);color:var(--va-text);
-  user-select:none;-webkit-user-select:none}
-/* ‹ / › ghost steppers — round, muted, ink + tint on hover. 2-class selectors
-   beat the base .va-root button rules. */
-.va-zoom .va-zoombtn{width:16px;height:16px;min-width:16px;padding:0;
-  display:inline-flex;align-items:center;justify-content:center;
-  border:0;border-radius:999px;background:transparent;color:var(--va-muted);cursor:pointer;
-  transition:background-color .12s ease, color .12s ease}
-.va-zoom .va-zoombtn:hover{color:var(--va-text);background:color-mix(in srgb, var(--va-text) 6%, transparent)}
-.va-zoom .va-zoombtn:active{transform:none}
-.va-zoom .va-zoombtn:disabled{opacity:.35;cursor:default}
-.va-zoom .va-zoombtn:disabled:hover{background:transparent;color:var(--va-muted)}
-.va-zoom .va-zoombtn svg{flex:none}
-/* Draggable value: 500-weight number + small muted ×. touch-action:none lets
-   pointer capture own the gesture on touch. */
-.va-zoomdrag{display:inline-flex;align-items:center;justify-content:center;gap:2px;line-height:1;
-  height:18px;padding:0 4px;border-radius:5px;
-  cursor:ew-resize;user-select:none;-webkit-user-select:none;touch-action:none;outline:none;
-  transition:background-color .12s ease}
-.va-zoomdrag:hover{background:color-mix(in srgb, var(--va-text) 6%, transparent)}
-.va-zoomdrag.on{cursor:grabbing;background:color-mix(in srgb, var(--va-text) 6%, transparent)}
-.va-zoomnum{font:11px var(--f-mono, ui-monospace, Menlo, monospace);font-weight:500;
-  letter-spacing:-0.01em;font-variant-numeric:tabular-nums;color:var(--va-text)}
-.va-zoomx{font-size:9px;font-weight:400;color:var(--va-muted)}
+/* The shared zoom control sits above the ruler and inherits this viewer's tokens. */
+.va-zoomfloat{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:9;pointer-events:auto;
+  --zoom-paper:var(--va-bg);--zoom-ink:var(--va-text);--zoom-muted:var(--va-muted)}
 /* display:flow-root gives the timeline its own block formatting context so the
    .va-tracks margin-top:30px (which drops the lanes below the ruler) is
    CONTAINED instead of collapsing through — the timeline no longer gets the free

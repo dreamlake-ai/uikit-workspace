@@ -26,7 +26,7 @@ import { useAnnotatorKeyboard } from "./useAnnotatorKeyboard";
 import { useHandposeOverlay } from "./useHandposeOverlay";
 import { useClipClock } from "./useClipClock";
 import { Transport } from "./Transport";
-import { ZoomControl } from "./ZoomControl";
+import { ZoomControl } from "../Toolbar/ZoomControl";
 import { Timeline } from "./Timeline";
 import { DescriptionBox } from "./DescriptionBox";
 
@@ -748,7 +748,7 @@ export const VideoAnnotator = forwardRef<VideoAnnotatorHandle, VideoAnnotatorPro
           {/* Zoom capsule floats at the top-center of the timeline (over the
               ruler), matching the viz episode-timeline ZoomBar placement. */}
           <div className="va-zoomfloat">
-            <ZoomControl zoom={zoom} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onZoom={setZoomClamped} />
+            <ZoomControl buttons="chevrons" stepFactor={1.4} zoom={zoom} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onZoom={setZoomClamped} />
           </div>
           {/* Horizontal-scroll viewport; the Timeline canvas widens to zoom*100%. */}
           <div className="va-tlscroll" ref={scrollRef}>
