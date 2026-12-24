@@ -43,17 +43,41 @@ export interface WaterfallSignal {
   targetTopic?: string
 }
 
-/** Outside the sampled interval don't extrapolate a measurement. */
-export function nearestSample(time: ArrayLike<number>, at: number) {
-  if (!time.length || !Number.isFinite(at) || at < time[0] || at > time[time.length - 1]) return -1
+/**
+ * Look up the bracketing samples for an animation. Times are in ascending
+ * seconds. At an exact key both indices are equal. No extrapolation.
+ */
+export function sampleSpan(time: ArrayLike<number>, at: number) {
+  if (!Number.isFinite(at) || !time.length) return null
+  // A decimal key such as 0.12 is stored as 0.119999997... on a Float32 clock.
+  // Compare at the clock's precision. Keep full pointer time for interpolation.
+  const single = time instanceof Float32Array
+  const key = single ? Math.fround(at) : at
+  if (!Number.isFinite(key) || key < time[0] || key > time[time.length - 1]) return null
   let lo = 0,
     hi = time.length - 1
   while (lo < hi) {
-    const mid = (lo + hi) >>> 1
-    if (time[mid] < at) lo = mid + 1
+    const mid = lo + Math.floor((hi - lo) / 2)
+    if (time[mid] < key) lo = mid + 1
     else hi = mid
   }
-  return lo && at - time[lo - 1] <= time[lo] - at ? lo - 1 : lo
+  if (time[lo] === key) return { from: lo, to: lo, alpha: 0 }
+  const from = lo - 1
+  if (!(time[from] < at && at < time[lo]) || !Number.isFinite(time[lo] - time[from])) return null
+  const start = time[from],
+    end = time[lo]
+  // Compare absolute timestamps before division. The clock may start far from zero.
+  const epsilon = single ? 2 ** -23 : Number.EPSILON
+  const tolerance = epsilon * Math.max(Math.abs(start), Math.abs(end))
+  const midpoint = Math.abs(at - start - (end - at)) <= 2 * tolerance
+  return { from, to: lo, alpha: midpoint ? 0.5 : (at - start) / (end - start) }
+}
+
+/** A recorded value always comes from a real sample. Ties favor the earlier one. */
+export function nearestSample(time: ArrayLike<number>, at: number) {
+  const span = sampleSpan(time, at)
+  if (!span) return -1
+  return span.alpha <= 0.5 ? span.from : span.to
 }
 
 export type SignalRange = readonly [number, number]

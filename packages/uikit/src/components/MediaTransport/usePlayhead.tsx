@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { adjacentStep } from '../../lib/adjacentStep'
 
 export const clampTime = (time: number, duration: number) =>
   Number.isFinite(time) ? Math.min(Math.max(0, time), duration) : 0
@@ -12,7 +13,7 @@ export const pct = (time: number, length: number) => (100 * time) / (length || 1
 
 /** Evenly spaced major ticks with space reserved for both endpoints. */
 export function rulerTicks(length: number, width: number, minimum = 0, labelCharacters = 0) {
-  if (length <= 0 || !Number.isFinite(length)) return [0]
+  if (length <= 0 || !Number.isFinite(length) || !Number.isFinite(width)) return [0]
   // Endpoint labels are edge-aligned. Account for long frame and time codes.
   const labelWidth = Math.max(18, Math.ceil(labelCharacters * 6.4))
   const separation = Math.max(54, labelWidth + 12)
@@ -35,7 +36,7 @@ export function rulerTicks(length: number, width: number, minimum = 0, labelChar
 export type PlaybackStep = (direction: -1 | 1) => void
 
 // The host knows which sample comes next, even for equal or irregular times.
-// Pointer seeks and Up/Down still use the slider's numeric step.
+// Up/Down still use the numeric step. Pointer seeks can be continuous.
 export function handleStepKey(e: KeyboardEvent, onStep?: PlaybackStep) {
   if (!onStep || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return false
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return false
@@ -61,6 +62,14 @@ type PlayheadProps = {
   view?: string
   unit?: string
   formatTick?: (t: number) => string
+  /** Draw the scale within this slider, preserving its pointer and key handling. */
+  renderScale?: (scale: {
+    at: number
+    ticks: number[]
+    width: number
+    mark: (seconds: number) => string
+  }) => import('react').ReactNode
+  continuous?: boolean
   live?: boolean
 }
 
@@ -81,6 +90,8 @@ export function usePlayhead({
   view,
   unit = 's',
   formatTick,
+  renderScale,
+  continuous = false,
   live = false,
 }: PlayheadProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -125,14 +136,20 @@ export function usePlayhead({
   const snap = (t: number) => origin + alignedTime(t - origin, length, step)
   const sample = (e: PointerEvent) => {
     const rect = ref.current!.getBoundingClientRect()
-    return snap(origin + ((e.clientX - rect.left) * length) / Math.max(rect.width, 1))
+    const offset = clampTime(((e.clientX - rect.left) * length) / Math.max(rect.width, 1), length)
+    return continuous ? origin + offset : snap(origin + offset)
   }
   const rail = (e: PointerEvent) =>
     (e.target as Element).closest('[data-time-ruler],[data-waterfall-track]')
   const surface = {
     onPointerDown(e: PointerEvent<HTMLDivElement>) {
       if (disabled || e.button !== 0 || e.isPrimary === false || !rail(e)) return
-      pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+      pointer.current = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        moved: false,
+      }
       e.currentTarget.setPointerCapture(e.pointerId)
       const value = sample(e)
       setPreview(value)
@@ -209,11 +226,11 @@ export function usePlayhead({
             break
           case 'ArrowLeft':
           case 'ArrowDown':
-            onSeek(snap(time - step))
+            onSeek(adjacentStep(time, -1, step, origin, origin + length))
             break
           case 'ArrowRight':
           case 'ArrowUp':
-            onSeek(snap(time + step))
+            onSeek(adjacentStep(time, 1, step, origin, origin + length))
             break
           case 'PageUp':
             onSeek(snap(time + length * 0.1))
@@ -232,11 +249,13 @@ export function usePlayhead({
         e.preventDefault()
       }}
     >
-      {ticks.map((t) => (
-        <span key={t} style={{ left: pct(t, length) }}>
-          {mark(origin + t)}
-        </span>
-      ))}
+      {renderScale
+        ? renderScale({ at, ticks, width, mark })
+        : ticks.map((t) => (
+            <span key={t} style={{ left: pct(t, length) }}>
+              {mark(origin + t)}
+            </span>
+          ))}
     </div>
   )
   return { surface, ruler, at, ticks, clear }

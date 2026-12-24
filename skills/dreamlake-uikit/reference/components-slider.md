@@ -20,6 +20,9 @@ they never cross.
 Set `step` to a coarser interval and pass `showStep` to draw tick markers along
 the track. Values snap to the nearest step.
 
+Use `continuous` to drag between steps. For example, a slider can follow
+a robot between recorded frames while the arrow keys still move one frame.
+
 ## Props
 
 For media or chart surfaces, `usePointerDrag` shares the same press-and-drag
@@ -37,6 +40,7 @@ held movement, and release; `onCancel` ends without a release callback.
 | `max`           | `number`                    | `100`   | Maximum value of the track.                   |
 | `step`          | `number`                    | `1`     | Snap interval for thumb values.               |
 | `disabled`      | `boolean`                   | `false` | Disable pointer and keyboard interaction.     |
+| `continuous`    | `boolean`                   | `false` | Allow pointer positions between steps.        |
 | `showStep`      | `boolean`                   | `false` | Draw step tick markers along the track.       |
 | `thumbLabel` | `string` | — | Accessible name on the thumb (the `role="slider"` element). |
 | `getValueText` | `(value: number) => string` | — | `aria-valuetext` for a value, e.g. a time readout. |

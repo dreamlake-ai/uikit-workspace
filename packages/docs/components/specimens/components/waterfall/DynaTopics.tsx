@@ -172,6 +172,7 @@ export function DynaTopics() {
           currentTime: time,
           duration,
           step: 0.02,
+          seekWhileDragging: true,
           playing,
           formatTime: (t) => t.toFixed(2) + 's',
           onSeek: seek,
@@ -179,7 +180,12 @@ export function DynaTopics() {
             if (time >= duration) setTime(0)
             setPlaying(!playing)
           },
-          onStep: (direction) => seek(time + direction * 0.02),
+          onStep: (direction) => {
+            const sample = time * 50
+            const next =
+              direction > 0 ? Math.floor(sample + 1e-8) + 1 : Math.ceil(sample - 1e-8) - 1
+            seek(next / 50)
+          },
           stepLabel: 'sample',
           onSkip: (where) => seek(where === 'start' ? 0 : duration),
         }}

@@ -167,7 +167,7 @@ export const SignalStrip = memo(function SignalStrip({
                   className="wf-point"
                   style={{
                     ...axisColor(0),
-                    left: ((at - from) * 100) / (to - from) + '%',
+                    left: ((time[index] - from) * 100) / (to - from) + '%',
                     top: ordinate(v, range) + '%',
                   }}
                 />

@@ -15,6 +15,7 @@ import { CursorOverlay } from "./CursorOverlay";
 import { useViewport } from "./hooks/useViewport";
 import { NavigationControls } from "./NavigationControls";
 import { Tick } from "./Tick";
+import { layoutRuler } from "./rulerLayout";
 import { TimelineEvent } from "./TimelineEvent";
 import { TimelineProcessBar } from "./TimelineProcessBar";
 import { TimeRuleEventDot } from "./TimeRuleEventDot";
@@ -316,40 +317,14 @@ function EventWaterfall({
   const readout =
     readoutTime != null ? formatPlayhead?.(readoutTime) : undefined;
   const label = readout ?? (cursorVisible ? cursorLabel : undefined);
-  // Clamp the label, not the line. Suppress only ticks whose text would overlap it.
-  const tagWidth = Math.max(
-    64,
-    (label?.length ?? 0) * 7 + 18 + (cursorVisible && showMagnet ? 18 : 0),
+  const { ticks: rulerTicks, badgeWidth: tagWidth } = layoutRuler(
+    ticks,
+    plotWidth,
+    timeToPercent,
+    label && readoutTime != null
+      ? { time: readoutTime, label, magnet: cursorVisible && showMagnet }
+      : undefined,
   );
-  const tagCenter =
-    label && readoutTime != null && Number.isFinite(plotWidth)
-      ? Math.max(
-          tagWidth / 2,
-          Math.min(
-            plotWidth - tagWidth / 2,
-            (plotWidth * timeToPercent(readoutTime)) / 100,
-          ),
-        )
-      : -Infinity;
-  let lastPixel = -Infinity;
-  const rulerTicks = ticks.map(({ time, label }) => {
-    const pct = timeToPercent(time);
-    if (pct < 0 || pct > 100) return { time, label: "" };
-    if (plotWidth === Infinity) return { time, label };
-    const half = label.length * 3.5 + 4;
-    const center = Math.max(
-      half,
-      Math.min(plotWidth - half, (plotWidth * pct) / 100),
-    );
-    if (
-      Math.abs(center - tagCenter) < tagWidth / 2 + half + 4 ||
-      center - half <= lastPixel ||
-      half * 2 > plotWidth
-    )
-      return { time, label: "" };
-    lastPixel = center + half + 3;
-    return { time, label };
-  });
   const showCount = hasActiveSearch && isRegexValid;
   const entries = renderRowInsert
     ? visibleLogData.map((item) => {

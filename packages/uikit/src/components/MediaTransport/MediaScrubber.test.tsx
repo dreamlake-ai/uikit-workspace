@@ -154,3 +154,39 @@ it('steps by event when requested but leaves precise seeks available', () => {
   expect(onStep).toHaveBeenCalledTimes(2)
   expect(onSeek).toHaveBeenCalledTimes(1)
 })
+
+it('separates continuous pointer time from the keyboard increment', () => {
+  const onSeek = vi.fn()
+  act(() =>
+    root.render(<MediaScrubber value={0} duration={1} step={0.1} continuous onSeek={onSeek} />)
+  )
+  const rail = host.querySelector<HTMLElement>('[data-slot="slider"]')!
+  const track = host.querySelector<HTMLElement>('[data-slot="slider-track"]')!
+  rail.setPointerCapture = vi.fn()
+  vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({ left: 100, width: 1000 } as DOMRect)
+  act(() => {
+    rail.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 180 }))
+    rail.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 180 }))
+  })
+  key('ArrowRight')
+  key('End')
+  expect(onSeek.mock.calls).toEqual([[0.08], [0.1], [1]])
+})
+
+it('lands on the neighboring grid point when starting between steps', () => {
+  const onSeek = vi.fn()
+  act(() =>
+    root.render(
+      <MediaScrubber value={0.085} duration={0.235} step={0.1} continuous onSeek={onSeek} />
+    )
+  )
+  key('ArrowRight')
+  key('ArrowLeft')
+  act(() =>
+    root.render(
+      <MediaScrubber value={0.235} duration={0.235} step={0.1} continuous onSeek={onSeek} />
+    )
+  )
+  key('ArrowLeft')
+  expect(onSeek.mock.calls).toEqual([[0.1], [0], [0.2]])
+})
