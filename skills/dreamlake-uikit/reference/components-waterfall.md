@@ -23,22 +23,78 @@ together. Use the **Z** menu to read **X** without opening the topic.
 
 **Follow one joint.** Try this with **Joints** closed and the clock at 2.60 s.
 
-1. Select **Filter signals** and enter `J4`. Two rows appear, one per arm.
+1. Type `J4` in the search field above the topics. Two rows appear, one per arm.
 2. Select **Collapse waterfall** and step forward once. The clock reads **2.62 s**.
 3. Open the panel again. Both J4 rows are still visible at the new time.
 4. Press Escape in the search field. **Joints** returns to its closed state.
 
-**Find a topic.** Open **Filter signals** and paste
+**Find a topic.** You can also search for a full path. Paste
 `/observations/ee_pose_leader_left_abs_se3`. It matches two rows because
 the pose contains both position and orientation. You can search either
 the measurement or the command path. Hover over a name to read both paths.
 Clear the filter to restore the rest of the tree.
 
-**Inspect an instant.** Drag on the ruler or a curve and release to seek.
+**Inspect an instant.** Drag on the ruler or a curve. The badge follows
+the playhead and shows the same time in both views.
 With the ruler focused, Left and Right move one sample. Home and End jump
 to the first and last samples. Space plays or pauses the recording.
 Select **Taller curves** to give each plot more height. Turn off **Readings**
 to leave more room for the curves on a narrow screen.
+
+## Use your own playback controls
+
+The clock belongs to your app. A player that already has a play button
+can add a plot or a timeline without getting a second set of controls.
+
+| To see | Mount | Pass |
+| --- | --- | --- |
+| Values over time | `WaterfallCurves` | `signals` and optional `groups` |
+| Actions and intervals | `WaterfallTimeline` | `phases` and optional `lanes` |
+| Both views with a switch and controls | `Waterfall` | `playback`, `signals` and `phases` |
+
+Share the current time between the controls and the visible panel. Both
+panels take `currentTime` and `duration` in seconds and call `onSeek`.
+If the user can switch views, keep the curves mounted with `hidden` to
+remember the search, open branches and selected axes.
+
+```tsx
+const clock = { currentTime, duration, onSeek, onStep, playing, onTogglePlay }
+
+<MediaTransport playing={playing} onTogglePlay={onTogglePlay} onStep={onStep} />
+<WaterfallCurves {...clock} signals={signals} hidden={showPhases} />
+{showPhases && <WaterfallTimeline {...clock} phases={phases} />}
+```
+
+## Animate between samples
+
+The robot can move between two measurements. Keep the full time for
+animation and round only the text in the badge. Here the carriage moves
+80 mm between **40 ms** and **120 ms**. At **80 ms** the last keyframe
+still says **0 mm**. The animated carriage is halfway across, at **40 mm**.
+
+Drag the ruler slowly. The top marker holds the last keyframe. The lower
+one follows the pointer. Select **Go to 80 ms**, then step back or forward
+to visit the actual keys. Playback runs at 5% speed so you can see the gap.
+
+```tsx
+import { sampleSpan } from '@dreamlake/uikit'
+
+const times = [0, 0.04, 0.12, 0.16]
+const x = [0, 0, 80, 80]
+const span = sampleSpan(times, 0.08)
+if (span) {
+  const { from, to, alpha } = span // 1, 2, 0.5
+  const position = x[from] + (x[to] - x[from]) * alpha // 40 mm
+}
+```
+
+`sampleSpan` accepts ascending timestamps in seconds, including unevenly
+spaced keys. At a key, both indices point to that sample and `alpha` is
+zero. An empty series or a time outside the recording returns `null`.
+Use linear interpolation for position and spherical interpolation (slerp)
+for rotation quaternions. Hold the last event or camera frame until the
+next one arrives. The readings in **Curves** show the nearest recorded
+sample. At a tie, they show the earlier one.
 
 ## Choose what shares a strip
 
@@ -68,7 +124,9 @@ what happens when you play, step or seek. Samples can be 20 ms apart in
 one recording and 10 ms in another. For irregular recordings, supply
 `playback.onStep` to visit the next or
 previous sample. Left and Right use that callback on both the ruler and
-the folded seek bar. Dragging and Up or Down use `playback.step` in seconds.
+the folded seek bar. Up and Down use `playback.step` in seconds.
+The ruler sends a seek when you release the pointer. Set `seekWhileDragging`
+to update a scene during the drag.
 
 Each axis has a `measured` array and an optional `target` array, indexed
 by the row’s ascending sample times in seconds. Use `NaN` for a missing
@@ -132,6 +190,9 @@ commands to a robot.
 | Prop | Purpose |
 | --- | --- |
 | `playback` | Pass `currentTime` and `duration` in seconds, `playing`, `onTogglePlay` and `onSeek`. Optional `step` defaults to 0.01 s. Supply `onStep` or `onSkip` to add the corresponding buttons. |
+| `playback.continuous` | Drag to any time, including between samples. Defaults to true. Set to false to snap to `step`. |
+| `playback.seekWhileDragging` | Send intermediate seeks on the plot or ruler. Defaults to false. Use true for an interactive scene. |
+| `playback.formatTime`, `playback.formatTick` | Format the badge and tick labels independently. Both functions receive seconds. |
 | `signals` | One `WaterfallSignal` per strip. Supply an `id`, `part`, `quantity`, `time` and `axes`. Use `range` to fix the vertical scale, `precision` for decimal places and `defaultAxis` for the initial reading. |
 | `groups` | Each branch has an `id` and `label`. Nest it with `parentId`. Set `defaultExpanded: false` to start folded. |
 | `disclosure` | Supply `{ expanded, onExpandedChange }` to keep controls visible when the plot folds. Add `scrubber: true` for a compact seek bar. |

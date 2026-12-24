@@ -71,8 +71,9 @@ Without a renderer the tree keeps the last nine characters visible when it can.
 To search a second field such as a topic path, pass `matchItem` to
 `useTreeSearch`. Use `inputLabel` on `TreeSearchBar` to name the field.
 Set `showResultCount={false}` if the tree already shows counts on its
-branches. [Waterfall](/components/waterfall/) uses the same search field
-for its signal tree.
+branches. [Waterfall](/components/waterfall/#compare-measurements-with-commands)
+uses this field above its signal tree. Type `J4` there to find a joint in
+both arms, even with the joint list closed.
 
 ## Quiet rows
 

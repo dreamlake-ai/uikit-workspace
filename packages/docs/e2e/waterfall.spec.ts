@@ -96,7 +96,9 @@ test("signed joint angles keep their precision and fit side by side", async ({
     const target = value(".np-target", "−130.8");
     const name = row.querySelector(".wf-name")!;
     const plot = row.querySelector(".wf-plot")!;
-    const widths = [220, 234, 296, 298, 299, 320, 370, 371, 455, 456, 588, 598];
+    const widths = [
+      196, 220, 234, 296, 298, 299, 320, 370, 371, 455, 456, 588, 598,
+    ];
     return widths.map((width) => {
       root.style.width = width + "px";
       return {
@@ -151,7 +153,7 @@ test("search restores open branches and keeps both arms on the same scale", asyn
   expect(scale[0]).toMatch(/^-?[0-9.]+,-?[0-9.]+$/);
   await joints.press("ArrowLeft");
   await expect(plots).toHaveCount(0);
-  await button("Filter signals").click();
+  await expect(p.getByLabel("Search topics")).toBeVisible();
   const query = p.getByLabel("Search topics");
   await query.fill("J4");
   await expect(plots).toHaveCount(2);
@@ -171,7 +173,7 @@ test("search restores open branches and keeps both arms on the same scale", asyn
   await expect(plots).toHaveCount(2);
   await query.press("Escape");
   await expect(joints).toHaveAttribute("aria-expanded", "false");
-  await expect(button("Filter signals")).toBeFocused();
+  await expect(query).toBeFocused();
   await expect(before).toHaveText("2.60s");
 });
 
@@ -324,4 +326,108 @@ test("the folded contact rail visits every contact even when markers overlap", a
   await expect(rail).toHaveAttribute("aria-valuenow", "2.2");
   await rail.press("ArrowRight");
   await expect(rail).toHaveAttribute("aria-valuenow", "2.22");
+});
+
+test("the original search and time badge stay readable all the way to both ends", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-topics]");
+  await expect(demo).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const player = demo.locator("[data-waterfall-player]");
+  const ruler = player.locator("[data-time-ruler]");
+  await expect(player.getByLabel("Search topics")).toBeVisible();
+  await expect(
+    player.locator("[data-waterfall-panel] [data-media-transport]"),
+  ).toHaveCount(0);
+  await expect(player.locator("[data-slot=waterfall-readout]")).toHaveText(
+    "2.60s",
+  );
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [196, 234, 320, 598]) {
+    await player.evaluate((el, value) => {
+      el.style.width = value + "px";
+    }, width);
+    for (const move of ["Home", "End", "ArrowLeft"]) {
+      await ruler.press(move);
+      const layout = await ruler.evaluate(async (root) => {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+        const bounds = root.getBoundingClientRect();
+        const badge = root.querySelector<HTMLElement>(
+          "[data-slot=waterfall-readout]",
+        )!;
+        const labels = [
+          badge,
+          ...root.querySelectorAll<HTMLElement>(
+            "[data-slot=waterfall-tick-label]",
+          ),
+        ];
+        const boxes = labels
+          .map((el) => el.getBoundingClientRect())
+          .sort((a, b) => a.left - b.left);
+        const cursor = root
+          .querySelector<HTMLElement>("[data-slot=waterfall-playhead]")!
+          .getBoundingClientRect();
+        return {
+          cropped:
+            badge.scrollWidth > badge.clientWidth + 1 ||
+            boxes.some(
+              (b) => b.left < bounds.left - 1 || b.right > bounds.right + 1,
+            ),
+          overlap: boxes.some(
+            (box, i) => i > 0 && boxes[i - 1].right > box.left,
+          ),
+          cursor:
+            cursor.left >= bounds.left - 1 && cursor.right <= bounds.right + 1,
+          marks: root.querySelectorAll("[data-slot=waterfall-minor-tick]")
+            .length,
+        };
+      });
+      expect(layout, move + " at " + width).toMatchObject({
+        cropped: false,
+        overlap: false,
+        cursor: true,
+      });
+      if (width >= 320) expect(layout.marks).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("a separate timeline interpolates motion while stepping only to actual keys", async ({
+  page,
+}) => {
+  await page.goto("/components/waterfall");
+  await expect(page.locator("[data-dyna-topics]")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 20000 },
+  );
+  const demo = page.locator("[data-between-samples]");
+  const ruler = demo.locator("[data-time-ruler]");
+  await expect(
+    demo.locator("[data-waterfall-panel] [data-transport-button]"),
+  ).toHaveCount(0);
+  const motion = demo.locator("[data-motion=Animation] output");
+  const frame = demo.locator("[data-motion=Keyframe] output");
+  const reset = demo.getByRole("button", { name: "Go to 80 ms" });
+  await reset.click();
+  await expect(ruler).toHaveAttribute("aria-valuetext", "80 ms");
+  await expect(frame).toHaveText("0.0 mm");
+  await expect(motion).toHaveText("40.0 mm");
+  await ruler.press("ArrowLeft");
+  await expect(ruler).toHaveAttribute("aria-valuetext", "40 ms");
+  await expect(motion).toHaveText("0.0 mm");
+  await reset.click();
+  await demo.locator('[data-transport-action="forward"]').click();
+  await expect(ruler).toHaveAttribute("aria-valuetext", "120 ms");
+  await expect(motion).toHaveText("80.0 mm");
+  await expect(frame).toHaveText("80.0 mm");
+  await ruler.press("Home");
+  await demo.locator('[data-transport-action="play"]').click();
+  await expect(ruler).toHaveAttribute("aria-valuetext", "160 ms", {
+    timeout: 8000,
+  });
+  await expect(demo.locator('[data-transport-action="play"]')).toBeVisible();
 });

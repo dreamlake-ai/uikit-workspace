@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { adjacentStep } from "../../lib/adjacentStep";
 import { cn } from "../../lib/utils";
 
 export interface SliderProps extends Omit<
@@ -21,6 +22,8 @@ export interface SliderProps extends Omit<
   min?: number;
   max?: number;
   step?: number;
+  /** Allow fractional pointer positions while arrow keys still use step. */
+  continuous?: boolean;
   disabled?: boolean;
   /** Draw step tick markers along the track. */
   showStep?: boolean;
@@ -59,6 +62,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
     min = 0,
     max = 100,
     step = 1,
+    continuous = false,
     disabled = false,
     showStep = false,
     thumbLabel,
@@ -85,11 +89,13 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   );
 
   const setThumb = useCallback(
-    (index: number, raw: number) => {
+    (index: number, raw: number, snap = true) => {
       // A duration can end between ticks. The final pixel and End should
       // always reach the exact maximum, even if rounding would lose it.
       const snapped =
-        raw >= max ? max : clamp(roundToStep(raw, min, step), min, max);
+        raw >= max
+          ? max
+          : clamp(snap ? roundToStep(raw, min, step) : raw, min, max);
       if (values[index] === snapped) return;
       const next = values.slice();
       next[index] = snapped;
@@ -137,13 +143,13 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
     e.currentTarget
       .querySelectorAll<HTMLElement>('[data-slot="slider-thumb"]')
       [index]?.focus({ preventScroll: true });
-    setThumb(index, raw);
+    setThumb(index, raw, !continuous);
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = activeThumb.current;
     if (disabled || !drag || drag.pointer !== e.pointerId) return;
-    setThumb(drag.index, valueFromClientX(e.clientX));
+    setThumb(drag.index, valueFromClientX(e.clientX), !continuous);
   };
 
   const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -168,7 +174,11 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
           : 0;
     if (delta === 0) return;
     e.preventDefault();
-    setThumb(index, values[index] + delta);
+    setThumb(
+      index,
+      adjacentStep(values[index], delta > 0 ? 1 : -1, step, min, max),
+      false,
+    );
   };
 
   const ticks = useMemo(() => {

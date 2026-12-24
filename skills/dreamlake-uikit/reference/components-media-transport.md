@@ -30,6 +30,9 @@ The buttons still visit every contact.
 Pass the same `onStep` to the buttons and the scrubber. It decides what
 Left and Right do. `step` sets the time increment for dragging and for Up
 and Down. Omit `onStep` to use that increment for all four arrows.
+For [animation between samples](/components/waterfall/#animate-between-samples),
+set `continuous` on `MediaScrubber`. Dragging then sends the full time
+while arrow keys still visit the steps you chose.
 
 Pass the time in seconds as `value`. When `onSeek` fires, update the same
 clock that drives playback. If you already draw a time axis, place
@@ -107,6 +110,7 @@ its own tooltip and action.
 | `onSeek` | `(time: number) => void` | Required | Receives the requested time in seconds. |
 | `onStep` | `(direction: -1 \| 1) => void` | — | Choose the previous or next event with Left or Right. |
 | `step` | `number` | `1 / 60` | Time increment for dragging and arrow keys without a step handler. |
+| `continuous` | `boolean` | `false` | Allow the pointer to seek between steps. |
 | `events` | `readonly number[]` | — | Event times in seconds. Events outside the clip are hidden. |
 | `label` | `string` | `"Playback time"` | Accessible name for the slider. |
 | `disabled` | `boolean` | `false` | Disables interaction and keeps the time visible. |

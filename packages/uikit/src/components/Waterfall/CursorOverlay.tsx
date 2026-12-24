@@ -13,6 +13,8 @@ export interface TimelineCursorProps extends HTMLProps<HTMLDivElement> {
   /** Whether to show the readout tooltip */
   showReadout?: boolean;
   readoutWidth?: number;
+  /** Identify the current time when the readout is also the player clock. */
+  currentTimeLabel?: boolean;
   /** Whether to show magnet icon (only when showReadout is true) */
   showMagnet?: boolean;
   /** Readout variant - 'active' for interactive cursors, 'static' for fixed markers */
@@ -32,6 +34,7 @@ export function CursorOverlay({
   color,
   showReadout = false,
   readoutWidth,
+  currentTimeLabel,
   showMagnet = false,
   variant = "active",
   zIndex = 20,
@@ -89,7 +92,7 @@ export function CursorOverlay({
             left:
               readoutWidth == null
                 ? leftValue
-                : `clamp(${readoutWidth / 2}px, ${leftValue}, 100% - ${readoutWidth / 2}px)`,
+                : `clamp(min(50%, ${readoutWidth / 2}px), ${leftValue}, max(50%, 100% - ${readoutWidth / 2}px))`,
             transform: "translateX(-50%)",
             width: readoutWidth,
             maxWidth: "100%",
@@ -102,7 +105,12 @@ export function CursorOverlay({
           {showMagnet && (
             <Magnet className="text-uikit-muted mr-1.5 size-3 transition-opacity" />
           )}
-          <span className="font-uikit-mono tabular-nums">{label}</span>
+          <span
+            data-transport-time={currentTimeLabel ? "current" : undefined}
+            className="font-uikit-mono tabular-nums"
+          >
+            {label}
+          </span>
         </div>
       )}
     </>

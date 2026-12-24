@@ -2,9 +2,17 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { Waterfall, type WaterfallPlayerProps, type WaterfallSignal } from './index'
+import {
+  Waterfall,
+  WaterfallCurves,
+  WaterfallTimeline,
+  sampleSpan,
+  type WaterfallPlayerProps,
+  type WaterfallSignal,
+} from './index'
 import { nearestSample, sharedTopicPath, signalScales, signalPath } from './signals'
 import { matchSignalNode, signalTree } from './signalTree'
+import { layoutRuler, minorTicks } from './rulerLayout'
 import { rulerTicks } from '../MediaTransport/usePlayhead'
 
 const topic = '/observations/ee_pose_follower_left_abs_se3'
@@ -74,12 +82,19 @@ const values = () =>
 const key = (value: string) =>
   act(() => {
     $('[role=slider]').dispatchEvent(
-      new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true })
+      new KeyboardEvent('keydown', {
+        key: value,
+        bubbles: true,
+        cancelable: true,
+      })
     )
   })
 
 it('keeps disclosure after the topic and outside the axis picker and value columns', () => {
-  render({ groups: [{ id: 'tools', label: 'Tools' }], signals: [{ ...row, parentId: 'tools' }] })
+  render({
+    groups: [{ id: 'tools', label: 'Tools' }],
+    signals: [{ ...row, parentId: 'tools' }],
+  })
   for (const name of ['Tools', 'Left · Position']) {
     const button = $('button[aria-label="' + name + '"]')
     expect(button.firstElementChild?.className).toBe('wf-name')
@@ -187,7 +202,7 @@ it('keeps inspection independent from running an action', () => {
   key('ArrowRight')
   expect(p.onSeek).toHaveBeenCalledExactlyOnceWith(1.1)
   click('Curves')
-  click('Filter signals')
+  expect($('input[aria-label="Search topics"]')).toBeTruthy()
   typeSearch('position')
   click('Clear filter')
   click('Timeline')
@@ -217,7 +232,9 @@ it('scrubs a folded recording without opening the plot or running an action', ()
 it('displays empty data without fabricated readings or phases', () => {
   render({ signals: [], phases: [] })
   expect($('[role=status]').textContent).toBe('No samples')
-  render({ signals: [{ ...row, time: [], axes: [{ label: 'X', measured: [] }] }] })
+  render({
+    signals: [{ ...row, time: [], axes: [{ label: 'X', measured: [] }] }],
+  })
   expect(values()[0]).toContain('–')
   expect(el.querySelector('.wf-point')).toBeNull()
 })
@@ -310,7 +327,7 @@ it('unfolds each vector in place and keeps all axes on its original domain', () 
 it('searches a tensor by axis, restores choices and shares bounds with hidden commands', () => {
   const signals = [row, joint('J3', -24), joint('J4', 1)]
   render({ groups: branch, signals })
-  click('Filter signals')
+  expect($('input[aria-label="Search topics"]')).toBeTruthy()
   typeSearch('left position z')
   expect(values()).toEqual(['Measured 20'])
   expect(ranges()).toEqual([[0, 68]])
@@ -368,7 +385,7 @@ it('prunes empty branches before laying out guides and restores a search-only ch
   expect(el.querySelectorAll('[data-waterfall-group]')).toHaveLength(1)
   expect(el.querySelector('[data-tree-trunk]')).toBeNull()
   expect(ranges()).toEqual([[0, 40]])
-  click('Filter signals')
+  expect($('input[aria-label="Search topics"]')).toBeTruthy()
   typeSearch('J3')
   expect(ranges()).toEqual([[0, 8]])
   render({ groups, signals, searchable: false })
@@ -382,7 +399,11 @@ it('handles late signals, nested branches, invalid regex and repeated typed buff
     { ...branch[0], parentId: 'arm' },
   ]
   const measured = new Float32Array([1, 2])
-  const signal = { ...joint('J1', 1), range: [0, 100] as const, axes: [{ label: 'J1', measured }] }
+  const signal = {
+    ...joint('J1', 1),
+    range: [0, 100] as const,
+    axes: [{ label: 'J1', measured }],
+  }
   render({ signals: [], groups, phases: [] })
   render({ signals: [signal], groups })
   expect(tracks()).toHaveLength(0)
@@ -393,7 +414,7 @@ it('handles late signals, nested branches, invalid regex and repeated typed buff
   render({ signals: [{ ...signal }], groups })
   expect(path()).not.toBe(before)
   expect(values()[0]).toContain('68')
-  click('Filter signals')
+  expect($('input[aria-label="Search topics"]')).toBeTruthy()
   click('Use regular expression')
   typeSearch('[')
   expect($('input').getAttribute('aria-invalid')).toBe('true')
@@ -412,13 +433,14 @@ it('maintains one transport through folding and opening, including search and se
     leading: <span>Speed</span>,
   })
   const playback = render(settings(true))
-  click('Filter signals')
+  expect($('input[aria-label="Search topics"]')).toBeTruthy()
   typeSearch('left position')
   click('Collapse waterfall')
   expect(change).toHaveBeenCalledWith(false)
   render({ ...settings(false), playback })
   expect(el.querySelectorAll('[data-media-transport]')).toHaveLength(1)
-  expect($('.wf-window').hidden).toBe(true)
+  expect($('.wf-visualization').hidden).toBe(true)
+  expect(el.querySelector('[data-waterfall-panel]')).toBeNull()
   render({ ...settings(true), playback })
   expect(($('input') as HTMLInputElement).value).toBe('left position')
   expect(values()[0]).toContain('25')
@@ -427,7 +449,11 @@ it('maintains one transport through folding and opening, including search and se
 })
 
 it('supports a timeline of lanes without an empty top action', () => {
-  render({ signals: [], phases: [], lanes: [{ id: 'robot', label: 'Robot', intervals: phases }] })
+  render({
+    signals: [],
+    phases: [],
+    lanes: [{ id: 'robot', label: 'Robot', intervals: phases }],
+  })
   expect(el.querySelectorAll('.wf-lane')).toHaveLength(1)
   expect($('[data-waterfall-player]').dataset.view).toBe('timeline')
   expect($('.wf-lane-title').textContent).toBe('Robot')
@@ -450,4 +476,92 @@ it('leaves modified navigation keys alone on a vector disclosure', () => {
   }
   expect(button.getAttribute('aria-expanded')).toBe('false')
   expect(p.onSeek).not.toHaveBeenCalled()
+})
+
+it('renders a curve or timeline as a controlled panel under an external transport', () => {
+  const clock = { currentTime: 0.08, duration: 1, onSeek: vi.fn(), step: 0.1, onStep: vi.fn() }
+  act(() => root.render(<WaterfallCurves {...clock} signals={[row]} />))
+  expect($('[data-slot=waterfall-readout]').textContent).toBe('0.080s')
+  expect($('.wf-point').style.left).toBe('0%')
+  expect($('[data-slot=waterfall-playhead]').style.left).toContain('8%')
+  expect($('[aria-label="Search topics"]')).not.toBeNull()
+  expect($('[data-media-transport], [data-transport-segment]')).toBeNull()
+  key('ArrowRight')
+  expect(clock.onStep).toHaveBeenCalledExactlyOnceWith(1)
+  const move = { id: 'move', label: 'Move', start: 0.085 }
+  act(() => root.render(<WaterfallTimeline {...clock} phases={[move]} />))
+  expect($('[data-media-transport], [data-waterfall-track], input')).toBeNull()
+  expect($('[data-transport-time=current]').textContent).toBe('0.080s')
+  click('Move')
+  expect(clock.onSeek).toHaveBeenCalledExactlyOnceWith(0.085)
+})
+
+it.each([true, false])('scrubs between frames when seekWhileDragging=%s', (live) => {
+  const clock = { currentTime: 0, duration: 1, onSeek: vi.fn(), step: 0.1, seekWhileDragging: live }
+  act(() => root.render(<WaterfallCurves {...clock} signals={[row]} />))
+  const axis = $('[data-time-ruler]')
+  $('.wf-surface').setPointerCapture = vi.fn()
+  vi.spyOn(axis, 'getBoundingClientRect').mockReturnValue({ left: 10, width: 1000 } as DOMRect)
+  const point = (type: string, x: number) =>
+    act(() => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x + 10 })
+      Object.assign(e, { pointerId: 1, pointerType: 'mouse' })
+      axis.dispatchEvent(e)
+    })
+  point('pointerdown', 40)
+  point('pointermove', 85)
+  expect($('[data-slot=waterfall-readout]').textContent).toBe('0.085s')
+  expect(clock.onSeek.mock.calls).toEqual(live ? [[0.04], [0.085]] : [])
+  point('pointerup', 85)
+  expect(clock.onSeek.mock.calls).toEqual(live ? [[0.04], [0.085]] : [[0.085]])
+  act(() => root.render(<WaterfallCurves {...clock} signals={[row]} continuous={false} />))
+  point('pointerdown', 85)
+  point('pointerup', 85)
+  expect(clock.onSeek).toHaveBeenLastCalledWith(0.1)
+})
+
+it('finds an interpolation fraction on uneven clocks without changing measured readings', () => {
+  const time = new Float64Array([0, 0.04, 0.12, 0.5])
+  const middle = sampleSpan(time, 0.08)!
+  expect(middle).toMatchObject({ from: 1, to: 2 })
+  expect(middle.alpha).toBeCloseTo(0.5, 14)
+  expect(nearestSample(time, 0.08)).toBe(1)
+  expect(nearestSample(time, 0.08001)).toBe(2)
+  expect(sampleSpan(time, 0.04)).toEqual({ from: 1, to: 1, alpha: 0 })
+  expect(sampleSpan(time, 0.5)).toEqual({ from: 3, to: 3, alpha: 0 })
+  expect(sampleSpan(Float32Array.of(0, 0.04, 0.12), 0.12)).toEqual({ from: 2, to: 2, alpha: 0 })
+  expect(nearestSample(Float32Array.of(0, 0.04, 0.12), 0.08)).toBe(1)
+  expect(nearestSample([10.04, 10.12], 10.08)).toBe(0)
+  expect(sampleSpan([], 0)).toBeNull()
+  expect(sampleSpan([0, 0.5, 0.5, 1], 0.5)).toEqual({ from: 1, to: 1, alpha: 0 })
+  expect(sampleSpan([0, 0.5, 0.5, 1], 0.75)).toEqual({ from: 2, to: 3, alpha: 0.5 })
+  for (const value of [-0.001, 0.50001, Infinity, NaN]) expect(sampleSpan(time, value)).toBeNull()
+  expect(sampleSpan([0, NaN, 1], 0.2)).toBeNull()
+})
+it('reserves space for the playhead badge while keeping grid marks at their actual times', () => {
+  const marks = [0, 1, 2, 3].map((time) => ({ time, label: time + 's' }))
+  const names = (time: number) =>
+    layoutRuler(marks, 300, (t) => (100 * t) / 3, { time, label: '0.000s' }).ticks.map(
+      (m) => m.label
+    )
+  expect(names(0)).toEqual(['', '1s', '2s', '3s'])
+  expect(names(1)).toEqual(['0s', '', '2s', '3s'])
+  expect(names(3)).toEqual(['0s', '1s', '2s', ''])
+  expect(minorTicks([0, 1, 1.6], 160, 1.6, 0.2)).toEqual([0.2, 0.4, 0.6, 0.8, 1.2, 1.4])
+  expect(minorTicks([0, 1], 160, 1, 1)).toEqual([])
+  expect(minorTicks([0, 1], 160, Infinity, 0.1)).toEqual([])
+})
+
+it.each([
+  [0.085, 'ArrowRight', 0.1],
+  [0.145, 'ArrowLeft', 0.1],
+  [0.3, 'ArrowRight', 0.4],
+  [0.1 + 0.2, 'ArrowLeft', 0.2],
+  [0.47, 'ArrowLeft', 0.4],
+  [0.4, 'ArrowRight', 0.47],
+] as const)('steps from %s with %s to the adjacent time %s', (currentTime, arrow, expected) => {
+  const clock = { currentTime, duration: 0.47, onSeek: vi.fn(), step: 0.1 }
+  act(() => root.render(<WaterfallCurves {...clock} signals={[row]} />))
+  key(arrow)
+  expect(clock.onSeek).toHaveBeenCalledExactlyOnceWith(expected)
 })

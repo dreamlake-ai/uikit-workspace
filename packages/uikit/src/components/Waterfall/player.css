@@ -1,5 +1,5 @@
 /* Sampled playback. The ruler, grid and all traces share the same plot column. */
-[data-waterfall-player] {
+.wf-player {
   container: wf-player / inline-size;
   --wf-c0: var(--np-measured, #3856ce);
   --wf-c1: #b53872;
@@ -17,12 +17,15 @@
   --np-target: #a34f0a;
   --np-mono: var(--wf-mono);
   --seg-fill: #6677dc;
+  --wf-playhead: var(--waterfall-playhead, #e45161);
+  --wf-badge-bg: var(--bg, #fff);
+  --wf-panel-bg: var(--wf-heading-bg, var(--panel-bg, #fcfbf7));
   width: 100%;
   min-width: 0;
   font: 400 12px/1.3 var(--font-uikit-ui, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
 }
-[data-theme='dark'] [data-waterfall-player] {
+[data-theme='dark'] .wf-player {
   --np-measured: #a6baff;
   --np-target: #f6bf7a;
   --wf-c1: #ff93bc;
@@ -32,6 +35,9 @@
   --wf-c5: #ff9285;
   --wf-c6: #918bff;
   --seg-fill: #a0afff;
+  --wf-playhead: var(--waterfall-playhead, #ff7985);
+  --wf-badge-bg: var(--bg, #42424c);
+  --wf-panel-bg: var(--wf-heading-bg, var(--panel-bg, #2e2e35));
 }
 .wf-player *,
 .wf-player *::before,
@@ -53,8 +59,34 @@
   flex-wrap: wrap;
   min-height: 42px;
   gap: 8px;
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--wf-line);
+  padding: 0 0 8px;
+}
+.wf-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 5px;
+  border-radius: 9px;
+  background: var(--wf-wash);
+}
+.wf-player .wf-visualization[hidden] {
+  display: none;
+}
+.wf-visualization {
+  border: 1px solid var(--wf-line);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--wf-panel-bg);
+}
+.wf-panel {
+  --wf-head-height: 38px;
+}
+.wf-panel[data-searchable='true'] {
+  --wf-head-height: 55px;
+}
+.wf-toolbar .wf-transport [data-transport-action]:is([data-transport-action='play'], [data-transport-action='pause']) {
+  background: transparent;
 }
 .wf-toolbar [data-media-transport] {
   display: inline-flex;
@@ -147,7 +179,7 @@
   background-color: var(--wf-line);
   opacity: 1;
 }
-.wf-player :is(button, input, [data-time-ruler]):focus-visible {
+.wf-player :is(button, [data-time-ruler]):focus-visible {
   outline: 2px solid var(--wf-c0);
   outline-offset: -2px;
 }
@@ -156,7 +188,6 @@
   --np-reading-width: 57px;
   --np-target-width: 48px;
   --np-gap: 8px;
-  --wf-head-height: 35px;
   --wf-pad: 12px;
   position: relative;
   margin-inline-end: var(--wf-pad);
@@ -182,6 +213,29 @@
 }
 .wf-heading {
   height: var(--wf-head-height);
+  border-bottom: 1px solid var(--wf-line);
+}
+.wf-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  border-right: 1px solid var(--wf-line);
+}
+.wf-column .wf-head {
+  min-height: 21px;
+  padding-bottom: 3px;
+}
+.wf-search {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  padding: 4px;
+}
+.wf-search .wf-tool {
+  width: 20px;
+  height: 22px;
 }
 .wf-head,
 .wf-rowhead {
@@ -192,34 +246,15 @@
 .wf-head {
   font-size: 11px;
 }
-.wf-head .wf-tool {
-  width: 22px;
-  height: 23px;
-  margin-left: -5px;
-}
-.wf-head input {
-  width: 100%;
-  min-width: 0;
-  height: 25px;
-  background: var(--wf-wash);
-  border: 0;
-  border-radius: 4px;
-  color: inherit;
-  padding: 0 6px;
-  font-size: 12px;
-}
 .wf-prefix {
   display: block;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  opacity: 0.65;
-  font: 500 10px/1.3 var(--wf-mono);
-}
-.wf-prefix {
+  color: var(--wf-muted);
+  font: 500 11px/1.3 var(--wf-mono);
   flex: 1;
-  font-size: 11px;
 }
 .wf-head .np-head {
   min-width: 0;
@@ -238,7 +273,7 @@
 .wf-head .np-head[data-number-pair] > .np-measured {
   grid-column: 1;
 }
-[data-time-ruler],
+.wf-panel [data-time-ruler],
 .wf-plot,
 .wf-lane [data-transport-segments] {
   grid-column: 2;
@@ -246,13 +281,13 @@
   min-width: 0;
   position: relative;
 }
-[data-time-ruler],
+.wf-panel [data-time-ruler],
 .wf-plot {
   touch-action: pan-y;
   cursor: crosshair;
   user-select: none;
 }
-[data-time-ruler] {
+.wf-panel [data-time-ruler] {
   outline-offset: -1px;
   cursor: ew-resize;
 }
@@ -282,9 +317,6 @@
   gap: 5px;
   padding: 0 6px;
   font-size: 11px;
-}
-.wf-compact-prefix {
-  display: none;
 }
 .wf-name {
   display: flex;
@@ -399,19 +431,8 @@
   background: var(--wf-line);
 }
 .wf-gridlines .wf-cursor {
-  left: var(--wf-position);
-  background: var(--wf-c0);
-  opacity: 0.7;
-}
-.wf-gridlines .wf-cursor::before {
-  position: absolute;
-  top: -3px;
-  left: -3px;
-  width: 7px;
-  height: 6px;
-  background: inherit;
-  clip-path: polygon(0 0, 100% 0, 100% 45%, 50% 100%, 0 45%);
-  content: '';
+  left: min(var(--wf-position), calc(100% - 1px));
+  background: var(--wf-playhead);
 }
 .wf-point {
   display: block;
@@ -423,9 +444,7 @@
   border-radius: 50%;
   pointer-events: none;
 }
-.wf-player[data-view='timeline'] .wf-cursor {
-  opacity: 0.36;
-}
+
 .wf-player[data-view='timeline'] .wf-gridlines {
   bottom: 8px;
 }
@@ -523,25 +542,6 @@
   }
   .wf-name-long {
     display: none;
-  }
-  .wf-player[data-prefix='true'] .wf-head .wf-prefix {
-    display: none;
-  }
-  .wf-player[data-prefix='true'] .wf-head {
-    justify-content: space-between;
-  }
-  .wf-compact-prefix {
-    display: block;
-    padding: 6px 7px 0;
-    height: 20px;
-    font: 10px/1.3 var(--wf-mono);
-    opacity: 0.7;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-  }
-  .wf-player[data-prefix='true'] .wf-gridlines {
-    top: calc(20px + var(--wf-head-height));
   }
   .wf-player[data-view='curves'][data-readings='false'] .wf-surface {
     --wf-left: 120px;
@@ -696,13 +696,10 @@
   position: sticky;
   top: 0;
   z-index: 4;
-  background: var(--wf-heading-bg, var(--panel-bg, #fcfbf7));
-}
-[data-theme='dark'] .wf-player[data-view='curves'] .wf-heading {
-  background: var(--wf-heading-bg, var(--panel-bg, #2e2e35));
+  background: var(--wf-panel-bg);
 }
 @media (pointer: coarse) {
-  .wf-player .wf-head input {
+  .wf-player .wf-search input {
     font-size: 16px;
   }
 }
@@ -734,11 +731,9 @@
 
 /* A single projection keeps labels, inserts and plots on the same row.
    These selectors also run inside the standalone viewer without Tailwind. */
-.wf-player .wf-window[hidden] {
-  display: none;
-}
+
 .wf-player[data-folded] .wf-toolbar {
-  border-bottom-color: transparent;
+  padding-bottom: 0;
 }
 
 .wf-branch {
@@ -840,86 +835,75 @@
 .wf-indent [data-tree-elbow] + [data-tree-trunk] {
   height: 100%;
 }
-.wf-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--wf-line);
-}
 .wf-query {
   flex: 1;
   min-width: 0;
 }
-.wf-search .wf-query [data-input] {
-  display: flex;
-  align-items: center;
-  border-radius: 5px;
-  background: var(--wf-wash);
-  color: inherit;
-  gap: 4px;
-  padding: 0 4px;
-  height: 26px;
-}
-.wf-query [data-input]:focus-within {
-  box-shadow: inset 0 0 0 1px var(--wf-c0);
-}
-.wf-search .wf-query input,
-.wf-player .wf-search .wf-query input:focus-visible {
-  min-width: 0;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  outline: none;
-  border: 0;
-  background: none;
-}
-.wf-query input::placeholder {
-  color: var(--wf-muted);
-}
-.wf-search .wf-query .input-slot {
-  display: flex;
-  align-items: center;
-  flex: none;
-  color: var(--wf-muted);
-}
-.wf-query [data-side='left'] {
-  order: -1;
-  padding-inline: 2px;
-}
-.wf-search .wf-query button {
-  margin: 0;
-  display: grid;
-  place-items: center;
-  height: 24px;
-  width: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.wf-search .wf-query button:is(:hover, [aria-pressed='true']) {
-  background: var(--wf-line);
-  color: var(--wf-c0);
-}
-.wf-search .wf-query svg {
-  width: 15px;
-  height: 15px;
-}
-.wf-search > [role='status'] {
-  flex: none;
-  font-size: 11px;
-  color: var(--wf-muted);
-}
-.wf-search > [role='status']:empty {
-  display: none;
-}
-.wf-query input[aria-invalid='true'] {
-  color: var(--wf-c1);
+/* A standalone embed may omit Tailwind. Inside UI Kit the original
+   TreeSearchBar utilities take precedence over these fallback styles. */
+@layer base {
+  .wf-search .wf-query [data-input] {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius, 10px);
+    background: var(--chip, var(--wf-wash));
+    color: inherit;
+    gap: 8px;
+    padding: 0 8px;
+    height: 24px;
+  }
+  .wf-query [data-input]:focus-within {
+    box-shadow: inset 0 0 0 1px var(--wf-c0);
+  }
+  .wf-search .wf-query input,
+  .wf-player .wf-search .wf-query input:focus-visible {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    outline: none;
+    border: 0;
+    background: none;
+  }
+  .wf-query input::placeholder {
+    color: var(--wf-muted);
+  }
+  .wf-search .wf-query .input-slot {
+    display: flex;
+    align-items: center;
+    flex: none;
+    color: var(--wf-muted);
+  }
+  .wf-query [data-side='left'] {
+    order: -1;
+    padding-inline: 2px;
+  }
+  .wf-search .wf-query button {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    height: 18px;
+    width: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .wf-search .wf-query button[aria-pressed='true'] {
+    background: var(--wf-line);
+    color: var(--wf-c0);
+  }
+  .wf-search .wf-query svg {
+    width: 15px;
+    height: 15px;
+  }
+  .wf-query input[aria-invalid='true'] {
+    color: var(--wf-c1);
+  }
 }
 .wf-name span > .bg-uikit-tone-amber\/30 {
   background: color-mix(in srgb, var(--wf-target) 18%, transparent);
@@ -975,11 +959,6 @@
     padding-left: 1px;
   }
 }
-@media (pointer: coarse) {
-  .wf-search .wf-query input {
-    font-size: 16px;
-  }
-}
 
 /* Give the folded transport a single seek target. On narrow screens the
    rail can have a full row without squeezing the time or the play button. */
@@ -1004,4 +983,90 @@
   .wf-toolbar:has(.wf-scrubber) .wf-clock {
     margin-inline-end: auto;
   }
+}
+
+/* The original Waterfall tick and cursor are also used by the two sampled
+   panels. Keep the tick centered on its grid line and move only its label. */
+.wf-panel [data-time-ruler] {
+  overflow: hidden;
+  --wf-rule-y: calc(50% - 3px);
+  color: inherit;
+}
+.wf-panel [data-time-ruler] > * {
+  position: absolute;
+  pointer-events: none;
+}
+.wf-panel [data-slot='waterfall-tick'],
+.wf-panel [data-slot='waterfall-minor-tick'] {
+  top: auto;
+  bottom: 0;
+  width: 1px;
+  height: 9px;
+  background: currentColor;
+  opacity: .26;
+}
+.wf-panel [data-slot='waterfall-minor-tick'] {
+  height: 4px;
+  opacity: .16;
+}
+.wf-panel [data-slot='waterfall-tick-label'] {
+  top: var(--wf-rule-y);
+  padding: 0;
+  color: var(--wf-muted);
+  background: none;
+  backdrop-filter: none;
+  font: 500 11px/1 var(--wf-mono);
+  white-space: nowrap;
+  letter-spacing: -.02em;
+}
+.wf-panel [data-slot='waterfall-playhead'] {
+  top: 0;
+  width: 1px;
+  height: 100%;
+}
+.wf-panel [data-slot='waterfall-readout'] {
+  top: var(--wf-rule-y);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  translate: 0 -50%;
+  min-height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--wf-line);
+  padding: 0 3px;
+  background: var(--wf-badge-bg);
+  color: inherit;
+  font: 550 12px/1 var(--wf-mono);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px #1313240a, 0 2px 7px #13132407;
+}
+.wf-panel [data-slot='waterfall-readout'] span {
+  font: inherit;
+}
+@container wf-player (max-width: 490px) {
+  .wf-transport { padding: 1px 2px; gap: 2px }
+  .wf-panel [data-slot='waterfall-tick-label'] { font-size: 10px }
+  .wf-panel [data-slot='waterfall-readout'] { font-size: 11px; min-height: 21px }
+}
+@layer base {
+  @container wf-player (max-width: 320px) {
+    .wf-search .wf-query [data-side='left'] { display:none }
+    .wf-search .wf-query button { width: 16px }
+  }
+}
+
+@container wf-player (max-width: 225px) {
+  .wf-surface {
+    --wf-left: min(145px, calc(100% - 55px));
+    --np-reading-width: 36px;
+    --np-target-width: 36px;
+    --np-gap: 4px;
+    --wf-pad: 3px;
+  }
+  .wf-panel [data-slot='waterfall-readout'] {
+    font-size: 10px;
+    padding: 0;
+  }
+  .wf-panel .wf-unit, .wf-scale { display: none }
+  .wf-head, .wf-rowhead { padding-inline: 2px }
 }

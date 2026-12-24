@@ -109,6 +109,8 @@ export interface MediaScrubberProps {
   onStep?: PlaybackStep
   /** Time increment for seeking in seconds. Defaults to a frame at 60 fps. */
   step?: number
+  /** Drag between samples without changing keyboard step size. */
+  continuous?: boolean
   /** Instant events annotate the track without constraining the seek position. */
   events?: readonly number[]
   disabled?: boolean
@@ -123,6 +125,7 @@ export function MediaScrubber({
   onSeek,
   onStep,
   step = 1 / 60,
+  continuous = false,
   events,
   disabled,
   label = 'Playback time',
@@ -134,6 +137,7 @@ export function MediaScrubber({
     <div data-slot="media-scrubber" className={cn('relative min-w-0 flex-1', className)}>
       <Slider
         value={[current]}
+        continuous={continuous}
         min={0}
         max={end}
         step={step > 0 && Number.isFinite(step) ? step : 1 / 60}

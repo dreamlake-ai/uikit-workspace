@@ -31,6 +31,7 @@ export function Tick({
     <>
       {/* Tick line */}
       <div
+        data-slot="waterfall-tick"
         className="bg-uikit-faint absolute top-0 h-full w-px"
         style={{ left: `${naturalCenterPercent}%` }}
       />
@@ -38,9 +39,10 @@ export function Tick({
       {label && (
         <div
           data-slot="waterfall-tick-label"
-          className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 px-1 backdrop-blur-sm"
+          className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 px-1 backdrop-blur-sm"
           style={{
             left: `clamp(${half}px, ${naturalCenterPercent}%, 100% - ${half}px)`,
+            transform: "translate(-50%, -50%)",
             zIndex,
           }}
         >
