@@ -183,9 +183,9 @@ function VirtualListFlowInner<T>(
   const measurementsRef = useRef<Map<number, number>>(new Map());
   const [measurementVersion, bumpVersion] = useReducer((n: number) => n + 1, 0);
   const measureItem = useCallback(
-    (index: number, height: number) => {
+    (index: number, height: number, unknownOnly = false) => {
       const current = measurementsRef.current.get(index);
-      if (current === height) return;
+      if (current === height || (unknownOnly && current !== undefined)) return;
       measurementsRef.current.set(index, height);
       bumpVersion();
     },
@@ -316,7 +316,7 @@ function VirtualListFlowItem({
   children: ReactNode;
   index: number;
   isDynamic: boolean;
-  measureItem: (index: number, height: number) => void;
+  measureItem: (index: number, height: number, unknownOnly?: boolean) => void;
 }) {
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -331,7 +331,9 @@ function VirtualListFlowItem({
       }
     });
     ro.observe(itemRef.current);
-    measureItem(index, itemRef.current.offsetHeight);
+    // A remounted row keeps its known height: its first commit can be shorter than it settles
+    // (a clamp its own layout effect lifts), and the observer reports any real change.
+    measureItem(index, itemRef.current.offsetHeight, true);
     return () => ro.disconnect();
   }, [index, isDynamic, measureItem]);
 

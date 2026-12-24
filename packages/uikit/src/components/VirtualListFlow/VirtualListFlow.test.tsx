@@ -281,3 +281,57 @@ it("keeps a removed row's height when its observer reports the detached wrapper"
   scrollTo(2000);
   expect(total()).toBe(4360);
 });
+it("keeps a remounted row's known height until its observer reports", () => {
+  // A row can commit shorter than it settles (a clamp its own layout effect lifts). Recording
+  // that first commit again on every remount moves every row after it until the observer fires.
+  const observed = new Map<Element, ResizeObserverCallback>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        observed.set(target, this.callback);
+      }
+      disconnect() {}
+    },
+  );
+  const offset = vi
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockReturnValue(40);
+  content = 4000;
+  const list = render({
+    items: Array.from({ length: 100 }, (_, i) => i),
+    itemHeight: "dynamic",
+    estimatedItemHeight: 40,
+    hasMore: false,
+  });
+  const shell = list.querySelector("[data-virtual-flow-rows]") as HTMLElement;
+  const total = () =>
+    parseFloat(shell.style.paddingTop) +
+    parseFloat(shell.style.paddingBottom) +
+    shell.children.length * 40;
+  const scrollTo = (top: number) =>
+    act(() => {
+      list.scrollTop = top;
+      list.dispatchEvent(new Event("scroll", { bubbles: true }));
+    });
+  const report = (target: Element, height: number) =>
+    act(() =>
+      observed.get(target)!(
+        [{ target, contentRect: { height } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      ),
+    );
+  report(shell.firstElementChild!, 400);
+  scrollTo(2000);
+  expect(total()).toBe(4360);
+  offset.mockReturnValue(100);
+  scrollTo(0);
+  scrollTo(2000);
+  expect(total()).toBe(4360);
+  // The remounted row's observer still records a new height.
+  scrollTo(0);
+  report(shell.firstElementChild!, 500);
+  scrollTo(2000);
+  expect(total()).toBe(4460);
+});
