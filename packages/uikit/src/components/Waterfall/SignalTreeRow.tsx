@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { TreeDisclosure } from '../TreeView/TreeDisclosure'
 import { TreeBranchGuides } from '../TreeView/TreeBranchGuides'
 import type { TreeDataItemWithMeta } from '../TreeView/types'
 import type { SignalNode } from './signalTree'
@@ -70,33 +70,22 @@ export const SignalTreeRow = memo(function SignalTreeRow({
     <>
       {guides}
       {node.isCollapsible ? (
-        <button
-          type="button"
-          className="wf-disclosure"
-          aria-expanded={expanded}
-          aria-label={label}
-          onKeyDownCapture={(e) => {
-            if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
-            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-            e.preventDefault()
-            e.stopPropagation()
-            if ((e.key === 'ArrowRight') !== expanded) toggle(id)
-          }}
-          onClick={() => toggle(id)}
-        >
-          {expanded ? (
-            <ChevronDown size={14} aria-hidden />
-          ) : (
-            <ChevronRight size={14} aria-hidden />
-          )}
-          {name}
+        <>
+          <TreeDisclosure
+            label={label}
+            className="wf-disclosure"
+            expanded={expanded}
+            onToggle={() => toggle(id)}
+          >
+            {name}
+          </TreeDisclosure>
           {node.kind === 'group' && (
             <span className="wf-count">
               {node.matched != null && node.matched !== node.count && node.matched + '/'}
               {node.count}
             </span>
           )}
-        </button>
+        </>
       ) : (
         <>
           {row?.icon && axis == null && !ancestors.length && (

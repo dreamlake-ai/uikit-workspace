@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 export const clampTime = (time: number, duration: number) =>
   Number.isFinite(time) ? Math.min(Math.max(0, time), duration) : 0
@@ -32,6 +32,19 @@ export function rulerTicks(length: number, width: number, minimum = 0, labelChar
   return ticks
 }
 
+export type PlaybackStep = (direction: -1 | 1) => void
+
+// The host knows which sample comes next, even for equal or irregular times.
+// Pointer seeks and Up/Down still use the slider's numeric step.
+export function handleStepKey(e: KeyboardEvent, onStep?: PlaybackStep) {
+  if (!onStep || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return false
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return false
+  e.preventDefault()
+  e.stopPropagation()
+  onStep(e.key === 'ArrowRight' ? 1 : -1)
+  return true
+}
+
 type PlayheadProps = {
   length: number
   time: number
@@ -41,6 +54,7 @@ type PlayheadProps = {
   playing?: boolean
   onSeek: (time: number) => void
   onTogglePlay?: () => void
+  onStep?: PlaybackStep
   formatTime: (time: number) => string
   label: string
   /** Clear any hover or drag when the visible content changes. */
@@ -61,6 +75,7 @@ export function usePlayhead({
   playing,
   onSeek,
   onTogglePlay,
+  onStep,
   formatTime,
   label,
   view,
@@ -180,7 +195,11 @@ export function usePlayhead({
       aria-disabled={disabled}
       aria-orientation="horizontal"
       onKeyDown={(e) => {
-        if (disabled || e.metaKey || e.altKey || e.ctrlKey) return
+        if (disabled || e.defaultPrevented || e.metaKey || e.altKey || e.ctrlKey) return
+        if (handleStepKey(e, onStep)) {
+          clear()
+          return
+        }
         switch (e.key) {
           case 'Home':
             onSeek(origin)

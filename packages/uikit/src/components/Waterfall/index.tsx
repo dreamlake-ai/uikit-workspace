@@ -467,7 +467,8 @@ function EventWaterfall({
                 className="flex-1 overflow-y-auto"
               >
                 <TreeView
-                  className="[&_[data-tree-row]]:rounded-r-none"
+                  chevronPosition="trailing"
+                  className="[&_[data-tree-row]]:rounded-l-md [&_[data-tree-row]]:rounded-r-none"
                   data={entries}
                   getIcon={getIcon}
                   expandedItems={expandedItems}

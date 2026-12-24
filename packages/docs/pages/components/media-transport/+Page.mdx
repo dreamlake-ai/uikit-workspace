@@ -41,11 +41,17 @@ amber diamond marks an instant. You can drag anywhere between the events.
   <ScrubberSpec />
 </Preview>
 
-In this example, five contacts occur between 2.10s and 2.22s. The rail
-shows fewer diamonds when they would overlap. Use the back and forward
-buttons to visit every contact, including those that share a marker.
-Focus the slider and press ← or → to move by 0.01s. Home and End
-jump to the beginning and end of the recording.
+**How do I visit contacts that happened close together?** Five contacts
+occur between 2.10 and 2.22 s. The rail combines markers when they overlap.
+The buttons still visit every contact.
+
+1. From **2.75 s**, step back once. The last contact was at **2.22 s**.
+2. Focus the slider and press Left. You’re now at **2.19 s**.
+3. Press Up. The clock reads **2.20 s**, between two contacts.
+
+Pass the same `onStep` to the buttons and the scrubber. It decides what
+Left and Right do. `step` sets the time increment for dragging and for Up
+and Down. Omit `onStep` to use that increment for all four arrows.
 
 Pass the time in seconds as `value`. When `onSeek` fires, update the same
 clock that drives playback. If you already draw a time axis, place
@@ -125,7 +131,8 @@ its own tooltip and action.
 | `value` | `number` | Required | Current time in seconds. |
 | `duration` | `number` | Required | Length in seconds. Zero or invalid lengths disable seeking. |
 | `onSeek` | `(time: number) => void` | Required | Receives the requested time in seconds. |
-| `step` | `number` | `1 / 60` | Drag and arrow-key increment in seconds. |
+| `onStep` | `(direction: -1 \| 1) => void` | — | Choose the previous or next event with Left or Right. |
+| `step` | `number` | `1 / 60` | Time increment for dragging and arrow keys without a step handler. |
 | `events` | `readonly number[]` | — | Event times in seconds. Events outside the clip are hidden. |
 | `label` | `string` | `"Playback time"` | Accessible name for the slider. |
 | `disabled` | `boolean` | `false` | Disables interaction and keeps the time visible. |

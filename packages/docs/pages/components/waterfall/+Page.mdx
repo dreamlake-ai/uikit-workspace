@@ -12,15 +12,16 @@ import basicSrc from "../../../components/specimens/components/waterfall/BasicSp
 
 # Waterfall
 
-A Waterfall puts several signals on the same clock. You can see when a
-gripper starts to close, how long it takes to follow a command and what
-the rest of the robot is doing at that moment.
+Use Waterfall to see what several parts of a robot were doing at the
+same instant. You can follow a command from the controller to the gripper,
+then open one joint and see how it moved.
 
 ## Compare measurements with commands
 
-At **2.60 s**, the left gripper is **69% open**. Its target is **55%**.
-Switch to **Timeline**. The hand is partway through **Close** during
-**Grasp**. Switch back to **Curves** and the same two numbers are still there.
+**How far behind is the left gripper?** At **2.60 s**, it’s **69% open**.
+The target is **55%**. Switch to **Timeline**. Both hands are closing.
+Switch back to **Curves** and you’re still looking at a gap of 14 percentage
+points at 2.60 s.
 
 <Preview source={dynaSrc} filename="DynaTopics.tsx">
   <DynaTopics />
@@ -31,32 +32,29 @@ amber line shows the target. The example uses Dyna’s topic names with
 synthetic values and timing. The follower responds to the leader 180 ms
 later. A gripper value of 1 means fully open, shown here as 100%.
 
-**Choose an axis.** Select **Z** next to the left position and choose **X**.
-The two numbers now describe X. Y and Z stay visible for comparison. Use
-**Taller curves** to give the plots more room. The names and numbers stay
-on one line. On a narrow screen, **Measured** and **Target** take the
-space they need from the topic prefix. Long names shorten first, so you can
-still see the unit. Turn off **Readings** to give the curves more room.
+**Open a topic.** Select **L Position** or the chevron after its name.
+Each axis gets a row. The three plots share a scale, so a 10 mm change
+has the same height on each one. Close the topic to see all three curves
+together. Use the **Z** menu to read **X** without opening the topic.
 
-**Compare one joint.** Open **Joints** to see seven angles per arm. Close
-it, then select **Filter signals** and enter `J4`. The tree opens just
-enough to show the two matches. Press Escape to return to your previous
-view. Both angles keep the same scale throughout.
+**Follow one joint.** Try this with **Joints** closed and the clock at 2.60 s.
+
+1. Select **Filter signals** and enter `J4`. Two rows appear, one per arm.
+2. Select **Collapse waterfall** and step forward once. The clock reads **2.62 s**.
+3. Open the panel again. Both J4 rows are still visible at the new time.
+4. Press Escape in the search field. **Joints** returns to its closed state.
 
 **Find a topic.** Open **Filter signals** and paste
 `/observations/ee_pose_leader_left_abs_se3`. It matches two rows because
 the pose contains both position and orientation. You can search either
 the measurement or the command path. Hover over a name to read both paths.
-To see three separate plots for the same position, clear the filter and
-open the arrow next to **Position**. X, Y and Z keep their shared Y axis.
+Clear the filter to restore the rest of the tree.
 
-**Move through time.** Use the controls above the ruler. Drag along the
-ruler or a curve and release to seek. With the ruler focused, use the arrow
-keys to step, Home or End to jump, and Space to play or pause. In
-**Timeline**, select a phase to jump to its start. The width of each block
-shows its duration. Fold the panel to leave the playback controls in view.
-Drag the short seek bar to inspect another instant. Reopening the panel
-restores your filter and branches at the new time.
+**Inspect an instant.** Drag on the ruler or a curve and release to seek.
+With the ruler focused, Left and Right move one sample. Home and End jump
+to the first and last samples. Space plays or pauses the recording.
+Select **Taller curves** to give each plot more height. Turn off **Readings**
+to leave more room for the curves on a narrow screen.
 
 ## Choose what shares a strip
 
@@ -83,8 +81,10 @@ combined ranges. Keep unit labels consistent, such as `mm` for both arms.
 
 **Connect the clock.** The parent supplies the current time and decides
 what happens when you play, step or seek. Samples can be 20 ms apart in
-one recording and 10 ms in another. Use `playback.onStep` to select the
-next sample when the intervals vary.
+one recording and 10 ms in another. For irregular recordings, supply
+`playback.onStep` to visit the next or
+previous sample. Left and Right use that callback on both the ruler and
+the folded seek bar. Dragging and Up or Down use `playback.step` in seconds.
 
 Each axis has a `measured` array and an optional `target` array, indexed
 by the row’s ascending sample times in seconds. Use `NaN` for a missing
@@ -127,13 +127,21 @@ there first. If you supply phases alone, the player shows only the timeline.
 Use `lanes` to align other intervals with the phases. Each lane has an
 `id`, a `label` and a list of `intervals` in seconds.
 
-**What happens when I select a phase?** In a recording, the player calls
-`playback.onSeek` with the start time. A simulation can supply `onPhaseSelect`
-to run one action, as in [Coffee Pick](https://docs.dreamlake.ai/bundles/).
-The ruler still calls `onSeek`. A reader can inspect an instant without
-starting an action.
+**Does selecting a phase run it?** The application decides. Compare the
+same action in two views of Coffee Pick.
+
+| Open | Select **Pour milk** in **Timeline** |
+| --- | --- |
+| [Recorded trial](https://dreamlake.ai/fortyfive/artifacts/coffee-pick-state) | The player moves to the first sample of the pour and stays paused. |
+| [Simulation](https://docs.dreamlake.ai/bundles/) | The robot pours the milk, puts the pitcher down and stops before picking up sugar. |
+
+For a recording, omit `onPhaseSelect`. A phase calls `playback.onSeek` with
+its start time. For the simulation, pass the command to `onPhaseSelect`.
+Dragging the ruler always calls `onSeek`. Keep that callback free of
+commands to a robot.
+
 [Media Transport](/components/media-transport/#name-the-steps) and
-[Timeline](/components/timeline/) accept the same segment format.
+[Timeline](/components/timeline/) use the same segment format.
 
 ### Playback props
 
@@ -144,6 +152,7 @@ starting an action.
 | `groups` | Each branch has an `id` and `label`. Nest it with `parentId`. Set `defaultExpanded: false` to start folded. |
 | `disclosure` | Supply `{ expanded, onExpandedChange }` to keep controls visible when the plot folds. Add `scrubber: true` for a compact seek bar. |
 | `leading`, `tools` | Place extra controls before or after playback, such as a speed selector or camera button. |
+| `onPhaseSelect` | Handle a selected phase in the app. Omit to seek to its start. |
 | `phases`, `lanes` | Named intervals on the same clock. `activePhaseId` overrides the phase under the playhead. Use `null` to clear the highlight. |
 | `view`, `onViewChange` | Control the view from the parent. Values are `curves` and `timeline`. |
 | `defaultTall` | Start with taller plots. The default is compact. |

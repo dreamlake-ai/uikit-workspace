@@ -315,3 +315,19 @@ it("leaves browser and system shortcuts to their owners", () => {
   }
   expect(seek).not.toHaveBeenCalled();
 });
+
+it("places a topic chevron after the name and opens children without seeking", () => {
+  render([
+    {...topic("gripper", [0,1,2]), isCollapsible: true},
+    {...topic("width", [0,1,2]), parentId: "gripper"},
+  ]);
+  const toggle = get('button[aria-label="/gripper"]')
+  expect(toggle.previousElementSibling?.textContent).toContain("/gripper")
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  key(toggle, 'ArrowLeft')
+  expect(lane("width")).toBeNull()
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  key(toggle, 'ArrowRight')
+  expect(lane("width")).toBeTruthy()
+  expect(seek).not.toHaveBeenCalled()
+})

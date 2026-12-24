@@ -263,7 +263,12 @@
 .wf-player[data-tall='true'] .wf-strip {
   height: 54px;
 }
-.wf-strip:hover {
+.wf-strip,
+.wf-branch {
+  border-radius: 6px 0 0 6px;
+}
+.wf-strip:hover,
+.wf-strip:focus-within {
   background: color-mix(in srgb, currentColor 3%, transparent);
 }
 .wf-rowhead {
@@ -735,9 +740,6 @@
 .wf-player[data-folded] .wf-toolbar {
   border-bottom-color: transparent;
 }
-.wf-player .wf-disclosure .wf-name {
-  font-weight: inherit;
-}
 
 .wf-branch {
   display: grid;
@@ -777,13 +779,19 @@
   opacity: 1;
   color: var(--wf-c0);
 }
+/* The button fills the available space. Only the name shrinks, so the
+   chevron follows its last visible character at every panel width. */
 .wf-disclosure .wf-name {
   flex: 0 1 auto;
+  font-weight: inherit;
 }
-.wf-disclosure .wf-count {
+.wf-branch .wf-disclosure {
+  flex: 0 1 auto;
+}
+.wf-rowhead .wf-count {
   font: 10px/1 var(--wf-mono);
   color: var(--wf-muted);
-  padding-left: 3px;
+  flex: none;
 }
 .wf-scale {
   justify-self: end;
@@ -801,7 +809,6 @@
   text-overflow: ellipsis;
 }
 .wf-indent {
-  --tree-guide: color-mix(in srgb, currentColor 20%, transparent);
   display: flex;
   align-self: stretch;
   padding-left: 6px;
@@ -922,15 +929,6 @@
   .wf-indent {
     max-width: 24px;
     padding-left: 4px;
-  }
-  .wf-disclosure .wf-name {
-    flex: 1;
-  }
-  .wf-branch .wf-disclosure .wf-name {
-    flex: 0 1 auto;
-  }
-  .wf-disclosure .wf-count {
-    padding-left: 3px;
   }
 }
 @container wf-player (max-width:370px) {

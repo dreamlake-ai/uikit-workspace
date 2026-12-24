@@ -9,6 +9,7 @@ import {
 } from "./hooks";
 import { type TreeDataItem, type TreeDataItemWithMeta } from "./types";
 import { cn } from "../../lib/utils";
+import { TreeDisclosure } from "./TreeDisclosure";
 import { TreeBranchGuides } from "./TreeBranchGuides";
 import { ContextMenu, ContextMenuTrigger } from "../ContextMenu";
 
@@ -71,7 +72,7 @@ export type TreeViewProps<T extends TreeDataItem> = {
   loneSelectionStyle?: "fill" | "ring";
   /** Where the expand chevron renders: 'leading' (default) — before the row
    *  icon; 'trailing' — a smaller, dimmed chevron right after the label text
-   *  (collapsed points LEFT, toward the label it reveals under). */
+   *  (right when closed and down when open). */
   chevronPosition?: "leading" | "trailing";
   /** What selecting a GROUP row means: 'subtree' (default) marks the group
    *  plus all descendants as one selected block; 'row' marks only the
@@ -558,27 +559,16 @@ export function TreeEntryItem<T extends TreeDataItem>({
           {!hideExpand &&
             hasDescendants(item.id) &&
             chevronPosition === "trailing" && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleItem(item.id);
-                }}
+              <TreeDisclosure
+                label={item.label}
+                expanded={expandedItems?.has(item.id) ?? true}
+                onToggle={() => toggleItem(item.id)}
                 className="flex size-4 shrink-0 cursor-pointer items-center justify-center"
-              >
-                {(() => {
-                  // Quiet affordance: smaller + dimmed vs the leading
-                  // chevron, so it doesn't outweigh the row icons.
-                  const chevronClass = cn(
-                    "size-3 opacity-50 transition-transform",
-                    item.disable && "text-uikit-muted",
-                  );
-                  return expandedItems && !expandedItems?.has(item.id) ? (
-                    <ChevronRight className={chevronClass} />
-                  ) : (
-                    <ChevronDown className={chevronClass} />
-                  );
-                })()}
-              </button>
+                iconClassName={cn(
+                  "size-3 opacity-50 transition-transform",
+                  item.disable && "text-uikit-muted",
+                )}
+              />
             )}
         </div>
         {item.actions && (

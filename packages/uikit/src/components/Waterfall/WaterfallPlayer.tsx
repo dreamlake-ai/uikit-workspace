@@ -172,6 +172,7 @@ export function WaterfallPlayer({
     disabled,
     playing: controls.playing,
     onSeek,
+    onStep: controls.onStep,
     onTogglePlay: controls.onTogglePlay,
     formatTime,
     formatTick,
@@ -233,6 +234,7 @@ export function WaterfallPlayer({
             duration={length}
             step={tick}
             onSeek={seek}
+            onStep={controls.onStep}
             label={seekLabel}
             disabled={disabled}
             className="wf-scrubber"
