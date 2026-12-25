@@ -96,19 +96,21 @@ button[data-transport-segment]:disabled {
   position: relative;
   min-width: 0;
 }
+[data-transport-rail] .wf-panel[data-view='timeline'] .wf-surface {
+  margin-inline: 0;
+}
 [data-transport-rail] [data-transport-cursor] {
   pointer-events: none;
   position: absolute;
   bottom: 0;
-  width: 1px;
+  width: 2px;
   height: var(--seg-height, 30px);
-  background: var(--seg-cursor, #6276de);
-  opacity: 0.55;
+  background: var(--seg-cursor, var(--waterfall-playhead, #23aaff));
 }
 [data-transport-rail] [data-transport-cursor]::before {
   position: absolute;
   top: -3px;
-  left: -3px;
+  left: -2.5px;
   width: 7px;
   height: 6px;
   background: inherit;
@@ -129,10 +131,10 @@ button[data-transport-segment]:disabled {
 [data-media-transport] [data-transport-timeline][data-segmented] {
   display: contents;
 }
-[data-media-transport][data-segmented] [data-transport-time] {
+[data-media-transport][data-segmented] [data-transport-timeline] > [data-transport-time] {
   font: 500 11px/1 var(--font-uikit-mono, ui-monospace, monospace);
 }
-[data-media-transport][data-segmented] [data-transport-time='current'] {
+[data-media-transport][data-segmented] [data-transport-timeline] > [data-transport-time='current'] {
   margin-inline-start: auto;
 }
 [data-media-transport][data-segmented] [data-transport-time='duration']::before {
@@ -143,19 +145,26 @@ button[data-transport-segment]:disabled {
   order: 1;
   flex: 0 0 100%;
 }
+[data-timeline-readout],
+[data-timeline-controls] [aria-label='Playback speed'] {
+  font-family: var(--font-uikit-mono, ui-monospace, monospace);
+}
 [data-timeline][data-segmented] [data-timeline-readout] {
   flex: 1;
   text-align: right;
   min-width: 0;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding-inline: 6px;
 }
 @container transport (max-width:290px) {
   [data-media-transport][data-segmented] [data-transport-button] {
     width: 24px;
   }
-  [data-media-transport][data-segmented] [data-transport-time] {
+  [data-media-transport][data-segmented] [data-transport-timeline] > [data-transport-time] {
     font-size: 10px;
   }
 }
@@ -172,7 +181,7 @@ button[data-transport-segment]:disabled {
 [data-timeline-controls] .frame-short {
   display: none;
 }
-@container frame-player (max-width:312px) {
+@container frame-player (max-width:340px) {
   [data-timeline-controls] .frame-long {
     position: absolute;
     width: 1px;
