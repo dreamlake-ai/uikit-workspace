@@ -154,3 +154,42 @@
   }
   [data-dyna-topics] [data-number-pair]:not(.np-head) > .np-measured { font-size: 11px; }
 }
+
+/* Allow long tab lists to shrink between the brand and Search. */
+header div:has(> ol[aria-label="Documentation sections"]) {
+  min-width: 0;
+  height: 32px;
+  align-items: center;
+}
+header ol[aria-label="Documentation sections"] {
+  height: 40px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+  scroll-padding-right: 86px;
+}
+@media (max-width: 1359px) {
+  header ol[aria-label="Documentation sections"] > li > a {
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1359px) {
+  header label[for="doc-search-input"]:not(:focus-within) {
+    max-width: clamp(168px, 100vw - 972px, 320px) !important;
+  }
+}
+/* Keep the external tab visible while scrolling to another section. */
+@media (max-width: 1139px) {
+  header ol[aria-label="Documentation sections"] > li:has(a[target="_blank"]) {
+    position: sticky;
+    right: 0;
+    background: var(--color-doc-template-bg);
+    box-shadow: -7px 0 8px var(--color-doc-template-bg);
+    z-index: 1;
+  }
+}
+@media (max-width: 370px) {
+  header ol[aria-label="Documentation sections"] > li:has(a[target="_blank"]) {
+    order: -1;
+    position: static;
+  }
+}

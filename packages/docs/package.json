@@ -1,6 +1,6 @@
 {
   "name": "docs",
-  "version": "0.3.92",
+  "version": "0.3.93",
   "description": "Documentation site (@dreamlake/dockit shell + MDX pages)",
   "private": true,
   "type": "module",
