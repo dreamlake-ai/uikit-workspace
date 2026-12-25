@@ -220,6 +220,11 @@ its start time. For the simulation, pass the command to `onPhaseSelect`.
 Dragging the ruler always calls `onSeek`. Keep that callback free of
 commands to a robot.
 
+To add **Stop** to the control bar, pass `playback.onStop`. In a
+simulator, cancel any pending seek, pause the clock and restore the
+initial state in this handler. Use `onSeek` to inspect a frame and
+leave playback paused until the user presses **Play**.
+
 [Media Transport](/components/media-transport/#name-the-steps) and
 [Timeline](/components/timeline/) use the same segment format.
 
@@ -227,7 +232,7 @@ commands to a robot.
 
 | Prop | Purpose |
 | --- | --- |
-| `playback` | Pass `currentTime` and `duration` in seconds, `playing`, `onTogglePlay` and `onSeek`. Optional `step` defaults to 0.01 s. Supply `onStep` or `onSkip` to add the corresponding buttons. |
+| `playback` | Pass `currentTime` and `duration` in seconds, `playing`, `onTogglePlay` and `onSeek`. Optional `step` defaults to 0.01 s. Supply `onStep`, `onStop` or `onSkip` to add the corresponding buttons. |
 | `playback.playbackRate`, `playback.onPlaybackRateChange` | Supply the rate and change handler to show the speed menu. Your clock multiplies elapsed time by the selected rate. The default is 1. |
 | `playback.playbackRates` | Choose the available speeds. Defaults to `[0.25, 0.5, 1, 1.5, 2]`. The menu also includes the current rate. |
 | `playback.continuous` | Drag to any time, including between samples. Defaults to true. Set to false to snap to `step`. |

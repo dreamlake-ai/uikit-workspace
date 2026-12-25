@@ -22,10 +22,8 @@ export { PauseSharp, PlaySharp, SkipBackSharp, SkipForwardSharp }
  * (kit Tooltip, wedge on) and the accessible name, so name the shortcut in it:
  * "Play (Space)".
  */
-export interface TransportButtonProps extends Omit<
-  ButtonHTMLAttributes<HTMLButtonElement>,
-  'aria-label'
-> {
+export interface TransportButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
   label: string
   /** The larger centre button (play / pause). */
   primary?: boolean
@@ -72,7 +70,7 @@ export const TransportButton = forwardRef<HTMLButtonElement, TransportButtonProp
   }
 )
 
-export type TransportAction = 'start' | 'back' | 'play' | 'pause' | 'forward' | 'end'
+export type TransportAction = 'start' | 'back' | 'play' | 'pause' | 'stop' | 'forward' | 'end'
 
 export interface TransportTimeline {
   /** Times and step are in seconds. Omit onSeek for read-only timestamps. */
@@ -172,6 +170,9 @@ export interface MediaTransportProps {
   buttonClassName?: string
   playing: boolean
   onTogglePlay: () => void
+  /** Stop playback and reset the source. Omit for players with no stop action. */
+  onStop?: () => void
+  stopLabel?: string
   /** Step back / forward (a frame, a second, a version…). Omit to hide. */
   onStep?: (direction: -1 | 1) => void
   /** Jump to the start / end. Omit to hide. */
@@ -195,6 +196,8 @@ export interface MediaTransportProps {
 export function MediaTransport({
   playing,
   onTogglePlay,
+  onStop,
+  stopLabel = 'Stop',
   onStep,
   onSkip,
   stepLabel = 'frame',
@@ -260,6 +263,27 @@ export function MediaTransport({
           ? (icons?.pause ?? <PauseSharp size={compact ? 12 : 16} />)
           : (icons?.play ?? <PlaySharp size={compact ? 12 : 16} />)}
       </TransportButton>
+      {onStop && (
+        <TransportButton
+          compact={compact}
+          data-transport-action="stop"
+          className={buttonClassName}
+          label={stopLabel}
+          onClick={onStop}
+          disabled={disabled}
+        >
+          {icons?.stop ?? (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              width={compact ? 12 : 16}
+              height={compact ? 12 : 16}
+            >
+              <rect x="2" y="2" width="12" height="12" fill="currentColor" />
+            </svg>
+          )}
+        </TransportButton>
+      )}
       {onStep && (
         <TransportButton
           compact={compact}

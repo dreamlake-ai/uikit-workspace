@@ -42,6 +42,34 @@ const key = (el: Element, k: string) =>
   })
 
 describe('MediaTransport', () => {
+  it('shows Stop only on request and keeps it independent of Play and Skip', () => {
+    const onStop = vi.fn(),
+      onTogglePlay = vi.fn(),
+      onSkip = vi.fn()
+    const props = { playing: true, onTogglePlay, onSkip }
+    act(() => root.render(<MediaTransport {...props} />))
+    expect(byLabel('Stop')).toBeNull()
+    act(() => root.render(<MediaTransport {...props} compact onStop={onStop} />))
+    act(() => byLabel('Stop')!.click())
+    expect(onStop).toHaveBeenCalledTimes(1)
+    expect(onTogglePlay).not.toHaveBeenCalled()
+    expect(onSkip).not.toHaveBeenCalled()
+    act(() =>
+      root.render(
+        <MediaTransport
+          {...props}
+          disabled
+          stopLabel="End run"
+          onStop={onStop}
+          icons={{ stop: 'End' }}
+        />
+      )
+    )
+    expect(byLabel('End run')!.textContent).toBe('End')
+    act(() => byLabel('End run')!.click())
+    expect(onStop).toHaveBeenCalledTimes(1)
+  })
+
   it('can replace individual glyphs and style buttons without changing their actions', () => {
     const toggle = vi.fn(),
       skip = vi.fn(),
@@ -149,7 +177,12 @@ describe('MediaTransport', () => {
       const track = slider.querySelector<HTMLElement>('[data-slot="slider-track"]')!
       vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 104, 4))
       const pointer = (type: string, x: number, id = 1) => {
-        const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 })
+        const e = new MouseEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          clientX: x,
+          button: 0,
+        })
         Object.defineProperty(e, 'pointerId', { value: id })
         act(() => {
           slider.dispatchEvent(e)
@@ -252,7 +285,13 @@ it.each([false, true])(
     const slider = container.querySelector('[role=slider]')!
     for (const key of ['ArrowRight', 'ArrowLeft']) {
       act(() => {
-        slider.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        slider.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key,
+            bubbles: true,
+            cancelable: true,
+          })
+        )
       })
     }
     expect(onStep.mock.calls).toEqual([[1], [-1]])

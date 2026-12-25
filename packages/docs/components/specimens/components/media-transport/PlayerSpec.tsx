@@ -60,6 +60,10 @@ export const PlayerSpec = () => {
         <MediaTransport
           playing={playing}
           onTogglePlay={toggle}
+          onStop={() => {
+            setPlaying(false)
+            setT(0)
+          }}
           onStep={step}
           onSkip={skip}
           stepLabel="second"
