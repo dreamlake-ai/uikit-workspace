@@ -15,7 +15,7 @@ export interface TimelineCursorProps extends HTMLProps<HTMLDivElement> {
   readoutWidth?: number;
   /** Horizontal distance from the clamped badge center to its cursor, in pixels. */
   readoutOffset?: number;
-  readoutBounds?: number;
+  readoutInset?: number;
   /** Identify the current time when the readout is also the player clock. */
   currentTimeLabel?: boolean;
   /** Whether to show magnet icon (only when showReadout is true) */
@@ -38,7 +38,7 @@ export function CursorOverlay({
   showReadout = false,
   readoutWidth,
   readoutOffset = 0,
-  readoutBounds,
+  readoutInset = 0,
   currentTimeLabel,
   showMagnet = false,
   variant = "active",
@@ -47,10 +47,10 @@ export function CursorOverlay({
   style,
   ...lineProps
 }: TimelineCursorProps) {
-  const badgeWidth = Math.min(readoutBounds ?? Infinity, readoutWidth ?? 0);
-  const hasWedge = Math.abs(readoutOffset) > 0.01 && badgeWidth >= 12;
-  const tip = badgeWidth / 2 + readoutOffset;
-  const base = Math.max(0, Math.min(badgeWidth - 12, tip - 6));
+  const half = (readoutWidth ?? 0) / 2;
+  const limit = half + readoutInset;
+  const gap = Math.min(readoutInset, Math.abs(readoutOffset) - half);
+  const hasWedge = gap > 0.5;
   const leftValue = `${left}%`;
 
   // Default colors based on variant
@@ -101,13 +101,11 @@ export function CursorOverlay({
             left:
               readoutWidth == null
                 ? leftValue
-                : `clamp(min(50%, ${readoutWidth / 2}px), ${leftValue}, max(50%, 100% - ${readoutWidth / 2}px))`,
+                : `clamp(min(50%, ${limit}px), ${leftValue}, max(50%, 100% - ${limit}px))`,
             transform: "translateX(-50%)",
             width: readoutWidth,
             maxWidth: "100%",
             whiteSpace: "nowrap",
-            borderBottomLeftRadius: hasWedge && base < 5 ? 1 : undefined,
-            borderBottomRightRadius: hasWedge && base > badgeWidth - 17 ? 1 : undefined,
             overflow: hasWedge ? "visible" : "hidden",
             minWidth: readoutWidth == null ? "11ch" : undefined,
             zIndex,
@@ -117,11 +115,8 @@ export function CursorOverlay({
             <i
               aria-hidden="true"
               data-slot="waterfall-wedge"
-              style={{
-                left: base - 1, // Account for the badge border.
-                width: 12,
-                clipPath: `polygon(0 0, 100% 0, ${tip - base}px 100%)`,
-              }}
+              data-side={readoutOffset < 0 ? "left" : "right"}
+              style={{ width: gap + 1 }}
             />
           )}
           {showMagnet && (

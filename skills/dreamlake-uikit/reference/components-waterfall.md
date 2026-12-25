@@ -46,7 +46,7 @@ Hovering over a row highlights it without changing the time.
 **Slow down a movement.** Choose **0.5×** beside Play to watch the arms at
 half speed. The clock still counts seconds in the recording, and one step
 still advances one sample. In Timeline the time badge stays above the
-cursor. At either edge, a wedge on the badge points to the cursor. The tick labels stay in place as you scrub.
+cursor. Near either edge, the badge stays inset and a horizontal wedge on its side points to the cursor. The tick labels stay in place as you scrub.
 
 **Inspect an instant.** Drag on the ruler or a curve. The badge follows
 the playhead and shows the same time in both views.

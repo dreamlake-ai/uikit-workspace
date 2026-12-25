@@ -1572,24 +1572,29 @@
   border-radius: 6px;
 }
 
-/* The pointer belongs to the badge. Its tip follows the cursor while the
-   base stays on the rounded rectangle, clear of the ruler's tick marks. */
+/* Keep the pointer on the side of the badge, entirely within its row. */
 .wf-panel [data-slot='waterfall-readout']:has([data-slot='waterfall-wedge']) {
-  filter: drop-shadow(0 1px 1px #0004);
+  filter: drop-shadow(0 1px 1px #0003);
 }
 .wf-panel [data-slot='waterfall-readout'] > [data-slot='waterfall-wedge'] {
   position: absolute;
-  top: calc(100% - 1px);
-  height: 7px;
+  top: 50%;
+  height: 10px;
+  transform: translateY(-50%);
   background: var(--wf-badge-bg);
   pointer-events: none;
+}
+.wf-panel [data-slot='waterfall-wedge'][data-side='left'] {
+  right: 100%;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+.wf-panel [data-slot='waterfall-wedge'][data-side='right'] {
+  left: 100%;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .wf-panel [data-slot='waterfall-readout'] > span {
   min-width: 0;
   overflow: hidden;
-}
-.wf-panel[data-view='curves'] [data-time-ruler]:has([data-slot='waterfall-wedge']) {
-  overflow: visible;
 }
 
 .wf-camera-tile { position: relative; width: 100%; height: 100%; }

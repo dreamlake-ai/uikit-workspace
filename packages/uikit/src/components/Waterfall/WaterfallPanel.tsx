@@ -90,9 +90,10 @@ export function WaterfallPanel({
         time: at,
         label,
         separateLane: view === 'timeline',
+        inset: 14,
       })
       const cursor = width * timeToPercent(at) / 100
-      const half = Math.min(width, scale.badgeWidth) / 2
+      const half = Math.min(width, scale.badgeWidth) / 2 + scale.inset
       const center = Math.max(half, Math.min(width - half, cursor))
       const offset = cursor - center
       return (
@@ -111,7 +112,7 @@ export function WaterfallPanel({
             label={label}
             readoutWidth={scale.badgeWidth}
             readoutOffset={Number.isFinite(width) && width >= 12 ? offset : 0}
-            readoutBounds={width}
+            readoutInset={scale.inset}
             color="var(--wf-playhead)"
             showReadout
             currentTimeLabel
