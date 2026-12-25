@@ -732,7 +732,7 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
       : bounds.x + bounds.width - body!.x - body!.width;
     expect(inset).toBeCloseTo(6, 0);
     expect(tip!.width).toBeLessThanOrEqual(7);
-    expect(tip!.height).toBeLessThanOrEqual(5);
+    expect(tip!.height).toBe(12);
     for (const tick of await labels.all()) {
       const text = (await tick.boundingBox())!;
       expect(text.y + text.height / 2).toBeCloseTo(body!.y + body!.height / 2, 0);

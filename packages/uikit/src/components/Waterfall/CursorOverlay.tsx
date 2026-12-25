@@ -50,7 +50,7 @@ export function CursorOverlay({
   const half = (readoutWidth ?? 0) / 2;
   const limit = half + readoutInset;
   const gap = Math.min(readoutInset, Math.abs(readoutOffset) - half);
-  // Overlap the border by one pixel and outline only the exposed sides.
+  // Overlap the border by one pixel. The flat tip meets the two-pixel playhead.
   const wedge = gap > 0 ? gap + 1 : 0;
   const leftValue = `${left}%`;
 
@@ -118,9 +118,9 @@ export function CursorOverlay({
               data-slot="waterfall-wedge"
               data-side={readoutOffset < 0 ? "left" : "right"}
               width={wedge}
-              height={5}
+              height={12}
             >
-              <path d={`M0 .5 L${wedge - 0.5} 2.5 L0 4.5`} />
+              <path d={`M0 .5 L${wedge - 0.5} 5 V7 L0 11.5`} />
             </svg>
           )}
           {showMagnet && (
