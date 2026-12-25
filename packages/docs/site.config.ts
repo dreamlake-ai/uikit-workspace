@@ -102,5 +102,6 @@ initDocs({
     { id: 'chat', label: 'Chat', numeral: 'IV', landing: '/chat', urlPrefix: '/chat' },
     { id: 'pipeline', label: 'Pipeline View', numeral: 'V', landing: '/pipeline-view/pipeline-graph', urlPrefix: '/pipeline-view' },
     { id: 'workflow', label: 'Workflow View', numeral: 'VI', landing: '/workflow-view/workflow-canvas', urlPrefix: '/workflow-view' },
+    { label: 'VizKit', href: 'https://viz.dreamlake.ai/', external: true },
   ],
 })
