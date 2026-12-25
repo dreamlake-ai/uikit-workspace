@@ -136,6 +136,21 @@
 .wf-player[data-fixed-height] .wf-surface {
   min-height: 100%;
 }
+/* A fixed-height player gives its spare space to the rows. Keep the last
+   row flush with the bottom of the playhead even when only a few are open. */
+.wf-player[data-fixed-height] .wf-panel[data-view='timeline'] .wf-surface,
+.wf-player[data-fixed-height] .wf-phases {
+  display: flex;
+  flex-direction: column;
+}
+.wf-player[data-fixed-height] .wf-phases,
+.wf-player[data-fixed-height] .wf-lane {
+  flex: 1 0 auto;
+}
+.wf-player[data-fixed-height] .wf-lane [data-transport-segments] {
+  height: auto;
+  min-height: 32px;
+}
 .wf-toolbar .wf-transport [data-transport-action]:is([data-transport-action='play'], [data-transport-action='pause']) {
   background: transparent;
 }
@@ -297,7 +312,6 @@
 .wf-player[data-view='timeline'] .wf-surface {
   --wf-left: min(24%, 88px);
   margin-inline: var(--wf-pad);
-  padding-bottom: 8px;
 }
 .wf-player[data-labels='false'] .wf-surface {
   --wf-left: 0px;
@@ -590,7 +604,6 @@
 /* The isolated surface paints guides behind the phases and the playhead above. */
 .wf-player[data-view='timeline'] .wf-gridlines {
   z-index: auto;
-  bottom: 8px;
 }
 .wf-player[data-view='timeline'] .wf-gridlines i:not(.wf-cursor) {
   z-index: -1;
@@ -603,6 +616,14 @@
 }
 .wf-phases {
   padding-top: 6px;
+  font-family: var(--wf-mono);
+}
+.wf-phases:empty {
+  padding-top: 0;
+}
+.wf-lane [data-transport-segments] {
+  height: 32px;
+  font-family: var(--wf-mono);
 }
 .wf-player[data-view='timeline'] .wf-head {
   padding: 0;
@@ -617,9 +638,6 @@
 }
 .wf-lane + .wf-lane {
   margin-top: 7px;
-}
-.wf-lane [data-transport-segments] {
-  height: 32px;
 }
 /* Preserve the full time interval as the hit target, with a 4px visual gap. */
 .wf-lane [data-transport-segment] {
@@ -645,7 +663,8 @@
 .wf-lane [data-transport-segment] > span {
   padding-inline: 1px;
 }
-@container (min-width: 40px) {
+/* Show a full phase name only when the lane has room for it in mono. */
+@container (min-width: 7.5ch) {
   .wf-lane [data-transport-segment]:has(> .seg-short) > .seg-long {
     position: static;
     clip-path: none;
@@ -1195,6 +1214,16 @@
   height: auto;
   --wf-rule-y: calc(50% - 3px);
   color: inherit;
+}
+/* Draw the baseline inside the ruler so ticks and playhead meet without
+   moving the labels or adding a pixel to the header. */
+.wf-panel [data-time-ruler]::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--wf-grid);
+  pointer-events: none;
 }
 .wf-panel [data-time-ruler] > * {
   position: absolute;

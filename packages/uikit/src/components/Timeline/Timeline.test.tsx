@@ -149,3 +149,24 @@ it("positions segments on the source frame range and preserves seek behavior", (
   click("Reach");
   expect(custom.onSegmentSelect).toHaveBeenCalledTimes(1);
 });
+
+it("keeps the source frame on the shared ruler when the first frame is nonzero", () => {
+  const props = render({
+    value: 950,
+    formatValue: (n) => `Frame ${n}`,
+    segments: [{ id: "lift", label: "Lift", start: 940 }],
+  });
+  const ruler = container.querySelector("[data-time-ruler]")!;
+  expect(ruler.getAttribute("aria-valuemin")).toBe("940");
+  expect(ruler.getAttribute("aria-valuemax")).toBe("960");
+  expect(ruler.querySelector("[data-slot=waterfall-readout]")!.textContent).toBe("Frame 950");
+  const track = container.querySelector<HTMLElement>(".wf-surface")!;
+  expect(track.style.getPropertyValue("--wf-position")).toBe("50%");
+  key(ruler, "ArrowRight");
+  expect(props.onValueChange).toHaveBeenCalledExactlyOnceWith(951);
+  key(ruler, "Home");
+  key(ruler, "End");
+  expect(props.onValueChange).toHaveBeenNthCalledWith(2, 940);
+  expect(props.onValueChange).toHaveBeenNthCalledWith(3, 960);
+  expect(props.onValueChange).toHaveBeenCalledTimes(3);
+});

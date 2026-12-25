@@ -12,7 +12,9 @@ one step means. To inspect a run one tick at a time, you can start with
 
 Pass `timeline` to show the elapsed time and duration. Add `onSeek` to
 let people move through the recording. With named steps, the controls sit
-above a single time ruler. Without steps, a slider sits between the times.
+above the same ruler as [Timeline](/components/timeline/). Follow the blue
+line from the timestamp to the step that is playing. Without steps, a
+slider sits between the times.
 
 The example uses tenths of a second and custom start and end icons.
 Focus the ruler and use ← or → to step. Home and End jump to the

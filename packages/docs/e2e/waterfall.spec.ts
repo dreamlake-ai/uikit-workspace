@@ -206,6 +206,10 @@ test("opening a vector and changing views preserve the reading time", async ({
   await btn("Timeline").click();
   await expect(p.locator("[data-waterfall-row]")).toHaveCount(0);
   await expect(p.getByLabel("Phases", { exact: true })).toBeVisible();
+  const panel = p.locator('.wf-panel[data-view="timeline"]');
+  const last = (await panel.locator(".wf-lane").last().boundingBox())!;
+  const bounds = (await panel.boundingBox())!;
+  expect(last.y + last.height).toBeCloseTo(bounds.y + bounds.height, 0);
   await btn("Curves").click();
   await expect(plots).toHaveCount(3);
   await expect(p.locator("[data-transport-time=current]")).toHaveText("2.60s");
@@ -700,7 +704,22 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
     "background-color",
     await grid.evaluate((el) => getComputedStyle(el).backgroundColor),
   );
+  const baseline = await ruler.evaluate((el) => {
+    const css = getComputedStyle(el, "::before");
+    return [css.height, css.bottom, css.backgroundColor];
+  });
+  expect(baseline).toEqual([
+    "1px", "0px", await grid.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ]);
   const phases = demo.locator("[data-transport-segment]");
+  for (const item of [badge, labels.first(), phases.first()]) {
+    await expect(item).toHaveCSS("font-family", /mono/i);
+  }
+  const lastRow = (await demo.locator(".wf-lane").last().boundingBox())!;
+  const plot = (await demo.locator(".wf-panel:visible").boundingBox())!;
+  const guide = (await cursorBody.boundingBox())!;
+  expect(lastRow.y + lastRow.height).toBeCloseTo(plot.y + plot.height, 0);
+  expect(guide.y + guide.height).toBeCloseTo(plot.y + plot.height, 0);
   const solid = await phases.evaluateAll((els) => {
     const ctx = document.createElement("canvas").getContext("2d")!;
     return els.map((el) => {
@@ -762,4 +781,46 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
   await player.getByLabel("Collapse waterfall").click();
   await expect(player.locator(".wf-scrubber")).toBeVisible();
   await expect(player.locator("[data-transport-action=play]")).toBeVisible();
+});
+
+test("Timeline places the formatted source frame on the shared ruler", async ({ page }) => {
+  await page.goto("/components/timeline");
+  await expect(page.locator("[data-timeline-demo]")).toHaveAttribute(
+    "data-ready", "true", { timeout: 20000 },
+  );
+  const demo = page.locator("[data-timeline][data-segmented]");
+  const ruler = demo.locator("[data-time-ruler]");
+  const badge = ruler.locator("[data-slot=waterfall-readout]");
+  const wedge = badge.locator("[data-slot=waterfall-wedge]");
+  await expect(badge).toHaveText("Frame 940", { timeout: 20000 });
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [236, 320, 548]) {
+    await demo.evaluate((el, w) => { el.style.width = w + "px"; }, width);
+    const clock = demo.locator("[data-timeline-readout]");
+    expect(await clock.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    for (const [key, frame, side] of [
+      ["End", "960", "right"],
+      ["Home", "940", "left"],
+    ]) {
+      await ruler.press(key);
+      await expect(badge).toHaveText("Frame " + frame);
+      await expect(wedge).toHaveAttribute("data-side", side);
+      await expect(badge).toHaveCSS("font-family", /mono/i);
+      await expect(badge).toHaveCSS("background-color", "rgb(35, 170, 255)");
+      await expect(wedge).toHaveCSS("stroke", "none");
+      const text = badge.locator("span");
+      expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      const ticks = await ruler.locator("[data-slot=waterfall-tick-label]").allTextContents();
+      expect(ticks.length).toBeGreaterThan(0);
+      expect(ticks.every((value) => Number.isInteger(Number(value)) && Number(value) >= 940)).toBe(true);
+    }
+    await demo.getByRole("button", { name: "Lift", exact: true }).click();
+    await expect(ruler).toHaveAttribute("aria-valuenow", "950");
+    await expect(wedge).toHaveCount(0);
+    const bounds = (await ruler.boundingBox())!;
+    const cursor = (await demo.locator("[data-waterfall-cursor]").boundingBox())!;
+    expect(cursor.x + cursor.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 0);
+    const phase = (await demo.locator("[data-transport-segment=lift]").boundingBox())!;
+    expect(cursor.y + cursor.height).toBeCloseTo(phase.y + phase.height, 0);
+  }
 });

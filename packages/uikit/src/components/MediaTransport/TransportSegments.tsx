@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import { pct, usePlayhead, type PlaybackStep } from './usePlayhead'
+import { clampTime, pct, type PlaybackStep } from './usePlayhead'
+import { WaterfallPanel } from '../Waterfall/WaterfallPanel'
 import { cn } from '../../lib/utils'
 
 export type TransportSegment = {
@@ -134,30 +135,47 @@ export function PhaseTrack({
   ...segments
 }: PhaseTrackProps) {
   const origin = segments.origin ?? 0
-  const { surface, at, ruler } = usePlayhead({
-    origin,
-    time: segments.currentTime,
-    length: segments.duration,
-    step,
-    playing,
-    formatTime,
-    unit,
-    live: true,
-    label: seekLabel,
-    disabled: segments.disabled || !onSeek,
-    onTogglePlay,
-    onStep,
-    onSeek: onSeek ?? (() => {}),
-  })
+  const { currentTime, duration, disabled } = segments
+  if (!onSeek) {
+    const at = clampTime(currentTime - origin, duration)
+    return (
+      <div data-transport-rail="">
+        <TransportSegments {...segments} />
+        <i
+          aria-hidden="true"
+          data-transport-cursor=""
+          style={{ left: `clamp(0px, ${pct(at, duration)} - 1px, 100% - 2px)` }}
+        />
+      </div>
+    )
+  }
   return (
-    <div data-transport-rail="" {...surface}>
-      {onSeek && ruler}
-      <TransportSegments {...segments} />
-      <i
-        aria-hidden="true"
-        data-transport-cursor=""
-        style={{ left: pct(at - origin, segments.duration) }}
-      />
+    <div data-transport-rail="">
+      <WaterfallPanel
+        view="timeline"
+        origin={origin}
+        unit={unit}
+        currentTime={currentTime}
+        duration={duration}
+        step={step}
+        playing={playing}
+        formatTime={formatTime}
+        seekLabel={seekLabel}
+        disabled={disabled}
+        continuous={false}
+        seekWhileDragging
+        onTogglePlay={onTogglePlay}
+        onStep={onStep}
+        onSeek={onSeek}
+      >
+        {(at) => (
+          <div className="wf-phases">
+            <div className="wf-lane">
+              <TransportSegments {...segments} currentTime={at} />
+            </div>
+          </div>
+        )}
+      </WaterfallPanel>
     </div>
   )
 }

@@ -12,18 +12,24 @@ export function alignedTime(time: number, duration: number, step: number) {
 export const pct = (time: number, length: number) => (100 * time) / (length || 1) + '%'
 
 /** Evenly spaced major ticks with space reserved for both endpoints. */
-export function rulerTicks(length: number, width: number, minimum = 0, labelCharacters = 0) {
+export function rulerTicks(
+  length: number,
+  width: number,
+  minimum = 0,
+  labelCharacters = 0,
+  snapToStep = false
+) {
   if (length <= 0 || !Number.isFinite(length) || !Number.isFinite(width)) return [0]
   // Endpoint labels are edge-aligned. Account for long frame and time codes.
   const labelWidth = Math.max(18, Math.ceil(labelCharacters * 6.4))
   const separation = Math.max(54, labelWidth + 12)
   if (width < 2 * labelWidth + 6) return [0]
-  const raw = length / Math.max(1, Math.floor((width - labelWidth) / separation))
+  // Work in whole steps on a frame timeline and in seconds on a continuous ruler.
+  const unit = snapToStep && minimum > 0 ? minimum : 1
+  const raw = length / unit / Math.max(1, Math.floor((width - labelWidth) / separation))
   const power = 10 ** Math.floor(Math.log10(raw))
-  const interval = Math.max(
-    minimum,
-    ([1, 2, 2.5, 5, 10].find((n) => n * power >= raw) ?? 10) * power
-  )
+  const options = snapToStep && power <= 1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]
+  const interval = Math.max(minimum, (options.find((n) => n * power >= raw) ?? 10) * power * unit)
   const ticks = [0]
   for (let i = 1; i * interval < length && interval > 0; i++) {
     if (((length - i * interval) * width) / length < Math.max(46, 1.5 * labelWidth + 6)) break
@@ -130,8 +136,8 @@ export function usePlayhead({
   }
   const characters = Math.max(mark(origin).length, mark(origin + length).length)
   const ticks = useMemo(
-    () => rulerTicks(length, width, step, characters),
-    [length, width, step, characters]
+    () => rulerTicks(length, width, step, characters, !continuous),
+    [length, width, step, characters, continuous]
   )
   const snap = (t: number) => origin + alignedTime(t - origin, length, step)
   const sample = (e: PointerEvent) => {
