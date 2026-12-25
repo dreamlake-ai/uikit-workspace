@@ -37,7 +37,9 @@ subtree in `TooltipProvider` to share an open delay.
 | `open` / `defaultOpen` / `onOpenChange` | —                                        | —       | Controlled / uncontrolled open state.                                   |
 
 `TooltipTrigger` accepts `asChild`. `TooltipContent` accepts a `side` that
-overrides the `Tooltip`'s placement. `TooltipProvider` takes `delayDuration`.
+overrides the `Tooltip`'s placement. `TooltipProvider` accepts `delayDuration` and `sideOffset`. Set a shared
+offset when a row of controls needs to clear a slider. An individual tooltip
+can override either value.
 
 The wedge follows the actual Floating UI placement after viewport flipping and
 shifting. It is decorative and does not receive pointer or keyboard focus. The

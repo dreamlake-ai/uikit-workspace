@@ -1479,7 +1479,17 @@
   --veil: var(--wf-control-glass, rgb(35 35 40 / 82%));
   --track: var(--wf-control-track, #787880);
 }
-.wf-player[data-floating] > .wf-toolbar:has(.wf-view-tools:empty) { display:none; }
+/* Float the resize hit area over the panel edge without reserving a row. */
+.wf-player[data-floating]:has(> .wf-resizer[data-edge='top']) { padding-block-start: 0; }
+.wf-player[data-floating] > .wf-resizer[data-edge='top'] { top: -4px; }
+.wf-player[data-floating] > .wf-toolbar:has(.wf-view-tools:empty) { display: none; }
+/* Keep the cursor flush with the last lane. The panel owns the outer inset. */
+.wf-player[data-floating][data-view='timeline']:has(.wf-lane) > .wf-visualization {
+  padding-block-end: 8px;
+}
+.wf-player[data-floating][data-view='timeline'] .wf-phases:not(:empty) {
+  padding-block-start: 8px;
+}
 /* Shared dashboard layout */
 .float-player {
   width: calc(100% - 12px);

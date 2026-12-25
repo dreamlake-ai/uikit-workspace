@@ -115,15 +115,24 @@ function useTooltipContext(name: string) {
 }
 
 const DelayContext = createContext<number>(200)
+const OffsetContext = createContext<number>(6)
 
 export interface TooltipProviderProps {
   /** Hover delay (ms) before tooltips open. Default 200. */
   delayDuration?: number
+  /** Shared trigger gap in pixels, e.g. to clear an adjacent scrubber. */
+  sideOffset?: number
   children: ReactNode
 }
-/** Optional: sets a shared open delay for descendant tooltips. */
-export function TooltipProvider({ delayDuration = 200, children }: TooltipProviderProps) {
-  return <DelayContext.Provider value={delayDuration}>{children}</DelayContext.Provider>
+/** Share a delay or trigger gap with descendant tooltips. */
+export function TooltipProvider({ delayDuration, sideOffset, children }: TooltipProviderProps) {
+  const inheritedDelay = useContext(DelayContext)
+  const inheritedOffset = useContext(OffsetContext)
+  return (
+    <DelayContext.Provider value={delayDuration ?? inheritedDelay}>
+      <OffsetContext.Provider value={sideOffset ?? inheritedOffset}>{children}</OffsetContext.Provider>
+    </DelayContext.Provider>
+  )
 }
 
 export interface TooltipProps {
@@ -174,7 +183,7 @@ export function Tooltip({
   side = 'top',
   align = 'center',
   alignOffset = 0,
-  sideOffset = 6,
+  sideOffset: localOffset,
   showArrow = true,
   followPointer = false,
   anchorRect,
@@ -182,6 +191,8 @@ export function Tooltip({
   children,
 }: TooltipProps) {
   const providerDelay = useContext(DelayContext)
+  const providerOffset = useContext(OffsetContext)
+  const sideOffset = localOffset ?? providerOffset
   const delay = delayDuration ?? providerDelay
   const arrowRef = useRef<HTMLSpanElement>(null)
   const [uncontrolled, setUncontrolled] = useState(defaultOpen)

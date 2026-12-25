@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type ReactElement,
 } from "react";
 import {
   ChartNoAxesCombined,
@@ -22,6 +23,7 @@ import {
   useMediaKeys,
   type MediaTransportProps,
 } from "../MediaTransport";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../Tooltip";
 import { adjacentStep } from "../../lib/adjacentStep";
 import { clampTime } from "../MediaTransport/usePlayhead";
 import { WaterfallCurves, type WaterfallCurvesProps } from "./WaterfallCurves";
@@ -104,6 +106,15 @@ export interface WaterfallPlayerProps
   "aria-label"?: string;
 }
 
+function ControlHint({ label, children }: { label: string; children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 const defaultRates = [0.25, 0.5, 1, 1.5, 2];
 // Avoid rebuilding the menu on every frame of playback.
 const PlaybackSpeed = memo(function PlaybackSpeed({
@@ -119,21 +130,23 @@ const PlaybackSpeed = memo(function PlaybackSpeed({
 }) {
   return (
     <label className="wf-rate">
-      <select
-        aria-label="Playback speed"
-        value={rate}
-        disabled={disabled}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-      >
-        {Array.from(new Set([...rates, rate]))
-          .filter((rate) => Number.isFinite(rate) && rate > 0)
-          .sort((a, b) => a - b)
-          .map((rate) => (
-            <option key={rate} value={rate}>
-              {rate}×
-            </option>
-          ))}
-      </select>
+      <ControlHint label="Playback speed">
+        <select
+          aria-label="Playback speed"
+          value={rate}
+          disabled={disabled}
+          onChange={(event) => onChange(Number(event.currentTarget.value))}
+        >
+          {Array.from(new Set([...rates, rate]))
+            .filter((rate) => Number.isFinite(rate) && rate > 0)
+            .sort((a, b) => a - b)
+            .map((rate) => (
+              <option key={rate} value={rate}>
+                {rate}×
+              </option>
+            ))}
+        </select>
+      </ControlHint>
       <ChevronDown aria-hidden="true" size={12} />
     </label>
   );
@@ -260,20 +273,20 @@ export function WaterfallPlayer({
         const Icon = v === "curves" ? ChartNoAxesCombined : Columns3;
         const name = v === "curves" ? "Curves" : "Timeline";
         return (
-          <button
-            type="button"
-            key={v}
-            aria-pressed={active === v}
-            title={name}
-            aria-label={name}
-            onClick={() => {
-              selectView(v);
-              if (!panelOpen) disclosure?.onExpandedChange(true);
-            }}
-          >
-            <Icon size={14} aria-hidden="true" />
-            <span>{name}</span>
-          </button>
+          <ControlHint key={v} label={name}>
+            <button
+              type="button"
+              aria-pressed={active === v}
+              aria-label={name}
+              onClick={() => {
+                selectView(v);
+                if (!panelOpen) disclosure?.onExpandedChange(true);
+              }}
+            >
+              <Icon size={14} aria-hidden="true" />
+              <span>{name}</span>
+            </button>
+          </ControlHint>
         );
       })}
     </div>
@@ -310,20 +323,22 @@ export function WaterfallPlayer({
         </div>
         {tools}
         {disclosure && (
-          <button
-            type="button"
-            className="wf-tool"
-            aria-expanded={panelOpen}
-            aria-controls={panelId}
-            aria-label={panelOpen ? "Collapse waterfall" : "Expand waterfall"}
-            onClick={() => disclosure.onExpandedChange(!panelOpen)}
-          >
-            {panelOpen ? (
-              <ChevronDown aria-hidden size={16} />
-            ) : (
-              <ChevronRight aria-hidden size={16} />
-            )}
-          </button>
+          <ControlHint label={panelOpen ? "Collapse waterfall" : "Expand waterfall"}>
+            <button
+              type="button"
+              className="wf-tool"
+              aria-expanded={panelOpen}
+              aria-controls={panelId}
+              aria-label={panelOpen ? "Collapse waterfall" : "Expand waterfall"}
+              onClick={() => disclosure.onExpandedChange(!panelOpen)}
+            >
+              {panelOpen ? (
+                <ChevronDown aria-hidden size={16} />
+              ) : (
+                <ChevronRight aria-hidden size={16} />
+              )}
+            </button>
+          </ControlHint>
         )}
       </div>
       {(transportHost || !panelOpen) && disclosure?.scrubber && (
@@ -417,55 +432,62 @@ export function WaterfallPlayer({
           }}
         />
       )}
-      <div className="wf-toolbar">
-        <div className="wf-view-tools">
-          {!transportHost && viewSwitch}
-          {curves && panelOpen && (
-            <button
-              type="button"
-              className="wf-tool"
-              aria-label="Taller curves"
-              title={tall ? "Compact curves" : "Taller curves"}
-              aria-pressed={tall}
-              onClick={() => setTall(!tall)}
-            >
-              {tall ? (
-                <FoldVertical aria-hidden="true" size={15} />
-              ) : (
-                <UnfoldVertical aria-hidden="true" size={15} />
-              )}
-            </button>
-          )}
-          {curves && panelOpen && (
-            <button
-              type="button"
-              className="wf-tool wf-eye"
-              title={columns ? "Hide readings" : "Show readings"}
-              aria-label="Show readings"
-              aria-pressed={columns}
-              onClick={() => {
-                setShow(!columns);
-                onReadingsChange?.(!columns);
-              }}
-            >
-              <Columns2 size={15} aria-hidden="true" />
-              <span>Readings</span>
-            </button>
-          )}
-          {viewTools}
+      {(!transportHost || (panelOpen && (curves || !!viewTools))) && (
+        <div className="wf-toolbar">
+          <div className="wf-view-tools">
+            {!transportHost && viewSwitch}
+            {curves && panelOpen && (
+              <ControlHint label={tall ? "Compact curves" : "Taller curves"}>
+                <button
+                  type="button"
+                  className="wf-tool"
+                  aria-label="Taller curves"
+                  aria-pressed={tall}
+                  onClick={() => setTall(!tall)}
+                >
+                  {tall ? (
+                    <FoldVertical aria-hidden="true" size={15} />
+                  ) : (
+                    <UnfoldVertical aria-hidden="true" size={15} />
+                  )}
+                </button>
+              </ControlHint>
+            )}
+            {curves && panelOpen && (
+              <ControlHint label={columns ? "Hide readings" : "Show readings"}>
+                <button
+                  type="button"
+                  className="wf-tool wf-eye"
+                  aria-label="Show readings"
+                  aria-pressed={columns}
+                  onClick={() => {
+                    setShow(!columns);
+                    onReadingsChange?.(!columns);
+                  }}
+                >
+                  <Columns2 size={15} aria-hidden="true" />
+                  <span>Readings</span>
+                </button>
+              </ControlHint>
+            )}
+            {viewTools}
+          </div>
+          {!transportHost && playbackRow}
         </div>
-        {transportHost
-          ? createPortal(
-              <div className="wf-player float-player">
-                <div className="wf-toolbar">
-                  {viewSwitch}
-                  {playbackRow}
-                </div>
-              </div>,
-              transportHost,
-            )
-          : playbackRow}
-      </div>
+      )}
+      {transportHost &&
+        createPortal(
+          <div className="wf-player float-player">
+            <div className="wf-toolbar">
+              {viewSwitch}
+              {/* Clear the 22 px scrubber and the 6 px gap above the buttons. */}
+              <TooltipProvider sideOffset={disclosure?.scrubber ? 34 : undefined}>
+                {playbackRow}
+              </TooltipProvider>
+            </div>
+          </div>,
+          transportHost,
+        )}
       <div id={panelId} hidden={!panelOpen} className="wf-visualization">
         <WaterfallCurves
           {...clock}
