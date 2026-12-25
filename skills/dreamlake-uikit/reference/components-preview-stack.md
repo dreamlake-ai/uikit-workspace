@@ -1,10 +1,15 @@
 # PreviewStack
 
 Show up to three covers from a folder or collection. Keep the first cover sharp.
-On hover or keyboard focus, open the covers like a book. All pages use the left
-edge of the middle card as their hinge. The middle card stays flat and has a gray
-frame. The frame wraps that card, not the expanded deck. Both turning pages stay
-above the flat frame, including in Safari.
+The front cover is 96% of a single card’s width and height. At rest, real rear
+previews peek diagonally down and right: 3px / 1° for the second, 6px / 2° for the
+third. Two-cover stacks use a slightly clearer 4px / 1.5° peek for their back card.
+This cue remains visible on touch and with reduced motion.
+
+On hover or keyboard focus, the offsets settle and the covers open like a book
+along the frame’s left edge. The gray frame and action menu stay fixed; only the
+preview pages move. The frame wraps one card, not the expanded deck. Both turning
+pages stay above the flat frame, including in Safari.
 
 Move the pointer across the cover to turn through three page positions, in the
 opposite direction to the pointer. This
