@@ -8,7 +8,7 @@ export function SectionedList({
   children,
   className,
   ref,
-  rowSelector = '[data-sectioned-list-row]',
+  rowSelector,
   onPointerMove,
   onPointerLeave,
   onFocusCapture,
@@ -16,12 +16,16 @@ export function SectionedList({
   onScrollCapture,
   ...props
 }: ComponentProps<'div'> & { rowSelector?: string }) {
+  // Without a selector of its own, the list tracks `CollectionRow`s directly:
+  // no wrapper or marker, and the row's own hover fill steps aside.
+  const collectionRows = rowSelector === undefined
+  const selector = rowSelector ?? '[data-collection-item]'
   const hover = useHoverSlider<HTMLDivElement>()
   const bind = useComposedRef(hover.ref, ref)
   const row = (target: EventTarget | null) => {
     const found =
       target instanceof Element
-        ? target.closest<HTMLElement>(`${rowSelector}, [data-sectioned-list-row]`)
+        ? target.closest<HTMLElement>(`${selector}, [data-sectioned-list-row]`)
         : null
     return found && hover.ref.current?.contains(found) ? found : null
   }
@@ -30,6 +34,7 @@ export function SectionedList({
       {...props}
       ref={bind}
       data-sectioned-list=""
+      data-collection-hover={collectionRows ? '' : undefined}
       className={cn('relative isolate flex min-h-0 min-w-0 flex-col gap-3', className)}
       onPointerMove={(event) => {
         onPointerMove?.(event)
@@ -63,18 +68,37 @@ export function ListSection({
   title,
   children,
   className,
+  end,
+  footer,
   ...props
-}: Omit<ComponentProps<'section'>, 'title'> & { title: ReactNode }) {
+}: Omit<ComponentProps<'section'>, 'title'> & {
+  title: ReactNode
+  /** Trailing header slot: a count or one section action. */
+  end?: ReactNode
+  /** Below the rows: a status, retry or load-more control. */
+  footer?: ReactNode
+}) {
   const label = useId()
+  const heading = (
+    <h3
+      id={label}
+      className="m-0 mb-1 px-1.5 font-uikit-mono text-uikit-11 font-medium text-uikit-muted"
+    >
+      {title}
+    </h3>
+  )
   return (
     <section {...props} aria-labelledby={label} className={cn('min-w-0', className)}>
-      <h3
-        id={label}
-        className="m-0 mb-1 px-1.5 font-uikit-mono text-uikit-11 font-medium text-uikit-muted"
-      >
-        {title}
-      </h3>
+      {end ? (
+        <div className="flex items-center justify-between gap-2">
+          {heading}
+          <span className="mb-1 px-1.5 text-uikit-11 text-uikit-muted">{end}</span>
+        </div>
+      ) : (
+        heading
+      )}
       {children}
+      {footer}
     </section>
   )
 }

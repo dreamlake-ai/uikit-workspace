@@ -80,6 +80,10 @@
 .uikit-collection-row:hover {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
+/* SectionedList's travelling fill already marks the row: one fill, not two. */
+[data-collection-hover] .uikit-collection-row:hover:not([aria-pressed="true"]) {
+  background: transparent;
+}
 .uikit-collection-row[aria-pressed="true"] {
   background: var(--selected-bg, #d9e6f7);
 }

@@ -81,6 +81,9 @@ presses do not activate the row. Preserve native links for navigation and use
 `useListSelection` for multi-selection. Keep the same row pattern at narrow
 widths and in both themes; do not create a separate list per resource kind.
 
+Inside [SectionedList](/components/sectioned-list/) these rows are tracked by its
+travelling fill and paint no hover of their own.
+
 ## Pinned drawer
 
 Use `PinnedCollectionDrawer` before the ordinary contents and pass only pinned
