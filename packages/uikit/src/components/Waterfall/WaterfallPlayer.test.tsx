@@ -536,7 +536,7 @@ it("renders a curve or timeline as a controlled panel under an external transpor
   act(() => root.render(<WaterfallCurves {...clock} signals={[row]} />));
   expect($("[data-slot=waterfall-readout]").textContent).toBe("0.080s");
   expect($(".wf-point").style.left).toBe("0%");
-  expect($("[data-slot=waterfall-playhead]").style.left).toContain("8%");
+  expect($(".wf-surface").style.getPropertyValue("--wf-position")).toBe("8%");
   expect($('[aria-label="Search topics"]')).not.toBeNull();
   expect($("[data-media-transport], [data-transport-segment]")).toBeNull();
   key("ArrowRight");

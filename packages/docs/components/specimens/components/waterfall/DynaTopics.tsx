@@ -137,10 +137,12 @@ function Hands({
   time,
   detail = false,
   pinned = false,
+  rayVisible = false,
 }: {
   time: number
   detail?: boolean
   pinned?: boolean
+  rayVisible?: boolean
 }) {
   return (
     <svg
@@ -151,7 +153,6 @@ function Hands({
       role="img"
     >
       <rect width="400" height="200" fill="currentColor" opacity=".04" />
-      {pinned && <path d="M135 6 75 125H195Z" stroke="#23aaff" fill="none" />}
       {[left, right].map((arm, i) => {
         const sample = Math.max(0, Math.round(time * 50) - i * 10)
         const opening = arm[0].axes[0].measured[sample]
@@ -170,6 +171,22 @@ function Hands({
           </g>
         )
       })}
+      {pinned && (
+        <path
+          data-frustum=""
+          d="M135 6 75 125H195Z"
+          stroke="#23aaff"
+          strokeWidth="1.5"
+          fill="#23aaff"
+          fillOpacity=".08"
+        />
+      )}
+      {rayVisible && (
+        <g data-camera-ray="">
+          <path d="M135 6V125" stroke="#ff9141" strokeDasharray="5 3" strokeWidth="2" />
+          <circle cx="135" cy="125" r="3" fill="#ff9141" />
+        </g>
+      )}
     </svg>
   )
 }
@@ -180,6 +197,7 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
   const [placement, setPlacement] = useState<'attached' | 'detached'>('attached')
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [pinned, setPinned] = useState(false)
+  const [rayVisible, setRayVisible] = useState(false)
   const [view, setView] = useState<'timeline' | 'curves'>('curves')
   const [expanded, setExpanded] = useState(true)
   const [time, setTime] = useState(2.6)
@@ -227,12 +245,17 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
       {floating && (
         <div className="bg-uikit-ink-5 mb-1 flex h-56 overflow-hidden rounded-lg">
           <div className="w-1/5 shrink-0 border-r border-uikit-faint">
-            <CameraTile label="Left wrist" pinned={pinned} onPinnedChange={setPinned}>
+            <CameraTile
+              label="Left wrist"
+              pinned={pinned}
+              onPinnedChange={setPinned}
+              onRayVisibleChange={setRayVisible}
+            >
               <Hands time={time} detail />
             </CameraTile>
           </div>
           <div className="relative min-w-0 flex-1">
-            <Hands time={time} pinned={pinned} />
+            <Hands time={time} pinned={pinned} rayVisible={rayVisible} />
             <div ref={setHost} className="absolute inset-x-0 bottom-3" />
           </div>
         </div>

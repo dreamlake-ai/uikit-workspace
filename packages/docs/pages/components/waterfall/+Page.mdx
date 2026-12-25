@@ -36,8 +36,9 @@ later. A gripper value of 1 means fully open, shown here as 100%.
 
 **Replay a sample.** The two grippers and the charts share one clock.
 Drag the progress bar above Play, even with the panel folded. Hover over
-the left camera or tab to its video button to pin its field of view.
-Drag the top of the panel to resize it. Double-click the handle to reset it.
+the left camera or tab to its video button to see the orange ray.
+Select the button to keep the ray and the field of view visible while you scrub.
+Drag the top edge of the panel to resize it. Double-click the edge to reset it.
 
 **Open a topic.** Select **L Position** to focus its plot. Use the back
 button in the path row to return. The chevron beside the name opens the
@@ -63,8 +64,9 @@ Hovering over a row highlights it without changing the time.
 
 **Slow down a movement.** Choose **0.5×** beside Play to watch the arms at
 half speed. The clock still counts seconds in the recording, and one step
-still advances one sample. In Timeline the time badge stays above the
-cursor. Near either edge, the badge stays inset and a horizontal wedge on its side points to the cursor. The tick labels stay in place as you scrub.
+still advances one sample. In both views, the blue label shows the time
+on the ruler. Follow the blue line down to see which actions overlap.
+At either end, a small pointer connects the label to the line.
 
 **Inspect an instant.** Drag on the ruler or a curve. The badge follows
 the playhead and shows the same time in both views.
@@ -79,7 +81,9 @@ The replay above passes a DOM element to `transportHost` so the view
 switch sits at the lower left and Play stays centered over the scene.
 `CameraTile` fills its tile by default. Pass `fit="contain"` to preserve the
 whole image. Use `pinned` and `onPinnedChange` to control the frustum in
-your renderer.
+your renderer. Pass `onRayVisibleChange` to show the camera ray on hover
+or keyboard focus. Pinning the frustum keeps the ray visible after you move
+away. The renderer supplies the camera pose and the hit point.
 
 **Where do the controls go without a scene?** Switch from **Attached**
 to **Detached** in this example. Attached gives the controls and the plot one border.
