@@ -824,3 +824,49 @@ test("Timeline places the formatted source frame on the shared ruler", async ({ 
     expect(cursor.y + cursor.height).toBeCloseTo(phase.y + phase.height, 0);
   }
 });
+
+test("floating player reserves only active tools and keeps hints clear of the scrubber", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-dashboard][data-ready=true]");
+  const player = demo.locator("[data-waterfall-player]");
+  const controls = demo.locator(".float-player");
+  const switchTo = async (name: string) =>
+    controls.getByRole("button", { name, exact: true }).click();
+  await switchTo("Timeline");
+  await expect(player.locator(".wf-toolbar")).toHaveCount(0);
+  const insets = await player.evaluate((p) => {
+    const box = (s: string) => p.querySelector(s)!.getBoundingClientRect();
+    return [
+      box(".wf-visualization").top - p.getBoundingClientRect().top,
+      box(".wf-lane").top - box("[data-time-ruler]").bottom,
+      box(".wf-visualization").bottom - box(".wf-lane:last-child").bottom,
+    ];
+  });
+  expect(insets).toEqual([0, 8, 8]);
+  if (!isMobile) {
+    await controls.locator("[data-transport-action=play]").hover();
+    const tip = page.locator("[data-uikit-overlay=tooltip]");
+    await expect(tip).toBeVisible();
+    const rect = (await tip.boundingBox())!;
+    const bar = (await controls.locator(".wf-scrubber").boundingBox())!;
+    expect(rect.y + rect.height).toBeLessThan(bar.y);
+  }
+  await switchTo("Curves");
+  const taller = player.getByRole("button", { name: "Taller curves" });
+  await expect(taller).toBeVisible();
+  if (!isMobile) {
+    await taller.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Taller curves");
+    await taller.click();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("tooltip")).toHaveCount(1);
+    await expect(page.getByRole("tooltip")).toHaveText(/(Show|Hide) readings/);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+  }
+  await switchTo("Timeline");
+  await expect(player.locator(".wf-toolbar")).toHaveCount(0);
+});
