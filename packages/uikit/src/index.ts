@@ -86,3 +86,4 @@ export {
 export { BrowserViewControl } from "./components/BrowserViewControl/BrowserViewControl";
 export { BROWSER_TILE_SIZES, browserTileChoice, browserTileColumns } from "./components/BrowserViewControl/browserTileSizes";
 export { ViewModeSwitch } from "./components/BrowserViewControl/ViewModeSwitch";
+export { FullscreenButton, GHOST_ICON_BUTTON, type FullscreenButtonProps } from "./components/FullscreenButton";

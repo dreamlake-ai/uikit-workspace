@@ -1,12 +1,15 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { Button } from '../Button'
-import { SlideToggle } from '../SlideToggle'
+import { useEffect, useRef } from 'react'
+import { FullscreenButton } from '../FullscreenButton'
 import { ToggleButton, ToggleButtons } from '../Toggle'
-import { Columns3, List, Maximize2, Minimize2 } from 'lucide-react'
+import { Columns3 } from 'lucide-react'
 import { BROWSER_TILE_SIZES, browserTileChoice } from './browserTileSizes'
+import { ViewModeSwitch } from './ViewModeSwitch'
 
 /** Stored choice: 0 is automatic, 1 is List, and 2–12 fixes the grid density.
- * The first displayed grid choice (1) means automatic, not a one-column grid. */
+ * The first displayed grid choice (1) means automatic, not a one-column grid.
+ *
+ * The control is the cluster Dash's list header uses: the density choices (in
+ * grid mode only), the list/grid segment, and the animated fullscreen button. */
 export function BrowserViewControl({
   columns,
   onColumnsChange,
@@ -30,55 +33,22 @@ export function BrowserViewControl({
   const choices = Array.from({ length: limit - 1 }, (_, index) => index + 2)
   if (Number.isInteger(columns) && columns > limit && columns <= 12) choices.push(columns)
   const list = columns === 1
-  const control = useRef<HTMLDivElement>(null)
-  const restoreFocus = useRef(false)
-  const changeColumns = (next: number) => {
-    restoreFocus.current =
-      list !== (next === 1) && !!control.current?.contains(document.activeElement)
-    onColumnsChange(next)
-  }
-  useLayoutEffect(() => {
-    if (!restoreFocus.current) return
-    restoreFocus.current = false
-    control.current
-      ?.querySelector<HTMLButtonElement>(
-        list ? '.uikit-slide-toggle' : 'button[aria-pressed="true"]'
-      )
-      ?.focus({ preventScroll: true })
-  }, [list])
-  const fullscreenLabel = fullscreen ? 'Exit full screen' : 'Full screen'
 
   return (
     <div
-      ref={control}
       className="ml-auto inline-flex min-w-0 items-center justify-end gap-1"
       data-browser-view-control=""
     >
-      {list ? (
-        <SlideToggle
-          on
-          aria-pressed={false}
-          onToggle={() => changeColumns(lastGrid.current)}
-          label="Grid view"
-          title="Switch to grid view"
-          left={{ node: tileSizes ? 'grid' : 'auto', w: 28, fontSize: 9 }}
-          right={{ node: <List size={12} aria-hidden="true" />, w: 20 }}
-          onColor="#23aaff"
-          offColor="#23aaff"
-        />
-      ) : (
+      {!list && (
         <ToggleButtons
           variant="panel"
           size="sm"
           role="group"
           aria-label={tileSizes ? 'Preview size' : 'Browser columns'}
           value={String(tileSizes ? browserTileChoice(columns) : columns)}
-          onValueChange={(value) => changeColumns(Number(value))}
+          onValueChange={(value) => onColumnsChange(Number(value))}
           className={tileSizes ? 'shrink-0' : 'min-w-0 overflow-x-auto'}
         >
-          <ToggleButton value="1" icon aria-label="List view" title="Switch to list view">
-            <List size={12} aria-hidden="true" />
-          </ToggleButton>
           {tileSizes ? (
             BROWSER_TILE_SIZES.map((size) => (
               <ToggleButton
@@ -117,19 +87,16 @@ export function BrowserViewControl({
           )}
         </ToggleButtons>
       )}
+      <ViewModeSwitch
+        value={list ? 'row' : 'grid'}
+        onChange={(mode) => onColumnsChange(mode === 'row' ? 1 : lastGrid.current)}
+        rowLabel="List view"
+      />
       {onFullscreenChange && (
-        <Button
-          variant="action"
-          size="sm"
-          icon
-          aria-label={fullscreenLabel}
-          title={fullscreenLabel}
-          aria-pressed={!!fullscreen}
+        <FullscreenButton
+          isFullscreen={!!fullscreen}
           onClick={() => onFullscreenChange(!fullscreen)}
-          className="size-6 shrink-0"
-        >
-          {fullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-        </Button>
+        />
       )}
     </div>
   )
