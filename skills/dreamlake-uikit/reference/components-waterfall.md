@@ -48,8 +48,12 @@ Hovering over a row highlights it without changing the time.
 half speed. The clock still counts seconds in the recording, and one step
 still advances one sample. In both views, the blue label shows the time
 on the ruler. Follow the blue line down to see which actions overlap.
-At either end, the label stays inside the ruler. A short, wide pointer
-connects its side to the playhead.
+The label, pointer and playhead share one blue fill (`#23aaff`) with no
+outline. At either end the pointer connects the label to the playhead
+while the time stays inside the ruler.
+
+Set `--waterfall-switch-inset: 0px` on the floating controls to align the
+view switch with the left edge of a panel that already has a gutter.
 
 **Inspect an instant.** Drag on the ruler or a curve. The badge follows
 the playhead and shows the same time in both views.

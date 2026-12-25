@@ -17,7 +17,7 @@
   --np-target: #a34f0a;
   --np-mono: var(--wf-mono);
   --seg-fill: #6677dc;
-  --wf-playhead: var(--waterfall-playhead, #1076c3);
+  --wf-playhead: var(--waterfall-playhead, #23aaff);
   --wf-playhead-ink: var(--waterfall-playhead-ink, white);
   --wf-panel-bg: var(--wf-heading-bg, var(--panel-bg, #fafafb));
   width: 100%;
@@ -83,7 +83,6 @@
   --wf-head-height: 36px;
   --wf-grid: color-mix(in srgb, currentColor 14%, var(--wf-panel-bg));
   --wf-playhead-width: 2px;
-  --wf-playhead-edge: color-mix(in srgb, var(--wf-playhead) 82%, #122842);
 }
 .wf-toolbar [data-transport-button] svg {
   width: 13px;
@@ -1237,7 +1236,7 @@
   translate: 0 -50%;
   min-height: 22px;
   border-radius: 6px;
-  border: 1px solid var(--wf-playhead-edge);
+  border: 0;
   padding: 0 3px;
   background: var(--wf-playhead);
   color: var(--wf-playhead-ink);
@@ -1255,16 +1254,15 @@
   top: 50%;
   translate: 0 -50%;
   fill: var(--wf-playhead);
-  stroke: var(--wf-playhead-edge);
-  stroke-linejoin: round;
+  stroke: none;
   pointer-events: none;
 }
 .wf-panel [data-slot='waterfall-wedge'][data-side='left'] {
-  right: 100%;
+  right: calc(100% - 1px);
   transform: scaleX(-1);
 }
 .wf-panel [data-slot='waterfall-wedge'][data-side='right'] {
-  left: 100%;
+  left: calc(100% - 1px);
 }
 @container wf-player (max-width: 490px) {
   .wf-transport { padding: 1px 2px; gap: 2px }
@@ -1555,7 +1553,7 @@
 .float-player .wf-toolbar .wf-switch {
   position: absolute;
   bottom: 0;
-  left: calc(50% - 50cqw + 10px);
+  left: calc(50% - 50cqw + var(--waterfall-switch-inset, 10px));
   padding: 3px;
   gap: 0;
   border: none;

@@ -685,6 +685,8 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
   await expect(demo.locator(".wf-heading")).toHaveCSS("height", "36px");
   await expect(badge).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect(badge).toHaveCSS("box-shadow", "none");
+  await expect(badge).toHaveCSS("border-width", "0px");
+  await expect(badge).toHaveCSS("background-color", "rgb(35, 170, 255)");
   const blue = await badge.evaluate((el) => getComputedStyle(el).backgroundColor);
   const cursorLine = ruler.locator("[data-slot=waterfall-playhead]");
   const cursorBody = demo.locator("[data-waterfall-cursor]");
@@ -725,6 +727,7 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
     await expect(wedge).toBeVisible();
     expect(await positions()).toEqual(ticks);
     await expect(wedge).toHaveCSS("fill", blue);
+    await expect(wedge).toHaveCSS("stroke", "none");
     const tip = await wedge.boundingBox();
     const body = await badge.boundingBox();
     const bounds = (await ruler.boundingBox())!;
