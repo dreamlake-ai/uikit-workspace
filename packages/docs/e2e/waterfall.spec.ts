@@ -676,28 +676,86 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
   const badge = ruler.locator("[data-slot=waterfall-readout]");
   const wedge = badge.locator("[data-slot=waterfall-wedge]");
   const labels = ruler.locator("[data-slot=waterfall-tick-label]");
-  const ticks = await labels.allTextContents();
+  const marks = ruler.locator("[data-slot=waterfall-tick]");
+  const positions = () =>
+    marks.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().x));
+  const ticks = await positions();
+  await expect(demo.locator("[data-camera-ray]")).toBeVisible();
+  await expect(demo.locator("[data-frustum]")).toBeVisible();
+  await expect(demo.locator(".wf-heading")).toHaveCSS("height", "36px");
+  await expect(badge).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(badge).toHaveCSS("box-shadow", "none");
+  const blue = await badge.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const cursorLine = ruler.locator("[data-slot=waterfall-playhead]");
+  const cursorBody = demo.locator("[data-waterfall-cursor]");
+  for (const line of [cursorLine, cursorBody]) {
+    await expect(line).toHaveCSS("width", "2px");
+    await expect(line).toHaveCSS("background-color", blue);
+  }
+  const grid = demo.locator(".wf-gridlines i:not(.wf-cursor)").first();
+  await expect(marks.first()).toHaveCSS("opacity", "1");
+  await expect(marks.first()).toHaveCSS(
+    "background-color",
+    await grid.evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
+  const phases = demo.locator("[data-transport-segment]");
+  const solid = await phases.evaluateAll((els) => {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    return els.map((el) => {
+      const css = getComputedStyle(el);
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = css.backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return css.opacity === "1" && ctx.getImageData(0, 0, 1, 1).data[3] === 255;
+    });
+  });
+  expect(solid.length).toBeGreaterThan(1);
+  expect(solid.every(Boolean)).toBe(true);
+  await expect(phases.first()).toHaveCSS("border-inline-start-width", "2px");
+  const toolbar = (await player.locator(".wf-toolbar").boundingBox())!;
+  const speed = (await player.getByLabel("Playback speed").boundingBox())!;
+  const bottom = toolbar.y + toolbar.height;
+  expect(speed.height).toBe(22);
+  expect(speed.y - (bottom - 30)).toBeCloseTo(4, 0);
+  expect(bottom - speed.y - speed.height).toBeCloseTo(4, 0);
+  expect(toolbar.x + toolbar.width - speed.x - speed.width).toBeCloseTo(4, 0);
   await expect(wedge).toHaveCount(0);
   for (const key of ["Home", "End"]) {
     await ruler.press(key);
     await expect(wedge).toBeVisible();
-    expect(await labels.allTextContents()).toEqual(ticks);
+    expect(await positions()).toEqual(ticks);
+    await expect(wedge).toHaveCSS("fill", blue);
     const tip = await wedge.boundingBox();
     const body = await badge.boundingBox();
     const bounds = (await ruler.boundingBox())!;
     const inset = key === "Home" ? body!.x - bounds.x
       : bounds.x + bounds.width - body!.x - body!.width;
-    expect(inset).toBeCloseTo(14, 0);
+    expect(inset).toBeCloseTo(6, 0);
+    expect(tip!.width).toBeLessThanOrEqual(7);
+    expect(tip!.height).toBeLessThanOrEqual(5);
+    for (const tick of await labels.all()) {
+      const text = (await tick.boundingBox())!;
+      expect(text.y + text.height / 2).toBeCloseTo(body!.y + body!.height / 2, 0);
+      expect(text.x + text.width <= body!.x || text.x >= body!.x + body!.width).toBe(true);
+    }
     expect(tip!.y).toBeGreaterThan(body!.y);
     expect(tip!.y + tip!.height).toBeLessThan(body!.y + body!.height);
     expect(tip!.y + tip!.height / 2).toBeCloseTo(body!.y + body!.height / 2, 0);
-    const cursor = await ruler
-      .locator("[data-slot=waterfall-playhead]")
-      .boundingBox();
-    expect(
-      Math.abs(tip!.x + (key === "End" ? tip!.width - 1 : 0) - cursor!.x),
-    ).toBeLessThan(2);
+    const head = (await cursorLine.boundingBox())!;
+    const stem = (await cursorBody.boundingBox())!;
+    const x = key === "Home" ? tip!.x : tip!.x + tip!.width;
+    expect(x).toBeGreaterThanOrEqual(head.x - 0.1);
+    expect(x).toBeLessThanOrEqual(head.x + head.width + 0.1);
+    expect(head.y).toBeLessThan(tip!.y + tip!.height / 2);
+    expect(head.y + head.height).toBeCloseTo(stem.y, 0);
+    expect(head.x).toBeCloseTo(stem.x, 0);
   }
+  await toggle.focus();
+  await toggle.press("Enter");
+  await ruler.focus();
+  await page.mouse.move(0, 0);
+  await expect(demo.locator("[data-camera-ray]")).toHaveCount(0);
+  await expect(demo.locator("[data-frustum]")).toHaveCount(0);
   await player.getByLabel("Collapse waterfall").click();
   await expect(player.locator(".wf-scrubber")).toBeVisible();
   await expect(player.locator("[data-transport-action=play]")).toBeVisible();

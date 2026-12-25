@@ -50,7 +50,8 @@ export function CursorOverlay({
   const half = (readoutWidth ?? 0) / 2;
   const limit = half + readoutInset;
   const gap = Math.min(readoutInset, Math.abs(readoutOffset) - half);
-  const hasWedge = gap > 0.5;
+  // Overlap the border by one pixel and outline only the exposed sides.
+  const wedge = gap > 0 ? gap + 1 : 0;
   const leftValue = `${left}%`;
 
   // Default colors based on variant
@@ -106,18 +107,21 @@ export function CursorOverlay({
             width: readoutWidth,
             maxWidth: "100%",
             whiteSpace: "nowrap",
-            overflow: hasWedge ? "visible" : "hidden",
+            overflow: wedge ? "visible" : "hidden",
             minWidth: readoutWidth == null ? "11ch" : undefined,
             zIndex,
           }}
         >
-          {hasWedge && (
-            <i
+          {wedge > 0 && (
+            <svg
               aria-hidden="true"
               data-slot="waterfall-wedge"
               data-side={readoutOffset < 0 ? "left" : "right"}
-              style={{ width: gap + 1 }}
-            />
+              width={wedge}
+              height={5}
+            >
+              <path d={`M0 .5 L${wedge - 0.5} 2.5 L0 4.5`} />
+            </svg>
           )}
           {showMagnet && (
             <Magnet className="text-uikit-muted mr-1.5 size-3 transition-opacity" />

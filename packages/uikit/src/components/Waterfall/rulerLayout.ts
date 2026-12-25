@@ -8,7 +8,7 @@ export function layoutRuler(
   marks: readonly RulerMark[],
   width: number,
   percent: (time: number) => number,
-  readout?: { time: number; label: string; magnet?: boolean; separateLane?: boolean; inset?: number }
+  readout?: { time: number; label: string; magnet?: boolean; inset?: number }
 ) {
   const badgeWidth = Math.max(
     64,
@@ -29,7 +29,7 @@ export function layoutRuler(
     const pos = center(time, half)
     if (
       !label ||
-      (!readout?.separateLane && Math.abs(pos - at) < badgeWidth / 2 + half + 4) ||
+      Math.abs(pos - at) < badgeWidth / 2 + half + 4 ||
       pos - half <= lastRight ||
       2 * half > width
     )

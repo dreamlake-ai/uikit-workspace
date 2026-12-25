@@ -124,6 +124,42 @@ it("keeps camera pinning independent of feed clicks and supports read-only feeds
   expect(panel.querySelector('[aria-label="Wrist frustum"]')).toBeNull();
 });
 
+it("keeps the ray visible when a preview is pinned, then clears it on unpin or unmount", () => {
+  const ray = vi.fn();
+  const render = (pinned: boolean) =>
+    act(() =>
+      root.render(
+        <CameraTile
+          label="Wrist"
+          pinned={pinned}
+          onRayVisibleChange={(visible) => ray(visible)}
+        >
+          <button>Feed</button>
+        </CameraTile>,
+      ),
+    );
+  render(false);
+  const feed = panel.querySelector("button")!;
+  const pointer = (type: string, pointerType = "mouse") =>
+    act(() => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, "pointerType", { value: pointerType });
+      feed.dispatchEvent(event);
+    });
+  pointer("pointerover", "touch");
+  expect(ray).not.toHaveBeenCalled();
+  pointer("pointerover");
+  expect(ray).toHaveBeenCalledExactlyOnceWith(true);
+  render(true);
+  pointer("pointerout");
+  expect(ray).toHaveBeenCalledTimes(1);
+  render(false);
+  expect(ray).toHaveBeenLastCalledWith(false);
+  render(true);
+  act(() => root.render(null));
+  expect(ray.mock.calls).toEqual([[true], [false], [true], [false]]);
+});
+
 it("points edge wedges to the exact cursor and omits them when the badge is centered", () => {
   const width = 500;
   vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(width);
@@ -138,16 +174,18 @@ it("points edge wedges to the exact cursor and omits them when the badge is cent
         />,
       ),
     );
-    return panel.querySelector<HTMLElement>('[data-slot="waterfall-wedge"]');
+    return panel.querySelector<SVGElement>('[data-slot="waterfall-wedge"]');
   };
   for (const time of [0, 1, 99, 100]) {
     const wedge = wedgeAt(time)!;
     const badge = wedge.parentElement!;
     expect(badge.dataset.slot).toBe("waterfall-readout");
     expect(wedge.dataset.side).toBe(time < 50 ? "left" : "right");
-    const gap = 14 - (Math.min(time, 100 - time) / 100) * width;
-    expect(parseFloat(wedge.style.width)).toBeCloseTo(gap + 1);
+    const gap = 6 - (Math.min(time, 100 - time) / 100) * width;
+    expect(Number(wedge.getAttribute("width"))).toBeCloseTo(gap + 1);
+    expect(Number(wedge.getAttribute("height"))).toBe(5);
   }
+  expect(wedgeAt(1.2)).toBeNull();
   expect(wedgeAt(3)).toBeNull();
   expect(wedgeAt(97)).toBeNull();
   expect(wedgeAt(50)).toBeNull();
