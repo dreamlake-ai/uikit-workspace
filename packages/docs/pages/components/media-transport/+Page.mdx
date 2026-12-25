@@ -34,6 +34,10 @@ The example uses tenths of a second and custom start and end icons.
 Focus the ruler and use ← or → to step. Home and End jump to the
 endpoints. Press Space to play or pause.
 
+**Pause** holds the current frame. **Stop** returns to the first frame
+and leaves playback paused. Drag the ruler to inspect another frame.
+Press **Play** when you want to continue.
+
 <Preview source={playerSrc} filename="PlayerSpec.tsx">
   <PlayerSpec />
 </Preview>
@@ -146,13 +150,15 @@ A scrubber makes sense when you can restore an earlier state.
 | -------------------------- | --------------------------------------------- | -------------------- | --------------------------------------------------------------------- |
 | `playing`                  | `boolean`                                     | —                    | Shows Pause when true.                                                |
 | `onTogglePlay`             | `() => void`                                  | —                    | Play / pause.                                                         |
+| `onStop` | `() => void` | — | Shows Stop next to Play. Pause the clock and reset your recording or simulation in this handler. |
+| `stopLabel` | `string` | `"Stop"` | Accessible name and tooltip for Stop. |
 | `onStep`                   | `(direction: -1 \| 1) => void`                | —                    | Step back / forward. Omit to hide the step buttons.                   |
 | `onSkip`                   | `(to: "start" \| "end") => void`              | —                    | Jump to the ends. Omit to hide.                                       |
 | `stepLabel`                | `string`                                      | `"frame"`            | Unit named in the step tooltips.                                      |
 | `playLabel` / `pauseLabel` | `string`                                      | `"Play"` / `"Pause"` | Names for the main button.                                            |
 | `compact`                  | `boolean`                                     | `false`              | 24px buttons with smaller icons.                                     |
 | `disabled`                 | `boolean`                                     | `false`              | Disables all buttons and seeking.                                     |
-| `icons`                    | `Partial<Record<TransportAction, ReactNode>>` | Built-in icons       | Replace any of `start`, `back`, `play`, `pause`, `forward` and `end`. |
+| `icons`                    | `Partial<Record<TransportAction, ReactNode>>` | Built-in icons       | Replace any of `start`, `back`, `play`, `pause`, `stop`, `forward` and `end`. |
 | `buttonClassName`          | `string`                                      | —                    | Style all buttons. Use `data-transport-action` to target one.         |
 | `timeline`                 | `TransportTimeline`                           | —                    | Show elapsed time, duration and an optional slider.                   |
 
