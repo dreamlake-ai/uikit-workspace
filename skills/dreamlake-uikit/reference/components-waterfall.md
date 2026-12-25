@@ -48,7 +48,8 @@ Hovering over a row highlights it without changing the time.
 half speed. The clock still counts seconds in the recording, and one step
 still advances one sample. In both views, the blue label shows the time
 on the ruler. Follow the blue line down to see which actions overlap.
-At either end, a small pointer connects the label to the line.
+At either end, the label stays inside the ruler. A short, wide pointer
+connects its side to the playhead.
 
 **Inspect an instant.** Drag on the ruler or a curve. The badge follows
 the playhead and shows the same time in both views.

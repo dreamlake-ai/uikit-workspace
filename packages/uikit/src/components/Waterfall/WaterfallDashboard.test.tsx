@@ -183,7 +183,7 @@ it("points edge wedges to the exact cursor and omits them when the badge is cent
     expect(wedge.dataset.side).toBe(time < 50 ? "left" : "right");
     const gap = 6 - (Math.min(time, 100 - time) / 100) * width;
     expect(Number(wedge.getAttribute("width"))).toBeCloseTo(gap + 1);
-    expect(Number(wedge.getAttribute("height"))).toBe(5);
+    expect(Number(wedge.getAttribute("height"))).toBe(12);
   }
   expect(wedgeAt(1.2)).toBeNull();
   expect(wedgeAt(3)).toBeNull();
