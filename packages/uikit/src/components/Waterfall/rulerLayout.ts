@@ -8,7 +8,7 @@ export function layoutRuler(
   marks: readonly RulerMark[],
   width: number,
   percent: (time: number) => number,
-  readout?: { time: number; label: string; magnet?: boolean; separateLane?: boolean }
+  readout?: { time: number; label: string; magnet?: boolean; separateLane?: boolean; inset?: number }
 ) {
   const badgeWidth = Math.max(
     64,
@@ -16,7 +16,10 @@ export function layoutRuler(
   )
   const center = (time: number, half: number) =>
     Math.max(half, Math.min(width - half, (width * percent(time)) / 100))
-  const at = readout && Number.isFinite(width) ? center(readout.time, badgeWidth / 2) : -Infinity
+  // Reserve room on both sides for a horizontal pointer, shrinking the
+  // inset before the badge on narrow plots.
+  const inset = Math.max(0, Math.min(readout?.inset ?? 0, (width - badgeWidth) / 2))
+  const at = readout && Number.isFinite(width) ? center(readout.time, badgeWidth / 2 + inset) : -Infinity
   let lastRight = -Infinity
   const ticks = marks.map(({ time, label }) => {
     const x = percent(time)
@@ -34,7 +37,7 @@ export function layoutRuler(
     lastRight = pos + half + 3
     return { time, label }
   })
-  return { ticks, badgeWidth }
+  return { ticks, badgeWidth, inset }
 }
 
 /** Subdivide regular intervals, including the part left before a short final tick. */

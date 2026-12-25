@@ -369,6 +369,10 @@ test("the original search and time badge stay readable all the way to both ends"
         const badge = root.querySelector<HTMLElement>(
           "[data-slot=waterfall-readout]",
         )!;
+        // The horizontal pointer intentionally extends outside the badge.
+        // Test the text for clipping and the pointer against the ruler bounds.
+        const text = badge.querySelector("span")!;
+        const tip = badge.querySelector("[data-slot=waterfall-wedge]")?.getBoundingClientRect();
         const labels = [
           badge,
           ...root.querySelectorAll<HTMLElement>(
@@ -383,7 +387,9 @@ test("the original search and time badge stay readable all the way to both ends"
           .getBoundingClientRect();
         return {
           cropped:
-            badge.scrollWidth > badge.clientWidth + 1 ||
+            text.scrollWidth > text.clientWidth + 1 ||
+            (tip && (tip.left < bounds.left - 1 || tip.right > bounds.right + 1)) ||
+
             boxes.some(
               (b) => b.left < bounds.left - 1 || b.right > bounds.right + 1,
             ),
@@ -678,8 +684,13 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
     expect(await labels.allTextContents()).toEqual(ticks);
     const tip = await wedge.boundingBox();
     const body = await badge.boundingBox();
-    expect(tip!.y).toBeLessThanOrEqual(body!.y + body!.height);
-    expect(tip!.y + tip!.height).toBeGreaterThan(body!.y + body!.height);
+    const bounds = (await ruler.boundingBox())!;
+    const inset = key === "Home" ? body!.x - bounds.x
+      : bounds.x + bounds.width - body!.x - body!.width;
+    expect(inset).toBeCloseTo(14, 0);
+    expect(tip!.y).toBeGreaterThan(body!.y);
+    expect(tip!.y + tip!.height).toBeLessThan(body!.y + body!.height);
+    expect(tip!.y + tip!.height / 2).toBeCloseTo(body!.y + body!.height / 2, 0);
     const cursor = await ruler
       .locator("[data-slot=waterfall-playhead]")
       .boundingBox();
