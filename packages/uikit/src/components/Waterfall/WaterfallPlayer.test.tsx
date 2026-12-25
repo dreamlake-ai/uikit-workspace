@@ -307,6 +307,8 @@ it("preserves a one-sample force spike during reduction", () => {
 it("keeps the endpoints and uses whole frame ticks when stepping by one", () => {
   expect(rulerTicks(0, 400)).toEqual([0]);
   expect(rulerTicks(2, 600, 1)).toEqual([0, 1, 2]);
+  expect(rulerTicks(20, 548, 1, 3, true)).toEqual([0, 5, 10, 15, 20]);
+  expect(rulerTicks(20, 548, 1, 3)).toContain(2.5);
   expect(rulerTicks(10, 140)).toEqual([0, 5, 10]);
   expect(rulerTicks(10, 294, 0.01, 12)).toEqual([0, 5, 10]);
   expect(rulerTicks(10, 100, 0.01, 12)).toEqual([0]);
@@ -632,6 +634,13 @@ it("reserves space for the playhead badge while keeping grid marks at their actu
   expect(names(0)).toEqual(["", "1s", "2s", "3s"]);
   expect(names(1)).toEqual(["0s", "", "2s", "3s"]);
   expect(names(3)).toEqual(["0s", "1s", "2s", ""]);
+  const long = layoutRuler(marks, 300, (t) => (100 * t) / 3, {
+    time: 0,
+    label: "01:23:45.678",
+    inset: 6,
+  });
+  expect(long.badgeWidth).toBeGreaterThan(100);
+  expect(long.ticks.map((m) => m.label)).toEqual(["", "", "2s", "3s"]);
   expect(minorTicks([0, 1, 1.6], 160, 1.6, 0.2)).toEqual([
     0.2, 0.4, 0.6, 0.8, 1.2, 1.4,
   ]);

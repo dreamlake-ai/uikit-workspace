@@ -29,6 +29,9 @@ export const safeDuration = (t: number) => (Number.isFinite(t) && t > 0 ? t : 0)
 export const safeStep = (t?: number) => (t && Number.isFinite(t) && t > 0 ? t : 0.01)
 
 type PanelProps = WaterfallTimeProps & {
+  /** Phase tracks can start at a source frame other than zero. */
+  origin?: number
+  unit?: string
   windowRef?: Ref<HTMLDivElement>
   header?: ReactNode
   children: (at: number) => ReactNode
@@ -43,6 +46,8 @@ type PanelProps = WaterfallTimeProps & {
 /** The ruler, playhead and rows use the same plot bounds and unrounded preview. */
 export function WaterfallPanel({
   windowRef,
+  origin = 0,
+  unit,
   header,
   children,
   empty,
@@ -70,7 +75,9 @@ export function WaterfallPanel({
   const timeToPercent = (t: number) => (100 * t) / (length || 1)
   const { surface, at, ticks, ruler } = usePlayhead({
     length,
-    time: clampTime(currentTime, length),
+    origin,
+    unit,
+    time: origin + clampTime(currentTime - origin, length),
     step: interval,
     playing,
     disabled: disabled || !length,
@@ -85,13 +92,15 @@ export function WaterfallPanel({
     view,
     renderScale({ at, ticks, width, mark }) {
       const label = formatTime(at)
-      const marks = ticks.map((time) => ({ time, label: mark(time) }))
+      // Labels use source time. Pixel locations are relative to the first frame.
+      const offsetTime = at - origin
+      const marks = ticks.map((time) => ({ time, label: mark(origin + time) }))
       const scale = layoutRuler(marks, width, timeToPercent, {
-        time: at,
+        time: offsetTime,
         label,
         inset: 6,
       })
-      const cursor = width * timeToPercent(at) / 100
+      const cursor = width * timeToPercent(offsetTime) / 100
       const half = Math.min(width, scale.badgeWidth) / 2 + scale.inset
       const center = Math.max(half, Math.min(width - half, cursor))
       const offset = cursor - center
@@ -106,7 +115,7 @@ export function WaterfallPanel({
           <CursorOverlay
             aria-hidden="true"
             data-slot="waterfall-playhead"
-            left={timeToPercent(at)}
+            left={timeToPercent(offsetTime)}
             style={{ left: 'var(--wf-playhead-x)' }}
             label={label}
             readoutWidth={scale.badgeWidth}
@@ -134,7 +143,7 @@ export function WaterfallPanel({
       <div className="wf-window" ref={windowRef}>
         <div
           className="wf-surface"
-          style={{ '--wf-position': pct(at, length) } as CSSProperties}
+          style={{ '--wf-position': pct(at - origin, length) } as CSSProperties}
           {...surface}
         >
           <div className="wf-heading" data-waterfall-header="">

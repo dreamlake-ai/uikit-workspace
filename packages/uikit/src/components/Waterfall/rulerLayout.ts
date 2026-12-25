@@ -10,9 +10,11 @@ export function layoutRuler(
   percent: (time: number) => number,
   readout?: { time: number; label: string; magnet?: boolean; inset?: number }
 ) {
+  // Allow for the 12px mono face, plus 8px on either side of the text.
+  // Reserve the same space when deciding which tick labels can fit.
   const badgeWidth = Math.max(
     64,
-    (readout?.label.length ?? 0) * 7 + 18 + (readout?.magnet ? 18 : 0)
+    Math.ceil((readout?.label.length ?? 0) * 7.5) + 16 + (readout?.magnet ? 18 : 0)
   )
   const center = (time: number, half: number) =>
     Math.max(half, Math.min(width - half, (width * percent(time)) / 100))

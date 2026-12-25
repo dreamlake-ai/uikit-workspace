@@ -46,11 +46,14 @@ Hovering over a row highlights it without changing the time.
 
 **Slow down a movement.** Choose **0.5×** beside Play to watch the arms at
 half speed. The clock still counts seconds in the recording, and one step
-still advances one sample. In both views, the blue label shows the time
-on the ruler. Follow the blue line down to see which actions overlap.
-The label, pointer and playhead share one blue fill (`#23aaff`) with no
-outline. At either end the pointer connects the label to the playhead
-while the time stays inside the ruler.
+still advances one sample. Follow the blue line from the time on the ruler
+to the actions below it. At either end, the pointer keeps the label inside
+the ruler while the line stays at the exact time.
+
+The ruler is shared with [Timeline](/components/timeline/). The tick marks
+meet a horizontal line just above the tracks. The time, pointer and playhead
+use the same blue (`#23aaff`) without an outline. The label grows to fit
+the formatted time. Monospaced digits keep the clock steady as it changes.
 
 Set `--waterfall-switch-inset: 0px` on the floating controls to align the
 view switch with the left edge of a panel that already has a gutter.

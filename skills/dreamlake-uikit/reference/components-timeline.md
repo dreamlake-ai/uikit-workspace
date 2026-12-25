@@ -4,10 +4,14 @@ Use a Timeline to keep a video, a simulation and its readings on the same
 frame. Your app owns the clock. The controls tell it when to play, pause
 or move to a different frame.
 
-Select **Lift**. The playhead moves to frame 950, halfway from 940 to
-960. The buttons and speed menu sit above the frame ruler. Drag on the
-ruler to pick a frame. The active block changes as you cross a phase boundary.
-Each segment uses the same units as `value`, in frames or seconds.
+Select **Lift**. The blue line moves to frame 950, halfway from 940 to
+960. Drag on the ruler to pick a frame. The line crosses the active phase
+and ends at the bottom of the track.
+
+The ruler uses the same monospaced labels as [Waterfall](/components/waterfall/).
+The time label widens to fit `formatValue`. At either end of the clip,
+a short pointer connects it to the exact frame. Set `min` to the first
+source frame and use the same units for `value`, `step` and each segment.
 
 Leave out `segments` for a plain seek bar. To run an action when the reader
 selects a step, supply `onSegmentSelect`. You can reuse the segment list

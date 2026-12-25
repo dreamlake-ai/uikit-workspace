@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Timeline } from "@dreamlake/uikit";
 
 export function TimelineSpec() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [frame, setFrame] = useState(940);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
@@ -14,7 +16,7 @@ export function TimelineSpec() {
     return () => clearInterval(timer);
   }, [playing, rate]);
   return (
-    <div className="w-full max-w-xl">
+    <div className="w-full max-w-xl" data-timeline-demo="" data-ready={ready}>
       <Timeline
         playbackRate={rate}
         onPlaybackRateChange={setRate}
