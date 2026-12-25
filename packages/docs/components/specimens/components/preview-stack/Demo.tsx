@@ -127,7 +127,7 @@ export function Demo() {
                     >
                       <PreviewStack
                         previews={Array.from(
-                          { length: index === 2 ? 1 : 3 },
+                          { length: 3 - index },
                           (_, variation) => (
                             <Scene
                               key={variation}

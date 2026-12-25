@@ -47,7 +47,8 @@ function move(clientX: number, pointerType = "mouse", buttons = 0) {
 }
 it("turns opposite the pointer in both directions within the fixed cover bounds", () => {
   const stack = render(5);
-  expect(stack.children).toHaveLength(3);
+  expect(stack.querySelectorAll(".uikit-preview-stack-layer")).toHaveLength(3);
+  expect(stack.querySelectorAll(".uikit-preview-stack-frame")).toHaveLength(1);
   const click = vi.fn();
   host.querySelector("button")!.addEventListener("click", click);
   for (const [x, pose] of [
@@ -80,6 +81,7 @@ it("removes listeners and resets the pose when covers become a single card or un
   move(350);
   expect(stack.dataset.page).toBe("0");
   render(1);
+  expect(stack.querySelector(".uikit-preview-stack-frame")).toBeNull();
   move(350);
   expect(stack.dataset.page).toBeUndefined();
   render(3);

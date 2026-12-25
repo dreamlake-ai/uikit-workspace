@@ -68,6 +68,7 @@ export function PreviewStack({ previews, className }: PreviewStackProps) {
       inert
       data-layers={layers.length}
     >
+      {layers.length > 1 && <span className="uikit-preview-stack-frame" />}
       {layers.map((preview, index) => (
         <span
           key={index}

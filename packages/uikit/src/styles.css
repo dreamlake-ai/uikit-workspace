@@ -1576,15 +1576,15 @@ html[data-theme="dark"] .uikit-chat-window {
 .uikit-drawer-panel[data-direction="bottom"] { --uikit-drawer-y: 100%; }
 @media (prefers-reduced-motion: reduce) { .uikit-drawer-panel { animation: none; } }
 
-/* Collection pages share the middle cover's left edge as their book hinge. */
-/* The fixed card and its controls share one geometry contract. Never position
+/* Stacks keep 96% of a single cover's size; rear previews supply the depth cue. */
+/* The fixed frame and its controls share one geometry contract. Never position
    preview menus against a surrounding tile or the animated page bounds. */
 .uikit-preview-stack,
 .uikit-preview-surface:has(.uikit-preview-stack:not([data-layers="1"])) {
-  --uikit-preview-card-top: 4%;
-  --uikit-preview-card-right: 6%;
-  --uikit-preview-card-bottom: 8%;
-  --uikit-preview-card-left: 6%;
+  --uikit-preview-card-top: 2%;
+  --uikit-preview-card-right: 2%;
+  --uikit-preview-card-bottom: 2%;
+  --uikit-preview-card-left: 2%;
 }
 .uikit-preview-stack[data-layers="1"] {
   --uikit-preview-card-top: 0%;
@@ -1620,20 +1620,33 @@ html[data-theme="dark"] .uikit-chat-window {
   width: 100%;
   aspect-ratio: 16 / 10;
   perspective: 900px;
-  perspective-origin: 6% 48%;
+  perspective-origin: 2% 50%;
   transform-style: preserve-3d;
   pointer-events: none;
   user-select: none;
   --uikit-preview-fan: 0;
   --uikit-preview-turn: 1;
+  --uikit-preview-middle-offset: 3px;
+  --uikit-preview-middle-angle: 1deg;
+}
+.uikit-preview-stack[data-layers="2"] {
+  --uikit-preview-middle-offset: 4px;
+  --uikit-preview-middle-angle: 1.5deg;
 }
 .uikit-preview-stack[data-page="0"] { --uikit-preview-turn: 0; }
 .uikit-preview-stack[data-page="2"] { --uikit-preview-turn: 2; }
+.uikit-preview-stack-frame,
 .uikit-preview-stack-layer {
   position: absolute;
   inset: var(--uikit-preview-card-top) var(--uikit-preview-card-right) var(--uikit-preview-card-bottom) var(--uikit-preview-card-left);
-  overflow: hidden;
   border-radius: 5px;
+}
+.uikit-preview-stack-frame {
+  z-index: 2;
+  border: 4px solid color-mix(in srgb, var(--color-uikit-ink) 12%, var(--bg, white));
+}
+.uikit-preview-stack-layer {
+  overflow: hidden;
   background: transparent;
   border: 1px solid color-mix(in srgb, var(--color-uikit-ink) 12%, transparent);
   box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
@@ -1643,24 +1656,23 @@ html[data-theme="dark"] .uikit-chat-window {
 .uikit-preview-stack-layer > * { width: 100%; height: 100%; }
 .uikit-preview-stack-layer img, .uikit-preview-stack-layer video { object-fit: cover; }
 .uikit-preview-stack-layer[data-depth="0"] {
-  z-index: 3;
-  transform: rotateY(calc(-3deg - var(--uikit-preview-fan) * (31deg + var(--uikit-preview-turn) * 30deg)));
+  z-index: 4;
+  transform: rotateY(calc(var(--uikit-preview-fan) * (-34deg - var(--uikit-preview-turn) * 30deg)));
 }
 .uikit-preview-stack-layer[data-depth="1"] {
   z-index: 1;
-  /* The gray frame belongs to this one card, not the expanding deck. */
-  background: color-mix(in srgb, var(--color-uikit-ink) 9%, var(--bg, white));
-  border: 4px solid color-mix(in srgb, var(--color-uikit-ink) 12%, var(--bg, white));
   opacity: calc(.82 + var(--uikit-preview-fan) * .18);
-  transform: none;
+  /* Show a real second preview at rest, even in a two-card stack. The frame
+     is independent so revealing this page never moves the frame or controls. */
+  transform: translate(calc((1 - var(--uikit-preview-fan)) * var(--uikit-preview-middle-offset)), calc((1 - var(--uikit-preview-fan)) * var(--uikit-preview-middle-offset))) rotateZ(calc((1 - var(--uikit-preview-fan)) * var(--uikit-preview-middle-angle)));
 }
 .uikit-preview-stack-layer[data-depth="2"] {
   /* Keep this turning page above the flat frame in WebKit as well. */
-  z-index: 2;
+  z-index: 3;
   opacity: calc(.58 + var(--uikit-preview-fan) * .24);
   filter: blur(calc(.35px - var(--uikit-preview-fan) * .35px));
   backdrop-filter: blur(8px);
-  transform: rotateY(calc(8deg - var(--uikit-preview-fan) * (26deg + var(--uikit-preview-turn) * 14deg)));
+  transform: translate(calc((1 - var(--uikit-preview-fan)) * 6px), calc((1 - var(--uikit-preview-fan)) * 6px)) rotateZ(calc((1 - var(--uikit-preview-fan)) * 2deg)) rotateY(calc(var(--uikit-preview-fan) * (-18deg - var(--uikit-preview-turn) * 14deg)));
 }
 .uikit-preview-stack[data-layers="1"] .uikit-preview-stack-layer { transform: none; }
 :is(button, a, [role="button"]):focus-visible .uikit-preview-stack { --uikit-preview-fan: 1; }
