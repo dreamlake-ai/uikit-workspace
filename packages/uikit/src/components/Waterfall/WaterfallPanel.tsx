@@ -116,7 +116,7 @@ export function WaterfallPanel({
             aria-hidden="true"
             data-slot="waterfall-playhead"
             left={timeToPercent(offsetTime)}
-            style={{ left: 'var(--wf-playhead-x)' }}
+            style={{ '--wf-position': pct(offsetTime, length), left: 'var(--wf-playhead-x)' } as CSSProperties}
             label={label}
             readoutWidth={scale.badgeWidth}
             readoutOffset={Number.isFinite(width) && width >= 12 ? offset : 0}
@@ -141,11 +141,7 @@ export function WaterfallPanel({
       className={'wf-player wf-panel ' + (className ?? '')}
     >
       <div className="wf-window" ref={windowRef}>
-        <div
-          className="wf-surface"
-          style={{ '--wf-position': pct(at - origin, length) } as CSSProperties}
-          {...surface}
-        >
+        <div className="wf-surface" {...surface}>
           <div className="wf-heading" data-waterfall-header="">
             {header}
             {ruler}
@@ -156,7 +152,11 @@ export function WaterfallPanel({
               {ticks.slice(1, -1).map((t) => (
                 <i key={t} style={{ left: pct(t, length) }} />
               ))}
-              <i className="wf-cursor" data-waterfall-cursor="" />
+              <i
+                className="wf-cursor"
+                data-waterfall-cursor=""
+                style={{ '--wf-position': pct(at - origin, length) } as CSSProperties}
+              />
             </div>
           )}
         </div>

@@ -300,11 +300,6 @@
   --np-target-width: 48px;
   --np-gap: 8px;
   --wf-pad: 12px;
-  --wf-playhead-x: clamp(
-    0px,
-    var(--wf-position) - var(--wf-playhead-width) / 2,
-    100% - var(--wf-playhead-width)
-  );
   position: relative;
   margin-inline-end: var(--wf-pad);
   isolation: isolate;
@@ -584,6 +579,20 @@
   bottom: 0;
   width: 1px;
   background: var(--wf-grid);
+}
+/* The position changes with every step of the clock. Inherited, it would restyle every tick, row and
+   plot each time. The two parts of the playhead carry their own, so only they are restyled. */
+@property --wf-position {
+  syntax: '*';
+  inherits: false;
+}
+.wf-gridlines .wf-cursor,
+.wf-panel [data-slot='waterfall-playhead'] {
+  --wf-playhead-x: clamp(
+    0px,
+    var(--wf-position) - var(--wf-playhead-width) / 2,
+    100% - var(--wf-playhead-width)
+  );
 }
 .wf-gridlines .wf-cursor {
   left: var(--wf-playhead-x);

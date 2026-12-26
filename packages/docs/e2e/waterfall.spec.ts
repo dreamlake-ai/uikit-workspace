@@ -870,3 +870,35 @@ test("floating player reserves only active tools and keeps hints clear of the sc
   await switchTo("Timeline");
   await expect(player.locator(".wf-toolbar")).toHaveCount(0);
 });
+
+test("a step of the clock moves the playhead without restyling the rows", async ({ page }) => {
+  await page.goto("/components/waterfall");
+  const topics = page.locator("[data-dyna-topics]");
+  await expect(topics).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  const surface = topics.locator(".wf-surface");
+  const ruler = surface.locator("[data-time-ruler]");
+  for (const key of ["Home", "ArrowRight", "End"]) {
+    await ruler.press(key);
+    const { carriers, line, head } = await surface.evaluate((root) => {
+      const cursor = root.querySelector("[data-waterfall-cursor]")!;
+      const playhead = root.querySelector("[data-slot=waterfall-playhead]")!;
+      const middle = (el: Element) => {
+        const box = el.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      return {
+        // A row that sees either value is restyled whenever it changes.
+        carriers: [root, ...root.querySelectorAll("*")]
+          .filter((el) => el !== cursor && !playhead.contains(el))
+          .filter((el) => {
+            const style = getComputedStyle(el);
+            return ["--wf-position", "--wf-playhead-x"].some((name) => style.getPropertyValue(name));
+          }).length,
+        line: middle(cursor),
+        head: middle(playhead),
+      };
+    });
+    expect(carriers).toBe(0);
+    expect(line).toBeCloseTo(head, 0);
+  }
+});
