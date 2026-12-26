@@ -169,6 +169,8 @@ previous sample. Left and Right use that callback on both the ruler and
 the folded seek bar. Up and Down use `playback.step` in seconds.
 The ruler sends a seek when you release the pointer. Set `seekWhileDragging`
 to update a scene during the drag.
+The duration can change during a drag, for example while a recording grows.
+The drag goes on, and its next movement reads the new scale.
 
 Each axis has a `measured` array and an optional `target` array, indexed
 by the row’s ascending sample times in seconds. Use `NaN` for a missing

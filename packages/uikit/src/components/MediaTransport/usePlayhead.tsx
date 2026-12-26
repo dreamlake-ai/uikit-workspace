@@ -110,6 +110,8 @@ export function usePlayhead({
     y: number
     moved: boolean
     from: number
+    /** Where the pointer was last, and the time it chose there. */
+    at: { x: number; value: number }
     lastCommit?: number
   } | null>(null)
   const [preview, setPreview] = useState<number | null>(null)
@@ -128,10 +130,13 @@ export function usePlayhead({
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
-  useEffect(clear, [view, length, origin, disabled])
+  useEffect(clear, [view, origin, disabled])
+  // The length changes while a recording grows or a simulation runs ahead. A
+  // hover then points at another time. A drag goes on: it keeps the time it
+  // chose, and its next movement reads the new scale.
   useEffect(() => {
     if (!pointer.current) setPreview(null)
-  }, [time, playing])
+  }, [time, playing, length])
   const at = origin + clampTime((disabled ? time : (preview ?? time)) - origin, length)
   const mark = (value: number) => {
     if (formatTick) return formatTick(value)
@@ -149,20 +154,24 @@ export function usePlayhead({
     const offset = clampTime(((e.clientX - rect.left) * length) / Math.max(rect.width, 1), length)
     return continuous ? origin + offset : snap(origin + offset)
   }
+  /** A pointer that has not moved keeps its time, also on a scale that has changed. */
+  const settle = (e: PointerEvent, last: { x: number; value: number }) =>
+    e.clientX === last.x ? origin + clampTime(last.value - origin, length) : sample(e)
   const rail = (e: PointerEvent) =>
     (e.target as Element).closest('[data-time-ruler],[data-waterfall-track]')
   const surface = {
     onPointerDown(e: PointerEvent<HTMLDivElement>) {
       if (disabled || e.button !== 0 || e.isPrimary === false || !rail(e)) return
+      const value = sample(e)
       pointer.current = {
         id: e.pointerId,
         x: e.clientX,
         y: e.clientY,
         moved: false,
         from: time,
+        at: { x: e.clientX, value },
       }
       e.currentTarget.setPointerCapture(e.pointerId)
-      const value = sample(e)
       setPreview(value)
       if (live && e.pointerType === 'mouse') {
         pointer.current.lastCommit = value
@@ -182,7 +191,8 @@ export function usePlayhead({
           return
         }
         if (dx > 4) drag.moved = true
-        const value = sample(e)
+        const value = settle(e, drag.at)
+        drag.at = { x: e.clientX, value }
         setPreview(value)
         if (live && drag.moved && drag.lastCommit !== value) {
           drag.lastCommit = value
@@ -199,7 +209,7 @@ export function usePlayhead({
       const drag = pointer.current
       clear()
       if (!disabled && (drag.moved || Math.abs(e.clientY - drag.y) <= 5)) {
-        const value = sample(e)
+        const value = settle(e, drag.at)
         if (drag.lastCommit !== value) onSeek(value)
         onSeekCommit?.(value, drag.from)
       }
