@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronUp } from 'lucide-react'
+import { Badge } from '../Badge'
 import { Popover, PopoverContent, PopoverTrigger } from '../Popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../Tooltip'
 
@@ -50,7 +51,7 @@ function layout(events: readonly UserAction[], duration: number, width: number) 
   for (const event of sorted) {
     const x = (event.time / duration) * width
     const prev = groups.at(-1)
-    if (prev && x - prev.x < 26) prev.items.push(event)
+    if (prev && x - prev.x < 28) prev.items.push(event)
     else groups.push({ x, items: [event] })
   }
   return groups
@@ -122,11 +123,13 @@ export const UserActionRow = memo(function UserActionRow({ actions, duration, di
               <Tooltip key={items[0].id}>
                 <TooltipTrigger asChild>
                   <button type="button" disabled={disabled} className="wf-user-mark"
-                    style={{ left: 100 * x / width+'%', width: Math.max(22, Math.min(130, space - 3)) }}
+                    style={{ left: 'min(' + 100 * x / width + '%, 100% - 6px)', width: Math.max(22, Math.min(130, space - 3)) }}
                     data-action-time={first.time} data-action-count={count}
                     aria-label={count > 1 ? count+' actions including '+title : title}
                     onClick={() => jump(first)}>
-                    <i aria-hidden>{count>1 ? count : ''}</i>
+                    {count > 1
+                      ? <Badge type="circle" aria-hidden className="wf-user-count">{count}</Badge>
+                      : <i aria-hidden />}
                     {space>60 && <span>{first.label}</span>}
                   </button>
                 </TooltipTrigger>

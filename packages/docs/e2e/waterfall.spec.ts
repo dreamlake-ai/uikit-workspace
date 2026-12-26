@@ -902,3 +902,22 @@ test("log one action per scrub and inspect it across views without replaying it"
   await page.keyboard.press("Escape");
   await expect(history).toHaveCount(0);
 });
+
+test("a group at zero leaves the history button clear and the final hit target fits", async ({page}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-dashboard][data-ready=true]");
+  await demo.getByRole("button", { name: "Timeline", exact: true }).click();
+  const ruler = demo.locator("[data-time-ruler]");
+  for (const key of ["End", "Home", "Home"]) await ruler.press(key);
+  await expect(demo.locator(".wf-user-count")).toHaveText("2");
+  for (const width of [294, 548]) {
+    const gaps = await demo.evaluate(async (root, width) => {
+      const player = root.querySelector<HTMLElement>("[data-waterfall-player]")!;
+      player.style.width = width + "px";
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const [trigger, first, last] = [...player.querySelectorAll(".wf-user-trigger,.wf-user-mark")].map(el => el.getBoundingClientRect());
+      return [first.left - trigger.right, player.getBoundingClientRect().right - last.right];
+    }, width);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0);
+  }
+});
