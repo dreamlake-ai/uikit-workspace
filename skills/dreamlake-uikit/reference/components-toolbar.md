@@ -13,6 +13,7 @@ the next row goes up. The outlines show which positions fit.
 
 Focus a grip and press **Space** to move it with the keyboard. Use the arrows
 to choose a position. Press **Enter** to drop or **Escape** to cancel.
+You can drag a different grip immediately after either action.
 
 Give `CanvasDock` a positioned parent and an `items` array. Each item has
 a stable `id`, an accessible `label`, its starting `corner` and its `content`.

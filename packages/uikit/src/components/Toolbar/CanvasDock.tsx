@@ -192,7 +192,10 @@ export function CanvasDock({
               }}
               onLostPointerCapture={() => setDrag(undefined)}
               onPointerCancel={() => setDrag(undefined)}
-              onBlur={() => setDrag(undefined)}
+              // Pointer-down on the next grip can arrive before the old one blurs.
+              onBlur={() =>
+                setDrag((active) => (active?.id === id ? undefined : active))
+              }
               onKeyDown={(e) => {
                 if (e.key === " " || e.key === "Enter") {
                   if (moving) commit(chosen);
