@@ -251,7 +251,7 @@ function Trial({ sim, playback, phases }) {
 }
 ```
 
-Keep one history per player. Record accepted inputs in simulation seconds. The player handles its own transport controls. Call `actions.reset()` when the scene starts a new trial. The list keeps the last 256 actions in input order, including actions that share a timestamp. Only the current trial has active markers. Closing the page clears the list.
+Keep one history per player. Record accepted inputs in simulation seconds. The player handles its own transport controls. Call `actions.reset()` when the scene starts a new trial. The list keeps the last 256 actions in input order, including actions that share a timestamp. A small badge groups inputs close together. Open **User actions** to see each one. Only the current trial has active markers. Closing the page clears the list.
 
 **Does selecting a phase run it?** The application decides. Compare the
 same action in two views of Coffee Pick.

@@ -1735,7 +1735,7 @@
 }
 .wf-player .wf-user-trigger {
   color: color-mix(in srgb, var(--wf-c2) 95%, transparent);
-  padding-right: 10px;
+  margin-right: 12px;
 }
 .wf-panel[data-view='curves'] .wf-user-trigger { padding-left: 12px; }
 .wf-user-trigger > span, .wf-user-mark > span, .wf-user-hint {
@@ -1758,16 +1758,23 @@
   transform: translateX(-11px);
   font-variant-numeric: tabular-nums;
 }
-.wf-user-mark i {
+.wf-user-mark :is(i,.wf-user-count) {
+  position: relative;
+  z-index: 3;
   display: grid;
+  color: inherit;
+  border: 0;
+  padding: 0;
   place-items: center;
   flex: 0 0 18px;
   height: 18px;
   margin-inline: 2px;
   background: color-mix(in srgb, currentColor 13%, var(--wf-panel-bg));
-  border-radius: 9px;
+  border-radius: 4px;
   font: 600 10px/1 var(--wf-mono);
 }
+.wf-user-mark i { border-radius: 50%; }
+.wf-user-mark .wf-user-count { font-size: 9px; letter-spacing: 0; }
 .wf-user-mark i:empty::before {
   content: '';
   width: 7px;
@@ -1775,7 +1782,7 @@
   background: currentColor;
   border-radius: 50%;
 }
-.wf-user-mark:is(:focus-visible,:hover) i {
+.wf-user-mark:is(:focus-visible,:hover) :is(i,.wf-user-count) {
   background: var(--wf-c2);
   color: var(--wf-panel-bg);
 }
@@ -1810,6 +1817,6 @@
 .wf-user-log small { display: block; opacity: .7; font-size: 12px; overflow-wrap: anywhere; }
 .wf-user-log li > small { padding: 6px 4px 2px; }
 @container wf-player (max-width: 380px) {
-  .wf-player .wf-user-trigger { font-size: 11px; padding-right: 7px; }
+  .wf-player .wf-user-trigger { font-size: 11px; }
   .wf-user-trigger > svg { display: none; }
 }
