@@ -715,7 +715,7 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
   for (const item of [badge, labels.first(), phases.first()]) {
     await expect(item).toHaveCSS("font-family", /mono/i);
   }
-  const lastRow = (await demo.locator(".wf-lane").last().boundingBox())!;
+  const lastRow = (await demo.locator("[data-user-actions]").boundingBox())!;
   const plot = (await demo.locator(".wf-panel:visible").boundingBox())!;
   const guide = (await cursorBody.boundingBox())!;
   expect(lastRow.y + lastRow.height).toBeCloseTo(plot.y + plot.height, 0);
@@ -842,7 +842,7 @@ test("floating player reserves only active tools and keeps hints clear of the sc
     return [
       box(".wf-visualization").top - p.getBoundingClientRect().top,
       box(".wf-lane").top - box("[data-time-ruler]").bottom,
-      box(".wf-visualization").bottom - box(".wf-lane:last-child").bottom,
+      box(".wf-visualization").bottom - box("[data-user-actions]").bottom,
     ];
   });
   expect(insets).toEqual([0, 8, 8]);
@@ -869,4 +869,36 @@ test("floating player reserves only active tools and keeps hints clear of the sc
   }
   await switchTo("Timeline");
   await expect(player.locator(".wf-toolbar")).toHaveCount(0);
+});
+
+test("log one action per scrub and inspect it across views without replaying it", async ({page, isMobile}) => {
+  test.skip(isMobile, "This exercise uses a mouse drag");
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-dashboard][data-ready=true]");
+  const controls = demo.locator(".float-player");
+  await controls.getByRole("button", { name: "Timeline", exact: true }).click();
+  const row = demo.locator("[data-user-actions]");
+  await expect(row).toContainText("Use the player");
+  const ruler = demo.locator("[data-time-ruler]");
+  for (const target of [ruler, controls.locator(".wf-scrubber")]) {
+    await target.scrollIntoViewIfNeeded();
+    const r = (await target.boundingBox())!;
+    await page.mouse.move(r.x + r.width * 0.2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width * 0.62, r.y + r.height / 2, { steps: 12 });
+    await page.mouse.up();
+  }
+  await controls.locator("[data-transport-action=play]").click();
+  await controls.getByRole("button", { name: "Curves", exact: true }).click();
+  await row.getByRole("button", { name: "User actions", exact: true }).click();
+  const history = page.locator("[data-user-action]");
+  await expect(history).toHaveCount(3);
+  await expect(history.first()).toContainText("Play");
+  await expect(history.last()).toContainText("Seek");
+  await history.last().click();
+  await expect(controls.locator("[data-transport-action=play]")).toBeVisible();
+  await row.getByRole("button", { name: "User actions", exact: true }).click();
+  await expect(history).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(history).toHaveCount(0);
 });

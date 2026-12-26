@@ -1705,3 +1705,111 @@
     display: none;
   }
 }
+
+/* A point represents an input, not an interval of simulated time. */
+.wf-user-row {
+  display: grid;
+  grid-template-columns: var(--wf-left) minmax(0,1fr);
+  align-items: center;
+  font: 500 12px/1.3 var(--font-uikit-ui, system-ui, sans-serif);
+  color: var(--wf-c2);
+}
+.wf-panel[data-view='timeline']:has(.wf-user-row) .wf-surface {
+  --wf-left: min(31%, 100px);
+}
+.wf-phases + .wf-user-row { margin-top: 5px; }
+.wf-player .wf-user-trigger,
+.wf-player .wf-user-mark {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  height: 25px;
+  min-width: 0;
+}
+.wf-player .wf-user-trigger {
+  color: color-mix(in srgb, var(--wf-c2) 95%, transparent);
+  padding-right: 10px;
+}
+.wf-panel[data-view='curves'] .wf-user-trigger { padding-left: 12px; }
+.wf-user-trigger > span, .wf-user-mark > span, .wf-user-hint {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.wf-user-trigger > svg { flex: none; }
+.wf-user-track {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.wf-user-hint { font-weight: 400; opacity: .88; padding-left: 4px; }
+.wf-user-mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-11px);
+  font-variant-numeric: tabular-nums;
+}
+.wf-user-mark i {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  height: 18px;
+  margin-inline: 2px;
+  background: color-mix(in srgb, currentColor 13%, var(--wf-panel-bg));
+  border-radius: 9px;
+  font: 600 10px/1 var(--wf-mono);
+}
+.wf-user-mark i:empty::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.wf-user-mark:is(:focus-visible,:hover) i {
+  background: var(--wf-c2);
+  color: var(--wf-panel-bg);
+}
+.wf-user-trigger:hover span { text-decoration: underline; }
+/* A standalone player may load just player.css without Tailwind utilities.
+   The popover portals to the document outside .wf-player. */
+.wf-user-log[data-uikit-overlay] {
+  box-sizing: border-box;
+  background: var(--panel-bg, var(--color-doc-template-bg, #fafafb));
+  color: var(--ink, var(--color-doc-template-ink, #202027));
+  border-radius: var(--radius, 10px);
+  box-shadow: var(--shadow-uikit-soft, 0 4px 24px #0002);
+  width: min(296px, calc(100vw - 16px));
+  font: 400 13px/1.35 var(--font-uikit-ui, system-ui, sans-serif);
+  padding: 12px;
+  z-index: 1000;
+}
+[data-theme='dark'] .wf-user-log[data-uikit-overlay] {
+  background: var(--panel-bg, var(--color-doc-template-bg, #2e2e35));
+  color: var(--ink, var(--color-doc-template-ink, #fafafb));
+}
+.wf-user-log p { margin: 4px 0 0; opacity: .73; font-size: 12px; }
+.wf-user-log ol { list-style: none; padding: 0; margin: 8px 0 0; max-height: min(244px, 42vh); overflow: auto; }
+.wf-user-log button {
+  box-sizing: border-box; width: 100%; border: 0; background: none; color: inherit; font: inherit;
+  text-align: left; cursor: pointer;
+  display: flex; gap: 12px; align-items: baseline; padding: 6px 4px; border-radius: 5px;
+}
+.wf-user-log button:disabled { opacity: .65; cursor: default; }
+.wf-user-log button:enabled:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
+.wf-user-log time { font: 12px/1.3 var(--font-uikit-mono, monospace); }
+.wf-user-log small { display: block; opacity: .7; font-size: 12px; overflow-wrap: anywhere; }
+.wf-user-log li > small { padding: 6px 4px 2px; }
+@container wf-player (max-width: 380px) {
+  .wf-player .wf-user-trigger { font-size: 11px; padding-right: 7px; }
+  .wf-user-trigger > svg { display: none; }
+}
