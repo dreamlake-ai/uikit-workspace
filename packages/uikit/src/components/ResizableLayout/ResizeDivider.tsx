@@ -16,17 +16,15 @@ export interface ResizeDividerProps {
 }
 
 /**
- * Cursor-following frosted pill — the resize affordance follows the cursor
+ * Cursor-following grip — the resize affordance follows the cursor
  * along the long axis instead of sitting fixed at the divider's midpoint.
  * On leave, the pill drifts ~20px past the cursor's exit point, springs
  * back, then fades out (a small "trailing" gesture from the source design).
  *
- * Visual: translucent white pill, identical in light + dark themes, with a
- * hairline + ambient shadow and a frosted backdrop blur. Width animates
- * 0 → 5px on hover/drag so the resting state is invisible.
+ * Only the 3 × 36 px grip animates. The full hit area remains available.
  */
-const PILL_THICKNESS = 5
-const PILL_LENGTH = 56
+const PILL_THICKNESS = 3
+const PILL_LENGTH = 36
 const DRIFT_PX = 20
 const DRIFT_MS = 180
 const RECOIL_MS = 320
@@ -248,7 +246,7 @@ export function ResizeDivider({
                   width: PILL_LENGTH,
                 }),
             opacity: pillVisible ? 1 : 0,
-            transition: `${pillTransition}, box-shadow 140ms ease`,
+            transition: `${pillTransition}, background-color 140ms ease`,
             willChange: 'transform, top, left, width, height, opacity',
           }}
         />
