@@ -133,23 +133,19 @@
   scrollbar-width: thin;
   scrollbar-gutter: stable;
 }
-.wf-player[data-fixed-height] .wf-surface {
+.wf-player[data-fixed-height][data-view='curves'] .wf-surface {
   min-height: 100%;
 }
-/* A fixed-height player gives its spare space to the rows. Keep the last
-   row flush with the bottom of the playhead even when only a few are open. */
-.wf-player[data-fixed-height] .wf-panel[data-view='timeline'] .wf-surface,
-.wf-player[data-fixed-height] .wf-phases {
-  display: flex;
-  flex-direction: column;
+/* The viewport can shrink and scroll. A taller request stops at the last
+   stage, including the inset, without stretching the blocks or cursor. */
+.wf-player[data-fixed-height][data-view='timeline'] {
+  max-height: max-content;
 }
-.wf-player[data-fixed-height] .wf-phases,
-.wf-player[data-fixed-height] .wf-lane {
-  flex: 1 0 auto;
+.wf-player[data-fixed-height][data-view='timeline'] > .wf-visualization {
+  flex: 0 1 auto;
 }
-.wf-player[data-fixed-height] .wf-lane [data-transport-segments] {
-  height: auto;
-  min-height: 32px;
+.wf-player[data-fixed-height][data-view='timeline'] .wf-window {
+  scroll-padding-block-start: var(--wf-head-height);
 }
 .wf-toolbar .wf-transport [data-transport-action]:is([data-transport-action='play'], [data-transport-action='pause']) {
   background: transparent;
@@ -882,6 +878,7 @@
   max-height: min(68vh, 640px);
   scrollbar-width: thin;
 }
+.wf-player[data-fixed-height][data-view='timeline'] .wf-heading,
 .wf-player[data-view='curves'] .wf-heading {
   position: sticky;
   top: 0;
@@ -1379,10 +1376,11 @@
   background: currentColor;
   opacity: .23;
 }
-.wf-player[data-view='timeline'] > .wf-resizer:not(:hover, :focus-visible, :active)::before {
-  opacity: 0;
-}
 .wf-resizer:is(:hover,:focus-visible,:active)::before { opacity: .7; }
+.wf-resizer:focus-visible {
+  outline: 2px solid var(--wf-c0);
+  outline-offset: -2px;
+}
 /* Paint the divider behind the playhead so the two halves touch. */
 .wf-player[data-view='curves'] .wf-heading:not(:has(+ .wf-prefix-row))::before {
   content: '';

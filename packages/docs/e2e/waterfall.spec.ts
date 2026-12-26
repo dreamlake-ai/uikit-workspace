@@ -871,6 +871,73 @@ test("floating player reserves only active tools and keeps hints clear of the sc
   await expect(player.locator(".wf-toolbar")).toHaveCount(0);
 });
 
+test("a timeline resizes its viewport, keeps 32 px rows and leaves playback alone", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/components/waterfall");
+  const demo = page.locator("[data-dyna-dashboard][data-ready=true]");
+  const player = demo.locator("[data-waterfall-player]");
+  const edge = player.getByRole("separator", { name: "Resize Waterfall" });
+  const mode = (name: string) => demo.locator(".float-player").getByRole("button", { name, exact: true }).click();
+  const ruler = player.locator("[data-time-ruler]:visible");
+  const tracks = player.locator(".wf-lane [data-transport-segments]");
+  const heights = () => tracks.evaluateAll((list) => list.map((el) => el.clientHeight));
+  const time = () => ruler.getAttribute("aria-valuenow");
+  await mode("Timeline");
+  await player.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const at = await time();
+  const full = await player.evaluate((el) => el.offsetHeight);
+  await expect(edge).toHaveAttribute("aria-valuemax", String(full));
+  await expect(edge).toHaveAttribute("aria-valuenow", String(full));
+  const lanes = [32, 32, 32];
+  expect(await heights()).toEqual(lanes);
+
+  await edge.press("Home");
+  const short = await player.evaluate((el) => el.offsetHeight);
+  expect(short).toBeLessThan(full);
+  await expect(edge).toHaveAttribute("aria-valuenow", String(short));
+  expect(await heights()).toEqual(lanes);
+  expect(await time()).toBe(at);
+  const y = (await ruler.boundingBox())!.y;
+  await player.locator(".wf-window:visible").evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  expect((await ruler.boundingBox())!.y).toBeCloseTo(y, 0);
+  await expect(tracks.last()).toBeInViewport();
+  await edge.press("End");
+  expect(await time()).toBe(at);
+  expect(await heights()).toEqual(lanes);
+  await expect(edge).toHaveAttribute("aria-valuenow", String(full));
+  await edge.press("ArrowDown");
+  await expect(edge).toHaveAttribute("aria-valuenow", String(full - 16));
+  await mode("Curves");
+  await edge.press("ArrowDown");
+  const curves = await player.evaluate((el) => el.offsetHeight);
+  await mode("Timeline");
+  await expect(edge).toHaveAttribute("aria-valuenow", String(full - 16));
+  if (!isMobile) {
+    await edge.scrollIntoViewIfNeeded();
+    const box = (await edge.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 18);
+    await page.mouse.up();
+    await expect(edge).toHaveAttribute("aria-valuenow", String(full - 34));
+    expect(await heights()).toEqual(lanes);
+    await edge.dblclick();
+    await expect(edge).toHaveAttribute("aria-valuenow", String(full));
+  }
+  await mode("Curves");
+  await expect(edge).toHaveAttribute("aria-valuenow", String(curves));
+
+  const card = page.locator("[data-dyna-topics][data-ready=true]");
+  await card.getByRole("button", { name: "Timeline", exact: true }).click();
+  const all = card.locator(".wf-lane [data-transport-segments]");
+  expect(await all.evaluateAll((rows) => rows.map((r) => r.clientHeight))).toEqual(lanes);
+  await expect(card.locator("[data-dyna-preview]")).toHaveCSS("height", "300px");
+});
+
 test("log one action per scrub and inspect it across views without replaying it", async ({page, isMobile}) => {
   test.skip(isMobile, "This exercise uses a mouse drag");
   await page.goto("/components/waterfall");
