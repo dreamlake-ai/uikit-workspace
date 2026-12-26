@@ -26,9 +26,12 @@ export function WaterfallTimeline({
 }: WaterfallTimelineProps) {
   const duration = safeDuration(panel.duration)
   const disabled = panel.disabled || !duration
-  const labelled = lanes.length > 0
+  const labelled = lanes.length > 0 || !!panel.userActions
   const select = (phase: TransportSegment) => {
-    if (!disabled) panel.onSeek(clampTime(phase.start, duration))
+    if (disabled) return
+    const t = clampTime(phase.start, duration)
+    panel.userActions?.record(t, 'Seek', phase.label)
+    panel.onSeek(t)
   }
   return (
     <WaterfallPanel
@@ -37,7 +40,7 @@ export function WaterfallTimeline({
       header={
         labelled ? (
           <div className="wf-head">
-            <span className="wf-prefix">Phases</span>
+            <span className="wf-prefix">{panel.userActions ? 'Time' : 'Phases'}</span>
           </div>
         ) : undefined
       }
@@ -46,7 +49,7 @@ export function WaterfallTimeline({
         <div className="wf-phases">
           {phases.length > 0 && (
             <div className="wf-lane">
-              {labelled && <span className="wf-lane-title">Action</span>}
+              {labelled && <span className="wf-lane-title">{panel.userActions ? 'Phases' : 'Action'}</span>}
               <TransportSegments
                 segments={phases}
                 currentTime={at}

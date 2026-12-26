@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MoveHorizontal } from 'lucide-react'
-import { CameraTile, WaterfallPlayer, type WaterfallSignal } from '@dreamlake/uikit'
+import { CameraTile, createUserActions, WaterfallPlayer, type WaterfallSignal } from '@dreamlake/uikit'
 
 // Real Dyna paths. These short, synthetic signals make the response delay visible.
 const duration = 10
@@ -192,6 +192,7 @@ function Hands({
 }
 
 export function DynaTopics({ floating = true }: { floating?: boolean }) {
+  const [userActions] = useState(() => createUserActions())
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
   const [placement, setPlacement] = useState<'attached' | 'detached'>('attached')
@@ -262,6 +263,7 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
       )}
       <div style={{ height: floating ? undefined : 300 }} data-dyna-preview="">
         <WaterfallPlayer
+          userActions={floating ? userActions : undefined}
           transport={floating ? 'detached' : placement}
           transportHost={floating ? host : null}
           resizeEdge={floating ? 'top' : undefined}

@@ -105,6 +105,8 @@ export interface MediaScrubberProps {
   value: number
   duration: number
   onSeek: (time: number) => void
+  /** One notification per completed pointer gesture or keyboard change. */
+  onSeekCommit?: (time: number, from: number) => void
   /** Let the source choose a sample for Left and Right. */
   onStep?: PlaybackStep
   /** Time increment for seeking in seconds. Defaults to a frame at 60 fps. */
@@ -123,6 +125,7 @@ export function MediaScrubber({
   value,
   duration,
   onSeek,
+  onSeekCommit,
   onStep,
   step = 1 / 60,
   continuous = false,
@@ -133,8 +136,25 @@ export function MediaScrubber({
 }: MediaScrubberProps) {
   const end = Number.isFinite(duration) && duration > 0 ? duration : 0
   const current = Number.isFinite(value) ? Math.min(end, Math.max(0, value)) : 0
+  const gesture = useRef<{ id: number; from: number; to?: number } | null>(null)
+  const cancel = (e: React.PointerEvent) => {
+    if (gesture.current?.id === e.pointerId) gesture.current = null
+  }
   return (
-    <div data-slot="media-scrubber" className={cn('relative min-w-0 flex-1', className)}>
+    <div data-slot="media-scrubber" className={cn('relative min-w-0 flex-1', className)}
+      onPointerDownCapture={(e) => {
+        if (onSeekCommit && !disabled && e.button === 0 && !gesture.current)
+          gesture.current = { id: e.pointerId, from: current }
+      }}
+      onPointerUp={(e) => {
+        const drag = gesture.current
+        if (!drag || drag.id !== e.pointerId) return
+        gesture.current = null
+        if (!disabled && drag.to != null) onSeekCommit?.(drag.to, drag.from)
+      }}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+    >
       <Slider
         value={[current]}
         continuous={continuous}
@@ -147,7 +167,11 @@ export function MediaScrubber({
         }}
         thumbLabel={label}
         getValueText={(time) => time.toFixed(3) + ' s'}
-        onValueChange={([time]) => onSeek(time)}
+        onValueChange={([time]) => {
+          if (gesture.current) gesture.current.to = time
+          else onSeekCommit?.(time, current)
+          onSeek(time)
+        }}
         className="h-7"
       />
       {!!events?.length && <TimelineMarkers times={events} start={0} end={end} />}
