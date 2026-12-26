@@ -170,6 +170,7 @@ A scrubber makes sense when you can restore an earlier state.
 | --- | --- | --- | --- |
 | `value` | `number` | Required | Current time in seconds. |
 | `duration` | `number` | Required | Length in seconds. Zero or invalid lengths disable seeking. |
+| `onSeekCommit` | `(time: number, from: number) => void` | — | Receive one change when a scrub ends or a key changes the time. Use this for a history that omits intermediate positions. |
 | `onSeek` | `(time: number) => void` | Required | Receives the requested time in seconds. |
 | `onStep` | `(direction: -1 \| 1) => void` | — | Choose the previous or next event with Left or Right. |
 | `step` | `number` | `1 / 60` | Time increment for dragging and arrow keys without a step handler. |

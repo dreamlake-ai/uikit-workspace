@@ -244,6 +244,22 @@ there first. If you supply phases alone, the player shows only the timeline.
 Use `lanes` to align other intervals with the phases. Each lane has an
 `id`, a `label` and a list of `intervals` in seconds.
 
+**When did you intervene?** Open **User actions** to see what you did alongside the robot’s phases and readings. Drag across the ruler. You’ll see one seek when you let go. Select its time to inspect that moment. The player moves the clock without issuing the command again.
+
+```tsx
+import { createUserActions, WaterfallPlayer } from '@dreamlake/uikit'
+
+function Trial({ sim, playback, phases }) {
+  const [actions] = useState(() => createUserActions('Drag the arm or move the mug'))
+  return <>
+    <Scene onGrab={part => actions.record(sim.time, 'Grab ' + part)} />
+    <WaterfallPlayer userActions={actions} playback={playback} phases={phases} />
+  </>
+}
+```
+
+Keep one history per player. Record accepted inputs in simulation seconds. The player handles its own transport controls. Call `actions.reset()` when the scene starts a new trial. The list keeps the last 256 actions in input order, including actions that share a timestamp. A small badge groups inputs close together. Open **User actions** to see each one. Only the current trial has active markers. Closing the page clears the list.
+
 **Does selecting a phase run it?** The application decides. Compare the
 same action in two views of Coffee Pick.
 
@@ -280,6 +296,7 @@ leave playback paused until the user presses **Play**.
 | `disclosure` | Supply `{ expanded, onExpandedChange }` to keep controls visible when the plot folds. Add `scrubber: true` for a compact seek bar. |
 | `leading`, `tools` | Place extra controls before or after playback, such as a camera button. |
 | `onPhaseSelect` | Handle a selected phase in the app. Omit to seek to its start. |
+| `userActions` | Pass the result of `createUserActions()` to show the interaction history in Timeline and Curves. |
 | `phases`, `lanes` | Named intervals on the same clock. `activePhaseId` overrides the phase under the playhead. Use `null` to clear the highlight. |
 | `view`, `onViewChange` | Control the view from the parent. Values are `curves` and `timeline`. |
 | `defaultTall` | Start with taller plots. The default is compact. |

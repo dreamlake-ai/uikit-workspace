@@ -39,6 +39,7 @@ import {
   type WaterfallTimeProps,
 } from "./WaterfallPanel";
 
+export { createUserActions, type UserActions, type UserAction } from "./UserActions";
 export { WaterfallCurves, type WaterfallCurvesProps } from "./WaterfallCurves";
 export {
   WaterfallTimeline,
@@ -53,7 +54,7 @@ export {
 } from "./signals";
 export type WaterfallView = "curves" | "timeline";
 export type WaterfallPlayback = Omit<MediaTransportProps, "timeline"> &
-  WaterfallTimeProps & {
+  Omit<WaterfallTimeProps, "userActions"> & {
     /** The host applies the rate to elapsed time. Seeking and stepping stay in source seconds. */
     playbackRate?: number;
     /** Supply this handler to show the speed selector. */
@@ -70,7 +71,7 @@ export interface WaterfallPlayerProps
     >,
     Pick<
       WaterfallTimelineProps,
-      "phases" | "lanes" | "onPhaseSelect" | "activePhaseId"
+      "phases" | "lanes" | "onPhaseSelect" | "activePhaseId" | "userActions"
     > {
   playback: WaterfallPlayback;
   /** Attach the transport to the panel or leave a gap for a separate control bar. */
@@ -167,6 +168,7 @@ export function WaterfallPlayer({
   groups = empty,
   disclosure,
   leading,
+  userActions,
   phases = [],
   lanes = [],
   defaultView = "curves",
@@ -199,12 +201,34 @@ export function WaterfallPlayer({
     playbackRate = 1,
     playbackRates = defaultRates,
     onPlaybackRateChange,
-    ...controls
+    ...transportControls
   } = playback;
   const length = safeDuration(duration);
   const tick = safeStep(step);
-  const disabled = controls.disabled || length === 0;
+  const disabled = transportControls.disabled || length === 0;
   const here = clampTime(currentTime, length);
+  // Only callbacks originating in the player are logged. Host clock updates
+  // (including autonomous pauses and catch-up after a seek) are silent.
+  const controls: MediaTransportProps = userActions ? {
+    ...transportControls,
+    onTogglePlay: () => {
+      if (!playback.playing && here >= length) userActions.reset("Replay");
+      else userActions.record(here, playback.playing ? "Pause" : "Play");
+      playback.onTogglePlay();
+    },
+    onStep: playback.onStep && ((dir) => {
+      userActions.record(here, dir > 0 ? "Step forward" : "Step back");
+      playback.onStep!(dir);
+    }),
+    onSkip: playback.onSkip && ((end) => {
+      userActions.record(end === "start" ? 0 : length, end === "start" ? "Go to start" : "Go to end", "From " + formatTime(here));
+      playback.onSkip!(end);
+    }),
+    onStop: playback.onStop && (() => {
+      userActions.reset("Stop", "From " + formatTime(here));
+      playback.onStop!();
+    }),
+  } : transportControls;
   const [mode, setMode] = useState(defaultView);
   const [tall, setTall] = useState(defaultTall);
   const [show, setShow] = useState(defaultReadings);
@@ -216,7 +240,7 @@ export function WaterfallPlayer({
   const drag = useRef<{ y: number; start: number; id: number } | null>(null);
   const shell = useRef<HTMLDivElement>(null);
   const columns = readings ?? show;
-  const hasTimeline = phases.length > 0 || lanes.length > 0;
+  const hasTimeline = phases.length > 0 || lanes.length > 0 || !!userActions;
   const canSwitch = hasTimeline && !!signals.length;
   const active = !hasTimeline
     ? "curves"
@@ -238,6 +262,7 @@ export function WaterfallPlayer({
     setSizes((prev) => ({ ...prev, [active]: next }));
   }
   const clock: WaterfallTimeProps = {
+    userActions,
     currentTime: here,
     duration: length,
     step: tick,
@@ -258,7 +283,10 @@ export function WaterfallPlayer({
     onViewChange?.(next);
   };
   const seek = (t: number) => {
-    if (!disabled) onSeek(clampTime(t, length));
+    if (disabled) return;
+    const at = clampTime(t, length);
+    userActions?.record(at, "Seek", "From " + formatTime(here));
+    onSeek(at);
   };
   const nudge = (direction: -1 | 1) =>
     seek(adjacentStep(here, direction, tick, 0, length));
@@ -308,7 +336,10 @@ export function WaterfallPlayer({
           <PlaybackSpeed
             rate={playbackRate}
             rates={playbackRates}
-            onChange={onPlaybackRateChange}
+            onChange={(value) => {
+              userActions?.record(here, "Speed " + value + "×");
+              onPlaybackRateChange(value);
+            }}
             disabled={disabled}
           />
         )}
@@ -353,7 +384,8 @@ export function WaterfallPlayer({
           duration={length}
           step={tick}
           continuous={continuous}
-          onSeek={seek}
+          onSeek={onSeek}
+          onSeekCommit={userActions && ((at, from) => userActions.record(at, "Seek", "From " + formatTime(from)))}
           onStep={controls.onStep}
           label={seekLabel}
           disabled={disabled}
@@ -506,7 +538,10 @@ export function WaterfallPlayer({
             phases={phases}
             lanes={lanes}
             activePhaseId={activePhaseId}
-            onPhaseSelect={onPhaseSelect}
+            onPhaseSelect={onPhaseSelect && ((segment) => {
+              userActions?.record(segment.start, "Run " + segment.label);
+              onPhaseSelect(segment);
+            })}
           />
         )}
       </div>

@@ -10,6 +10,9 @@ import { StudioSpec } from '../../../components/specimens/components/toolbar/Stu
 import basicSrc from '../../../components/specimens/components/toolbar/BasicSpec.tsx?raw'
 import studioSrc from '../../../components/specimens/components/toolbar/StudioSpec.tsx?raw'
 
+import { DockSpec } from '../../../components/specimens/components/toolbar/DockSpec'
+import dockSrc from '../../../components/specimens/components/toolbar/DockSpec.tsx?raw'
+
 # Toolbar
 
 A toolbar keeps the actions you need close to the thing you’re working on.
@@ -19,6 +22,28 @@ marks the start of another group.
 <Preview source={basicSrc} filename="BasicSpec.tsx">
   <BasicSpec />
 </Preview>
+
+## Dock controls on a canvas
+
+Keep the subject in view while you arrange the controls. Drag a grip to a
+corner, then move another group beside or below it. Each corner grows into
+the canvas. On the right, the next group goes to the left. At the bottom,
+the next row goes up. The outlines show which positions fit.
+
+Focus a grip and press **Space** to move it with the keyboard. Use the arrows
+to choose a position. Press **Enter** to drop or **Escape** to cancel.
+You can drag a different grip immediately after either action.
+
+<Preview source={dockSrc} filename="DockSpec.tsx">
+  <DockSpec />
+</Preview>
+
+Give `CanvasDock` a positioned parent and an `items` array. Each item has
+a stable `id`, an accessible `label`, its starting `corner` and its `content`.
+The default `axis` is `row`. Use `column` to start a new row at that wall.
+Choose a unique `storageKey` to remember the arrangement in this browser.
+Use `onInsetsChange(top, bottom)` to frame the scene clear of the controls.
+The canvas keeps receiving pointer events between groups.
 
 ## Scene controls
 

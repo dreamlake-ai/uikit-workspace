@@ -60,6 +60,8 @@ type PlayheadProps = {
   disabled?: boolean
   playing?: boolean
   onSeek: (time: number) => void
+  /** One completed user seek, even when live previews update on every move. */
+  onSeekCommit?: (time: number, from: number) => void
   onTogglePlay?: () => void
   onStep?: PlaybackStep
   formatTime: (time: number) => string
@@ -89,6 +91,7 @@ export function usePlayhead({
   disabled,
   playing,
   onSeek,
+  onSeekCommit,
   onTogglePlay,
   onStep,
   formatTime,
@@ -106,6 +109,7 @@ export function usePlayhead({
     x: number
     y: number
     moved: boolean
+    from: number
     lastCommit?: number
   } | null>(null)
   const [preview, setPreview] = useState<number | null>(null)
@@ -155,6 +159,7 @@ export function usePlayhead({
         x: e.clientX,
         y: e.clientY,
         moved: false,
+        from: time,
       }
       e.currentTarget.setPointerCapture(e.pointerId)
       const value = sample(e)
@@ -196,6 +201,7 @@ export function usePlayhead({
       if (!disabled && (drag.moved || Math.abs(e.clientY - drag.y) <= 5)) {
         const value = sample(e)
         if (drag.lastCommit !== value) onSeek(value)
+        onSeekCommit?.(value, drag.from)
       }
     },
     onPointerCancel: clear,
@@ -223,26 +229,30 @@ export function usePlayhead({
           clear()
           return
         }
+        const commit = (value: number) => {
+          onSeek(value)
+          onSeekCommit?.(value, time)
+        }
         switch (e.key) {
           case 'Home':
-            onSeek(origin)
+            commit(origin)
             break
           case 'End':
-            onSeek(origin + length)
+            commit(origin + length)
             break
           case 'ArrowLeft':
           case 'ArrowDown':
-            onSeek(adjacentStep(time, -1, step, origin, origin + length))
+            commit(adjacentStep(time, -1, step, origin, origin + length))
             break
           case 'ArrowRight':
           case 'ArrowUp':
-            onSeek(adjacentStep(time, 1, step, origin, origin + length))
+            commit(adjacentStep(time, 1, step, origin, origin + length))
             break
           case 'PageUp':
-            onSeek(snap(time + length * 0.1))
+            commit(snap(time + length * 0.1))
             break
           case 'PageDown':
-            onSeek(snap(time - length * 0.1))
+            commit(snap(time - length * 0.1))
             break
           case ' ':
             if (!onTogglePlay) return
