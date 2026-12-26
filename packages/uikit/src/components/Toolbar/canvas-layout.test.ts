@@ -24,6 +24,11 @@ describe.each(corners)("docking from %s", (corner) => {
     );
     const row = choices.find((c) => c.slot.col === 1)!;
     expect(row.layout[corner]).toEqual([["a", "d", "b", "c"]]);
+    const belowSecond = choices.find(
+      (c) => c.slot.row === 1 && c.slot.col === 1,
+    )!;
+    expect(belowSecond.rect.x).toBe(row.rect.x);
+    expect(restore(items, belowSecond.layout)).toEqual(belowSecond.layout);
     const vertical = choices.find((c) => c.slot.row === 1)!;
     expect(vertical.layout[corner]).toEqual([["a", "b", "c"], ["d"]]);
     expect(vertical.rect.y).toBe(corner.startsWith("top") ? 38 : 332);

@@ -4,9 +4,21 @@ import { useState } from "react";
 export function DockSpec() {
   const [zoom, setZoom] = useState(1);
   const [mode, setMode] = useState("3D");
-  const [pan, setPan] = useState(false);
+  const [grid, setGrid] = useState(false);
   return (
     <div className="relative grid h-64 w-full place-items-center overflow-hidden rounded-xl bg-uikit-faint">
+      {grid && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-10"
+          style={{
+            backgroundImage:
+              "linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)",
+            backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
+            backgroundPosition: "center",
+          }}
+        />
+      )}
       <span style={{ transform: `scale(${zoom})` }}>{mode}</span>
       <CanvasDock
         style={{ inset: 12 }}
@@ -42,16 +54,16 @@ export function DockSpec() {
             ),
           },
           {
-            id: "pan",
+            id: "grid",
             corner: "bottom-right",
-            label: "Pan",
+            label: "Grid",
             content: (
               <button
                 type="button"
-                aria-pressed={pan}
-                onClick={() => setPan(!pan)}
+                aria-pressed={grid}
+                onClick={() => setGrid(!grid)}
               >
-                Pan
+                Grid
               </button>
             ),
           },

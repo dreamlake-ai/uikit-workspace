@@ -39,7 +39,13 @@ export function restore(items: Block[], saved?: unknown): CanvasLayout {
       const valid = row.filter(
         (id) => typeof id === "string" && pending.delete(id),
       );
-      if (valid.length) out[corner].push(valid);
+      // Leading empty cells align a new column with the block above it.
+      const offset = Math.min(
+        row.findIndex(Boolean),
+        (out[corner].at(-1)?.length ?? 1) - 1,
+      );
+      if (valid.length)
+        out[corner].push([...Array(Math.max(0, offset)).fill(""), ...valid]);
     }
   }
   for (const { id, corner, axis } of items) {
@@ -56,14 +62,15 @@ export function without(layout: CanvasLayout, id: string) {
   for (const c of corners)
     next[c] = layout[c]
       .map((r) => r.filter((k) => k !== id))
-      .filter((r) => r.length);
+      .filter((r) => r.some(Boolean));
   return next;
 }
 
 export function insert(layout: CanvasLayout, id: string, slot: Slot) {
   const { corner, row, col, axis } = slot;
   const rows = layout[corner].map((r) => [...r]);
-  if (axis === "column" || !rows.length) rows.splice(row, 0, [id]);
+  if (axis === "column" || !rows.length)
+    rows.splice(row, 0, [...Array(col).fill(""), id]);
   else rows[row].splice(col, 0, id);
   return { ...layout, [corner]: rows };
 }
@@ -83,16 +90,19 @@ export function place(
     const right = corner.endsWith("right"),
       bottom = corner.startsWith("bottom");
     let y = 0;
+    const columns: number[] = [];
     for (const row of layout[corner]) {
-      let x = 0,
+      let x = columns[row.findIndex(Boolean)] ?? 0,
         line = 0;
-      for (const id of row) {
+      for (const [col, id] of row.entries()) {
+        if (!id) continue;
         const size = sizes.get(id);
         if (!size || size.width > width) return;
         if (x + size.width > width) {
-          y += line + gap;
+          if (line) y += line + gap;
           line = x = 0;
         }
+        columns[col] = x;
         const rect = {
           ...size,
           x: right ? width - x - size.width : x,
@@ -152,8 +162,11 @@ export function targets(
   for (const corner of corners) {
     add({ corner, row: 0, col: 0, axis: "row" });
     rest[corner].forEach((r, row) => {
-      r.forEach((_, col) => add({ corner, row, col: col + 1, axis: "row" }));
-      add({ corner, row: row + 1, col: 0, axis: "column" });
+      r.forEach((item, col) => {
+        if (!item) return;
+        add({ corner, row, col: col + 1, axis: "row" });
+        add({ corner, row: row + 1, col, axis: "column" });
+      });
     });
   }
   return choices;

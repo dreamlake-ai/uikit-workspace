@@ -4,6 +4,23 @@ A toolbar keeps the actions you need close to the thing you’re working on.
 Use `ToolbarGroup` to keep related buttons together. A `ToolbarSeparator`
 marks the start of another group.
 
+## Dock controls on a canvas
+
+Keep the subject in view while you arrange the controls. Drag a grip to a
+corner, then move another group beside or below it. Each corner grows into
+the canvas. On the right, the next group goes to the left. At the bottom,
+the next row goes up. The outlines show which positions fit.
+
+Focus a grip and press **Space** to move it with the keyboard. Use the arrows
+to choose a position. Press **Enter** to drop or **Escape** to cancel.
+
+Give `CanvasDock` a positioned parent and an `items` array. Each item has
+a stable `id`, an accessible `label`, its starting `corner` and its `content`.
+The default `axis` is `row`. Use `column` to start a new row at that wall.
+Choose a unique `storageKey` to remember the arrangement in this browser.
+Use `onInsetsChange(top, bottom)` to frame the scene clear of the controls.
+The canvas keeps receiving pointer events between groups.
+
 ## Scene controls
 
 Drag the number between **−** and **+** to zoom in small steps. Double-click

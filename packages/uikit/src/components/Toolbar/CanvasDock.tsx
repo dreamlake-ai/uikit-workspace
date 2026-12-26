@@ -47,6 +47,7 @@ export function CanvasDock({
 }: CanvasDockProps) {
   const root = useRef<HTMLDivElement>(null);
   const help = useId();
+  const origin = useRef({ x: 0, y: 0 });
   const [saved, setSaved] = useState<CanvasLayout | undefined>();
   const [drag, setDrag] = useState<Drag>();
   const [measure, setMeasure] = useState({
@@ -170,6 +171,7 @@ export function CanvasDock({
               title={`Drag to move ${label}`}
               onPointerDown={(e) => {
                 if (!e.isPrimary || e.button !== 0) return;
+                origin.current = { x: e.clientX, y: e.clientY };
                 e.currentTarget.setPointerCapture(e.pointerId);
                 setDrag({ id, pointer: e.pointerId, index: -1 });
               }}
@@ -179,7 +181,14 @@ export function CanvasDock({
               }}
               onPointerUp={(e) => {
                 if (moving && drag.pointer === e.pointerId)
-                  commit(choices[locate(e.clientX, e.clientY)]);
+                  commit(
+                    Math.hypot(
+                      e.clientX - origin.current.x,
+                      e.clientY - origin.current.y,
+                    ) < 4
+                      ? undefined
+                      : choices[locate(e.clientX, e.clientY)],
+                  );
               }}
               onLostPointerCapture={() => setDrag(undefined)}
               onPointerCancel={() => setDrag(undefined)}
