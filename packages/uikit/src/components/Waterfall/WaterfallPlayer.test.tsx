@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   Waterfall,
+  createUserActions,
   WaterfallCurves,
   WaterfallTimeline,
   sampleSpan,
@@ -790,4 +791,36 @@ it("returns to an expanded vector, then collapses only that vector", () => {
   expect($('.wf-disclosure').getAttribute('aria-expanded')).toBe('false');
   expect($('.wf-back')).toBeNull();
   expect(playback.onSeek).not.toHaveBeenCalled();
+});
+
+it("records explicit inputs once, even with a stationary or reversing clock", () => {
+  render();
+  expect(el.querySelector("[data-user-actions]")).toBeNull();
+  const userActions = createUserActions();
+  const playback = render({ userActions });
+  expect(userActions.getSnapshot()).toEqual([]);
+  act(() => $('[data-transport-action="play"]').click());
+  key("End");
+  render({ userActions, playback: { ...playback, currentTime: 0.5 } });
+  act(() => {
+    userActions.record(0.5, "Grab");
+    userActions.record(0.5, "Release");
+    userActions.reset();
+  });
+  expect(userActions.getSnapshot().map(e => [e.run, e.time, e.label])).toEqual([
+    [1, 1, "Play"], [1, 2, "Seek"], [1, 0.5, "Grab"], [1, 0.5, "Release"], [2, 0, "Reset"]
+  ]);
+  expect(playback.onSeek).toHaveBeenCalledTimes(1);
+  expect(playback.onTogglePlay).toHaveBeenCalledOnce();
+});
+
+it("bounds each player’s history independently", () => {
+  const a = createUserActions();
+  const b = createUserActions();
+  for (let i = 0; i < 300; i++) a.record(i, "Step");
+  a.record(NaN, "Bad time");
+  a.record(-1, "Negative time");
+  expect(a.getSnapshot()).toHaveLength(256);
+  expect(a.getSnapshot()[0].time).toBe(44);
+  expect(b.getSnapshot()).toHaveLength(0);
 });

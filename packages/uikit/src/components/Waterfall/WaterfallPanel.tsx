@@ -1,11 +1,14 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { clampTime, pct, usePlayhead, type PlaybackStep } from '../MediaTransport/usePlayhead'
+import { UserActionRow, type UserActions } from './UserActions'
 import { CursorOverlay } from './CursorOverlay'
 import { Tick } from './Tick'
 import { layoutRuler, minorTicks } from './rulerLayout'
 
 /** A view reads the host clock. It never starts a timer or rounds animation time. */
 export interface WaterfallTimeProps {
+  /** Optional source-time history shared by the transport, timeline and curves. */
+  userActions?: UserActions
   currentTime: number
   duration: number
   onSeek: (time: number) => void
@@ -57,6 +60,7 @@ export function WaterfallPanel({
   tall,
   readings,
   currentTime,
+  userActions,
   duration,
   step,
   playing,
@@ -84,6 +88,7 @@ export function WaterfallPanel({
     continuous,
     live: seekWhileDragging,
     onSeek,
+    onSeekCommit: userActions && ((to, from) => userActions.record(to, 'Seek', 'From ' + formatTime(from))),
     onStep,
     onTogglePlay,
     formatTime,
@@ -146,7 +151,12 @@ export function WaterfallPanel({
             {header}
             {ruler}
           </div>
-          {children(at)}
+          {view === 'timeline' && children(at)}
+          {userActions && (
+            <UserActionRow actions={userActions} duration={length} disabled={disabled || !length}
+              seek={onSeek} formatTime={formatTime} />
+          )}
+          {view === 'curves' && children(at)}
           {length > 0 && !empty && (
             <div className="wf-gridlines" aria-hidden="true">
               {ticks.slice(1, -1).map((t) => (
