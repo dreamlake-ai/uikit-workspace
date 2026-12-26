@@ -20,8 +20,7 @@ import { MIN_PX, type Dir } from './panel-tree'
  * ALONG the bar with the pointer rather than sitting at a fixed midpoint, so on a
  * tall divider the affordance is always where the hand already is.
  *
- * The pill deliberately matches the panel header's dock handle (56×3), so the two
- * grab affordances read as the same control.
+ * The 3 × 36 px grip matches ResizeDivider.
  *
  * ACCESSIBILITY: the standard `separator` splitter pattern — focusable, with
  * `aria-valuenow/min/max` reporting the boundary as a percentage, and arrow keys
@@ -175,8 +174,8 @@ export function Divider({
   const lit = active || hover
 
   const pillStyle: CSSProperties = isRow
-    ? { top: cur?.pos ?? 0, width: 5, height: 56 }
-    : { left: cur?.pos ?? 0, width: 56, height: 5 }
+    ? { top: cur?.pos ?? 0, width: 3, height: 36 }
+    : { left: cur?.pos ?? 0, width: 36, height: 3 }
 
   return (
     <div
@@ -235,7 +234,7 @@ export function Divider({
         // in dark, white) pill read as a heavier control than a seam should be.
         <div
           className={cn(
-            'uikit-grip-pill absolute [transition:opacity_140ms_ease,box-shadow_140ms_ease]',
+            'uikit-grip-pill absolute [transition:opacity_140ms_ease,background-color_140ms_ease]',
             isRow ? 'left-1/2 -translate-x-1/2 -translate-y-1/2' : 'top-1/2 -translate-x-1/2 -translate-y-1/2',
           )}
           data-grip={active ? 'active' : 'hover'}
