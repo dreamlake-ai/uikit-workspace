@@ -1816,3 +1816,18 @@
   .wf-player .wf-user-trigger { font-size: 11px; }
   .wf-user-trigger > svg { display: none; }
 }
+
+.wf-panel .wf-window[data-zoomed] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.wf-panel .wf-window[data-zoomed] :is(.wf-head, .wf-lane-title, .wf-user-trigger) {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--wf-panel-bg);
+  margin-right: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}

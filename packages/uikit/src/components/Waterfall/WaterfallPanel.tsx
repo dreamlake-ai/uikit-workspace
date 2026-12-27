@@ -1,3 +1,4 @@
+import { useTimelineWheel } from './useTimelineWheel'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { clampTime, pct, usePlayhead, type PlaybackStep } from '../MediaTransport/usePlayhead'
 import { UserActionRow, type UserActions } from './UserActions'
@@ -74,6 +75,7 @@ export function WaterfallPanel({
   continuous = true,
   seekWhileDragging = false,
 }: PanelProps) {
+  const panelRef = useTimelineWheel(view === 'timeline')
   const length = safeDuration(duration)
   const interval = safeStep(step)
   const timeToPercent = (t: number) => (100 * t) / (length || 1)
@@ -136,6 +138,7 @@ export function WaterfallPanel({
   })
   return (
     <div
+      ref={panelRef}
       role="group"
       aria-label={label ?? (view === 'curves' ? 'Signal curves' : 'Phase timeline')}
       data-waterfall-panel=""

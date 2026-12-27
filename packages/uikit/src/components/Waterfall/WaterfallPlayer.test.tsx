@@ -821,3 +821,22 @@ it("bounds each player’s history independently", () => {
   expect(a.getSnapshot()[0].time).toBe(44);
   expect(b.getSnapshot()).toHaveLength(0);
 });
+
+it("zooms the timeline at the cursor and pans without seeking", () => {
+  const clock = render({ defaultView: "timeline" });
+  const surface = $(".wf-surface"), viewport = $(".wf-window");
+  Object.defineProperty(surface, "clientWidth", { get: () => parseFloat(surface.style.width) || 800 });
+  expect(wheel(surface, { ctrlKey: true, clientX: 400 })).toBe(true);
+  const width = surface.clientWidth;
+  expect(width).toBeGreaterThan(800);
+  expect(viewport.scrollLeft).toBeCloseTo((width - 800) / 2);
+  expect(wheel(surface, { altKey: true, clientX: 400 })).toBe(true);
+  expect(surface.clientWidth).toBeGreaterThan(width);
+  const left = viewport.scrollLeft;
+  expect(wheel(surface, { shiftKey: true, deltaY: 25 })).toBe(true);
+  expect(viewport.scrollLeft).toBeCloseTo(left + 25);
+  expect(wheel(surface, { deltaX: -10, deltaY: 0 })).toBe(true);
+  expect(viewport.scrollLeft).toBeCloseTo(left + 15);
+  expect(wheel(surface)).toBe(false);
+  expect(clock.onSeek).not.toHaveBeenCalled();
+});
