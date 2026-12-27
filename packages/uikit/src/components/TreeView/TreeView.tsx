@@ -563,9 +563,9 @@ export function TreeEntryItem<T extends TreeDataItem>({
                 label={item.label}
                 expanded={expandedItems?.has(item.id) ?? true}
                 onToggle={() => toggleItem(item.id)}
-                className="flex size-4 shrink-0 cursor-pointer items-center justify-center"
+                className="flex size-5 shrink-0 cursor-pointer items-center justify-center p-0"
                 iconClassName={cn(
-                  "size-3 opacity-50 transition-transform",
+                  "size-[1em] opacity-85 transition-transform",
                   item.disable && "text-uikit-muted",
                 )}
               />
