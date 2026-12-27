@@ -56,6 +56,16 @@ For one-line rows with independent selection and source links, see the
 [Compact tree list](/components/compact-tree-list) composition. It reuses these
 guides without introducing another tree data model.
 
+## Nested lists with icon rows
+
+Use `TreeBranchList` around the children of an icon row. Pass the distance
+from the parent row’s start edge to its icon slot as `parentIconInset` and
+the slot width as `parentIconSize`. Both accept CSS lengths, including CSS
+variables. For example, a 12px inset and an 18px slot place the children’s
+guide 21px from the start edge. Use the actual parent dimensions at each
+level, including any extra padding on child rows. The `step` on
+`TreeBranchGuides` can stay the same to keep the elbows a consistent length.
+
 ## Drawer entries with visible connections
 
 `TreeBranchGuides` shares the file tree’s rounded elbows with rows owned by another

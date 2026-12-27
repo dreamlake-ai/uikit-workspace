@@ -2,6 +2,7 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
+import { TreeBranchList } from "./TreeBranchList";
 import { TreeBranchGuides } from "./TreeBranchGuides";
 let root: ReturnType<typeof createRoot> | null = null;
 let container: HTMLDivElement;
@@ -45,4 +46,37 @@ it("uses an opaque strong token and no interaction target for emphasized drawers
 it("leaves roots and unresolved rows unconnected", () => {
   const el = render(<TreeBranchGuides />);
   expect(el.querySelector("[data-tree-elbow],[data-tree-trunk]")).toBeNull();
+});
+
+it("anchors each nested list to its own parent icon slot independently of elbow width", () => {
+  const el = render(
+    <TreeBranchList
+      parentIconInset="6px"
+      parentIconSize="18px"
+      aria-label="Sessions"
+    >
+      <li>
+        <TreeBranchGuides branch step={18} />
+        <TreeBranchList
+          parentIconInset="var(--child-inset)"
+          parentIconSize="16px"
+          aria-label="Agents"
+        >
+          <li>
+            <TreeBranchGuides branch step={18} />
+          </li>
+        </TreeBranchList>
+      </li>
+    </TreeBranchList>,
+  );
+  const [sessions, agents] = el.querySelectorAll("ul");
+  expect(sessions.style.marginInlineStart).toBe("calc(15px)");
+  expect(agents.style.marginInlineStart).toBe(
+    "calc(var(--child-inset) + 16px / 2)",
+  );
+  expect(agents.style.paddingInlineStart).toBe("0px");
+  expect(agents.getAttribute("aria-label")).toBe("Agents");
+  expect(
+    agents.querySelector<HTMLElement>("[data-tree-elbow]")!.style.width,
+  ).toBe("9px");
 });
