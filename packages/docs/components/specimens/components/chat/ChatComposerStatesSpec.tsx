@@ -11,6 +11,7 @@ export function ChatComposerStatesSpec() {
   const [queued, setQueued] = useState<string[]>([]);
   return (
     <div className="mx-auto grid w-full max-w-xl gap-2">
+      <p className="text-uikit-muted">Focus the composer to see its neutral inset outline.</p>
       <ChatBubble sender="You" source={request} />
       <ChatReply
         sender="Release reviewer"
