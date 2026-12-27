@@ -219,7 +219,7 @@ function showDirective(
             rel="noopener noreferrer"
             className={
               chip +
-              " inline-block max-w-full no-underline! hover:bg-uikit-ink-10 focus-visible:outline-2 focus-visible:outline-uikit-accent"
+              " inline-block max-w-full no-underline! hover:bg-uikit-ink-10 focus-visible:outline-2 focus-visible:outline-uikit-ink"
             }
           >
             {tag}

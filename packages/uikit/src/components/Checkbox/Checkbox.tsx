@@ -39,7 +39,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           aria-checked={indeterminate ? "mixed" : props["aria-checked"]}
           className={cn(
             "peer m-0 size-full appearance-none transition-none duration-0 rounded-[2px] border border-transparent bg-transparent p-0 text-[var(--uikit-accent)]",
-            "cursor-pointer enabled:hover:border-uikit-ink-50 focus-visible:border-[var(--uikit-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--uikit-accent)]",
+            "cursor-pointer enabled:hover:border-uikit-ink-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uikit-ink",
             "disabled:cursor-not-allowed forced-colors:appearance-auto",
             className,
           )}

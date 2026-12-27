@@ -71,7 +71,7 @@ const headerButton = (active: boolean) =>
     'font-uikit-mono text-uikit-10 uppercase tracking-uikit-wide',
     'transition-colors duration-100',
     active
-      ? 'border-uikit-accent text-uikit-accent'
+      ? 'border-uikit-faint text-uikit-accent'
       : 'border-uikit-faint text-uikit-muted hover:text-uikit-ink'
   )
 

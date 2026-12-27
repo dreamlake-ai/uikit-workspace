@@ -348,7 +348,7 @@ export function ChatComposer({
             )}
             <div
               data-chat-editor-surface=""
-              className="relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-accent"
+              className="relative min-w-0 rounded-[10px] bg-uikit-ink-5 px-[14px] pb-2.5 pt-3 text-uikit-ink has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-uikit-ink"
             >
               {inputTrailing != null && (
                 <div

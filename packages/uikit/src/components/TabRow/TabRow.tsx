@@ -298,7 +298,7 @@ const CSS =
   ".uikit-tab-row-controls{position:relative;z-index:1;flex:0 0 auto;margin-top:4px;margin-bottom:var(--uikit-document-inactive-inset,2px);display:flex;align-items:center;gap:2px}" +
   ".uikit-tab-row-compact .uikit-tab-row-controls{margin-top:0;margin-bottom:0;align-self:center}" +
   ".uikit-tab-row-item:focus-within .uikit-tab-row-item-x{width:16px;margin-right:0;opacity:.55}" +
-  ".uikit-tab-row-item button:focus-visible{outline:2px solid var(--uikit-accent);outline-offset:-2px}" +
+  ".uikit-tab-row-item button:focus-visible{outline:2px solid var(--ink, CanvasText);outline-offset:-2px}" +
   ".uikit-tab-row-scroll{position:relative;z-index:1;display:flex;align-items:flex-end;gap:2px;" +
   "flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}" +
   ".uikit-tab-row:has([data-panel-header-spread]) > .uikit-tab-row-scroll{flex:0 1 auto}" +

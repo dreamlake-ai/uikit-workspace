@@ -86,7 +86,7 @@ export function ReasoningBlock({
             <CollapsibleTrigger
               ref={button}
               aria-label={expanded ? toggleLabels.hide : toggleLabels.show}
-              className="shrink-0 whitespace-nowrap py-[3px] text-[10px] leading-[18px] underline underline-offset-[3px] hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
+              className="shrink-0 whitespace-nowrap py-[3px] text-[10px] leading-[18px] underline underline-offset-[3px] hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-ink"
             >
               {expanded ? toggleLabels.hide : toggleLabels.show}
             </CollapsibleTrigger>

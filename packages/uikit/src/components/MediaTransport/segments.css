@@ -73,7 +73,7 @@ button[data-transport-segment]:disabled {
   font-variant-numeric: tabular-nums;
 }
 [data-time-ruler]:focus-visible {
-  outline: 2px solid var(--wf-c0, #697ad6);
+  outline: 2px solid var(--fg, var(--ink, CanvasText));
   outline-offset: -2px;
 }
 [data-time-ruler][aria-disabled='true'] {
@@ -227,7 +227,7 @@ button[data-transport-segment]:disabled {
   scale: 1;
 }
 [data-slot='media-scrubber'] [data-slot='slider-thumb']:focus-visible {
-  outline: 2px solid var(--uikit-accent);
+  outline: 2px solid var(--ink, CanvasText);
   outline-offset: 2px;
 }
 [data-slot='media-scrubber']:has([data-disabled]) {

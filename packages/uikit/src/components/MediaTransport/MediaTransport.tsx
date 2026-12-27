@@ -52,7 +52,7 @@ export const TransportButton = forwardRef<HTMLButtonElement, TransportButtonProp
               'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[6px] border-0 bg-transparent p-0 outline-none',
               'text-uikit-ink opacity-75 transition-[opacity,background-color,color] duration-[120ms] ease-out',
               'hover:bg-uikit-ink-5 hover:opacity-100',
-              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:-outline-offset-2 focus-visible:opacity-100',
+              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:-outline-offset-2 focus-visible:opacity-100',
               'disabled:pointer-events-none disabled:opacity-35',
               '[&_svg]:shrink-0 [&_svg]:[stroke-linejoin:miter] [&_svg]:[stroke-linecap:square]',
               compact ? 'h-[24px] w-[24px]' : primary ? 'h-9 w-9' : 'h-[30px] w-[30px]',

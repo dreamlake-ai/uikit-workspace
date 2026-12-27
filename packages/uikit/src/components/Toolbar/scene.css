@@ -71,7 +71,7 @@
 }
 [data-toolbar-zoom] :is(button, [role="slider"]):focus-visible,
 [data-scene-toolbar] button:focus-visible {
-  outline: 2px solid var(--accent, #5487da);
+  outline: 2px solid var(--ink, CanvasText);
   outline-offset: -2px;
 }
 [data-toolbar-zoom="chevrons"] {
@@ -177,7 +177,7 @@
 }
 [data-canvas-block] > button[data-canvas-grip]:is(:hover, :focus-visible) { opacity: 1; }
 [data-canvas-block] button:focus-visible {
-  outline: 2px solid var(--accent, Highlight);
+  outline: 2px solid var(--ink, CanvasText);
   outline-offset: -2px;
 }
 [data-canvas-block][data-moving] { opacity: .45; }
@@ -188,10 +188,10 @@
   border-radius: 9px;
   pointer-events: none;
   background: color-mix(in srgb, var(--accent, Highlight) 9%, transparent);
-  outline: 1px dashed var(--accent, Highlight);
+  outline: 1px dashed var(--ink, CanvasText);
   outline-offset: -1px;
 }
 [data-canvas-slot][data-selected] {
   background: color-mix(in srgb, var(--accent, Highlight) 25%, transparent);
-  outline: 2px solid var(--accent, Highlight);
+  outline: 2px solid var(--ink, CanvasText);
 }

@@ -501,7 +501,7 @@ export function TreeFlow({
           ...(rootDropActive
             ? {
                 borderRadius: "calc(var(--radius) + 3px)",
-                outline: "1.5px solid var(--uikit-accent)",
+                outline: "1.5px solid var(--ink)",
                 outlineOffset: "-4px",
               }
             : null),
@@ -693,7 +693,7 @@ function FlowRow({
         "data-[source]:!opacity-55",
         // The row a move just landed. Rides on the ring, not the fill: the
         // fill already carries selection and the drop target.
-        "data-[just-moved]:[box-shadow:inset_0_0_0_1.5px_var(--uikit-accent)]",
+        "data-[just-moved]:[box-shadow:inset_0_0_0_1.5px_var(--ink)]",
         "transition-[background-color,box-shadow] duration-[200ms]",
         "data-[dim]:!opacity-45",
       )}
@@ -711,7 +711,7 @@ function FlowRow({
           ? {
               background:
                 "color-mix(in srgb, var(--uikit-accent) 7%, transparent)",
-              boxShadow: "inset 0 0 0 1.5px var(--uikit-accent)",
+              boxShadow: "inset 0 0 0 1.5px var(--ink)",
               color: "var(--ink)",
             }
           : null),

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Every kit control a keyboard user can Tab to paints the 2px accent ring on
+// Every kit control a keyboard user can Tab to paints the 2px neutral ring on
 // :focus-visible (WCAG 2.4.7). `outline-none` zeroes Tailwind v4's
 // --tw-outline-style, so a ring needs `outline-solid` as well as a width —
 // a class list with `focus-visible:outline-2` but no `outline-solid` paints
@@ -61,7 +61,7 @@ afterEach(() => {
 const RING = [
   "focus-visible:outline-solid",
   "focus-visible:outline-2",
-  "focus-visible:outline-uikit-accent",
+  "focus-visible:outline-uikit-ink",
 ];
 
 const noop = () => {};
