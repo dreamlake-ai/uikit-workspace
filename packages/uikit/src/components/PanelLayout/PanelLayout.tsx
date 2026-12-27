@@ -1160,7 +1160,7 @@ export const PanelLayout = forwardRef<PanelLayoutHandle, PanelLayoutProps>(
                 className={cn(
                   "fixed z-[9999] pointer-events-none rounded-[12px] opacity-[0.94] flex items-center justify-center gap-2",
                   "bg-[color-mix(in_srgb,var(--uikit-accent)_10%,var(--panel-bg))]",
-                  "border-[1.5px] border-[color-mix(in_srgb,var(--uikit-accent)_35%,transparent)]",
+                  "border-[1.5px] border-[color-mix(in_srgb,var(--ink)_35%,transparent)]",
                 )}
                 // left/top/width/height are runtime (dockRect or cursor coords);
                 // the transition is runtime-conditional on drag.target — both inline.

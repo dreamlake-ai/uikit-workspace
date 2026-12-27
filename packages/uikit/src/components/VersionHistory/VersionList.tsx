@@ -26,7 +26,7 @@ export function VersionList({ label, entries, selectedId, onSelect }: VersionLis
           variant="action"
           aria-pressed={entry.id === selectedId}
           onClick={() => onSelect(entry.id)}
-          className="flex min-w-0 flex-col items-start border border-uikit-faint py-2 text-left whitespace-normal aria-pressed:border-uikit-accent"
+          className="flex min-w-0 flex-col items-start border border-uikit-faint py-2 text-left whitespace-normal aria-pressed:bg-uikit-accent-soft"
           style={{ overflowWrap: 'anywhere' }}
         >
           <strong>{entry.title}</strong>

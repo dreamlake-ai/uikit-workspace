@@ -202,7 +202,7 @@ export function Divider({
       // leaving it transparent.
       className={cn(
         'relative flex-[0_0_auto] self-stretch flex items-center justify-center touch-none z-[1] bg-uikit-bg',
-        'outline-none focus-visible:ring-2 focus-visible:ring-uikit-accent focus-visible:ring-inset',
+        'outline-none focus-visible:ring-2 focus-visible:ring-uikit-ink focus-visible:ring-inset',
         isRow ? 'cursor-col-resize' : 'cursor-row-resize',
       )}
       // The thickness is the layout's `dividerPx`, the same value its geometry

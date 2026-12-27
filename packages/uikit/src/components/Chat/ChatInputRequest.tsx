@@ -169,7 +169,7 @@ function AnswerForm({
               key={choice.id}
               className={cn(
                 !disabled && !busy && chatItemStyle,
-                "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-uikit-13 has-checked:bg-uikit-ink-5 has-focus-visible:outline-2 has-focus-visible:outline-uikit-accent",
+                "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-uikit-13 has-checked:bg-uikit-ink-5 has-focus-visible:outline-2 has-focus-visible:outline-uikit-ink",
               )}
             >
               <input
@@ -234,7 +234,7 @@ function AnswerForm({
                     false,
                   );
                 }}
-                className="mt-1 block w-full resize-y rounded-md border border-uikit-faint bg-transparent px-2 py-2 text-uikit-13 text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
+                className="mt-1 block w-full resize-y rounded-md border border-uikit-faint bg-transparent px-2 py-2 text-uikit-13 text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-ink"
               />
             </label>
           )}

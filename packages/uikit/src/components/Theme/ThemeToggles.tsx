@@ -80,7 +80,7 @@ export function ThemeCycleToggle({
         "cursor-pointer outline-none transition-opacity",
         // `outline-solid`: `outline-none` zeroes Tailwind v4's outline-style
         // variable, so `outline-2` alone paints nothing.
-        "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:outline-offset-2",
+        "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:outline-offset-2",
         className,
       )}
       {...props}
@@ -101,7 +101,7 @@ export function ThemeCycleToggle({
 
 const toggleClass =
   "inline-flex items-center justify-center size-8 text-uikit-muted hover:bg-uikit-ink-5 hover:text-uikit-ink transition-colors cursor-pointer outline-none " +
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:-outline-offset-2";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:-outline-offset-2";
 
 function LiquidIcon({ on }: { on: boolean }) {
   return (

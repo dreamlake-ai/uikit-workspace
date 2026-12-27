@@ -78,7 +78,7 @@
 }
 .uikit-chat-resource-row
   :is(.uikit-chat-resource-link, .uikit-chat-resource-action):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink, CanvasText);
   outline-offset: -2px;
 }
 .uikit-chat-resource-row .uikit-chat-resource-link[aria-disabled="true"] {

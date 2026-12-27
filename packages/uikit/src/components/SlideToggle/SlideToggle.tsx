@@ -194,7 +194,7 @@ export const SlideToggle = forwardRef<HTMLButtonElement, SlideToggleProps>(
         />
         {face("right", right, splitX, right.w)}
         <style>{`
-        .uikit-slide-toggle:focus-visible{outline:2px solid var(--uikit-accent) !important;outline-offset:2px}
+        .uikit-slide-toggle:focus-visible{outline:2px solid var(--ink, CanvasText) !important;outline-offset:2px}
         @media(prefers-reduced-motion:reduce){.uikit-slide-toggle,.uikit-slide-toggle>span,.uikit-slide-toggle>div{transition:none !important}}
       `}</style>
       </button>

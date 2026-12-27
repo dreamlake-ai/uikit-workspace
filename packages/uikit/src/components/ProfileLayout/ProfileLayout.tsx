@@ -459,7 +459,7 @@ function AvatarEditSheet({
             "cursor-pointer rounded-lg border border-dashed px-3",
             "font-uikit-mono text-[11.5px] text-uikit-muted leading-normal tracking-uikit-snug",
             dragOver
-              ? "border-uikit-accent bg-uikit-accent-soft"
+              ? "border-uikit-faint bg-uikit-accent-soft"
               : "border-uikit-faint-dashed bg-[color-mix(in_srgb,var(--ink)_2%,transparent)]",
           )}
         >

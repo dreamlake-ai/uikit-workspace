@@ -30,7 +30,7 @@ export function SelectionRun({ className, ...props }: SelectionRunProps) {
       data-slot="selection-run"
       className={cn(
         "relative isolate z-[1] flex flex-col gap-0.5 rounded-[var(--radius)]",
-        "shadow-[0_0_0_2px_var(--uikit-accent)]",
+        "shadow-[0_0_0_2px_var(--ink)]",
         className,
       )}
       {...props}

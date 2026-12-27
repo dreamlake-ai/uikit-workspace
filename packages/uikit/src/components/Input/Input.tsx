@@ -74,7 +74,7 @@ export const InputRoot = forwardRef<HTMLInputElement, InputRootProps>(
       ? "bg-uikit-chip opacity-60 cursor-not-allowed"
       : state === "error"
         ? "bg-uikit-danger-8 has-[input:focus]:shadow-[inset_0_0_0_1px_var(--color-uikit-danger)]"
-        : "bg-uikit-chip has-[input:focus]:bg-uikit-bg has-[input:focus]:shadow-[inset_0_0_0_1px_var(--uikit-accent)]";
+        : "bg-uikit-chip has-[input:focus]:bg-uikit-bg has-[input:focus]:shadow-[inset_0_0_0_1px_var(--ink)]";
 
     return (
       <div

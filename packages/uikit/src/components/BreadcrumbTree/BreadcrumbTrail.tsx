@@ -42,7 +42,7 @@ export function hiddenAncestorCount(
 }
 
 const buttonClass =
-  "appearance-none border-0 outline-none bg-transparent p-0 mr-1 cursor-pointer rounded-[2px] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:outline-offset-2 font-normal leading-[1.1] -translate-y-px transition-[color,opacity] duration-[120ms] data-[leaf]:text-uikit-ink data-[leaf]:opacity-100 hover:text-uikit-accent hover:opacity-100";
+  "appearance-none border-0 outline-none bg-transparent p-0 mr-1 cursor-pointer rounded-[2px] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:outline-offset-2 font-normal leading-[1.1] -translate-y-px transition-[color,opacity] duration-[120ms] data-[leaf]:text-uikit-ink data-[leaf]:opacity-100 hover:text-uikit-accent hover:opacity-100";
 const separatorClass =
   "shrink-0 text-uikit-11 opacity-45 pr-1 select-none leading-none";
 

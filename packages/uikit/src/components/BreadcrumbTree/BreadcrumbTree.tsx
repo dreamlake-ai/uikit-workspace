@@ -144,7 +144,7 @@ function ChevronToggle({
       data-open={open || undefined}
       className={cn(
         "group/chev appearance-none border-0 outline-none bg-transparent ml-px p-0.5 rounded cursor-pointer",
-        "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:outline-offset-1",
+        "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:outline-offset-1",
         "inline-flex items-center transition-colors duration-[120ms]",
         "text-uikit-muted hover:text-uikit-accent data-[open]:text-uikit-accent",
       )}
@@ -259,7 +259,7 @@ function TreeRow({
           ? {
               background:
                 "color-mix(in srgb, var(--uikit-accent) 7%, transparent)",
-              boxShadow: "inset 0 0 0 1.5px var(--uikit-accent)",
+              boxShadow: "inset 0 0 0 1.5px var(--ink)",
               color: "var(--ink)",
             }
           : null),
@@ -1002,7 +1002,7 @@ export function BreadcrumbTree({
                             dropAllowed(depth, null)
                               ? {
                                   borderRadius: "calc(var(--radius) + 3px)",
-                                  outline: "1.5px solid var(--uikit-accent)",
+                                  outline: "1.5px solid var(--ink)",
                                   outlineOffset: "-5px",
                                 }
                               : undefined

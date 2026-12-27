@@ -471,7 +471,7 @@ function EventWaterfall({
                 aria-valuemin={minimum}
                 aria-valuemax={Number.isFinite(maximum) ? maximum : undefined}
                 aria-valuenow={effectiveWidth}
-                className="absolute inset-y-0 z-30 w-3 cursor-col-resize focus-visible:outline-2 focus-visible:outline-uikit-tone-blue"
+                className="absolute inset-y-0 z-30 w-3 cursor-col-resize focus-visible:outline-2 focus-visible:outline-uikit-ink"
                 style={{ left: effectiveWidth - 6 }}
                 onKeyDown={(event) => {
                   if (
@@ -526,7 +526,7 @@ function EventWaterfall({
             >
               {/* Timeline Ruler */}
               <div
-                className="sticky top-0 focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:-outline-offset-2"
+                className="sticky top-0 focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:-outline-offset-2"
                 {...(onTemporalCursorChange && {
                   role: "slider",
                   tabIndex: 0,
@@ -648,7 +648,7 @@ function EventWaterfall({
                           data-slot="waterfall-events"
                           data-waterfall-events={item.id}
                           className={cn(
-                            "relative h-[32px] w-full focus-visible:outline-2 focus-visible:outline-[#6879de] focus-visible:-outline-offset-2",
+                            "relative h-[32px] w-full focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:-outline-offset-2",
                             hov && "bg-uikit-tree-hover",
                             hoverRadiusClass,
                           )}

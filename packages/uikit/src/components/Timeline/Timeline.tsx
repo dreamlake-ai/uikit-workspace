@@ -109,7 +109,7 @@ export function Timeline({
       data-segmented={segments?.length && !invalid ? "" : undefined}
       aria-disabled={blocked || undefined}
       className={cn(
-        "min-w-0 w-full text-uikit-ink outline-none focus-visible:ring-2 focus-visible:ring-uikit-accent",
+        "min-w-0 w-full text-uikit-ink outline-none focus-visible:ring-2 focus-visible:ring-uikit-ink",
         className,
       )}
     >
@@ -201,7 +201,7 @@ export function Timeline({
             <PopoverTrigger
               disabled={blocked}
               aria-label="Playback speed"
-              className="h-[30px] min-w-11 shrink-0 rounded-[6px] border-0 bg-uikit-ink-5 px-2 text-xs tabular-nums text-uikit-ink outline-none focus-visible:ring-2 focus-visible:ring-uikit-accent"
+              className="h-[30px] min-w-11 shrink-0 rounded-[6px] border-0 bg-uikit-ink-5 px-2 text-xs tabular-nums text-uikit-ink outline-none focus-visible:ring-2 focus-visible:ring-uikit-ink"
             >
               {playbackRate}×
             </PopoverTrigger>
@@ -218,7 +218,7 @@ export function Timeline({
                       type="button"
                       aria-pressed={rate === playbackRate}
                       className={cn(
-                        "block w-full rounded px-3 py-2 text-left text-sm hover:bg-uikit-ink-5 focus-visible:outline-uikit-accent",
+                        "block w-full rounded px-3 py-2 text-left text-sm hover:bg-uikit-ink-5 focus-visible:outline-uikit-ink",
                         rate === playbackRate && "text-uikit-accent",
                       )}
                       onClick={() => {

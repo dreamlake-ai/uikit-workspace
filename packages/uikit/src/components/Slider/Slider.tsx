@@ -265,7 +265,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
             "transition-[transform,box-shadow] hover:cursor-ew-resize hover:scale-125 focus-visible:ring-2",
             disabled
               ? "pointer-events-none bg-uikit-ink-12"
-              : "bg-uikit-accent ring-uikit-accent/40",
+              : "bg-uikit-accent ring-uikit-ink/40",
           )}
           style={{ left: `${percent(v)}%` }}
         />

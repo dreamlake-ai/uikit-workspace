@@ -318,7 +318,7 @@ function UserBubble({
             type="button"
             aria-expanded={expanded}
             aria-controls={id}
-            className="min-h-7 pointer-coarse:min-h-9 rounded px-1 font-uikit-mono text-uikit-11 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent"
+            className="min-h-7 pointer-coarse:min-h-9 rounded px-1 font-uikit-mono text-uikit-11 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-ink"
             onClick={() => setExpanded(!expanded)}
           >
             {expanded ? "Show less" : "Show all"}

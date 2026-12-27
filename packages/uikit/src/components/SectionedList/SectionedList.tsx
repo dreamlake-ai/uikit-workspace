@@ -91,7 +91,7 @@ export function ListShowMore({
       {...props}
       data-sectioned-list-row=""
       className={cn(
-        'flex min-h-8 w-full items-center rounded-lg px-1.5 text-left text-uikit-12 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-accent disabled:opacity-50',
+        'flex min-h-8 w-full items-center rounded-lg px-1.5 text-left text-uikit-12 text-uikit-muted hover:text-uikit-ink focus-visible:outline-2 focus-visible:outline-uikit-ink disabled:opacity-50',
         className
       )}
     >

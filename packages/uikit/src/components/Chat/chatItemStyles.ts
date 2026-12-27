@@ -1,6 +1,6 @@
 /** Local pointer feedback and the same inset keyboard ring for chat rows and chips. */
 export const chatFocusStyle =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-uikit-accent";
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-uikit-ink";
 
 /** All filled Chat rows share the HoverSlider of their nearest surface. */
 export const chatHoverItem =

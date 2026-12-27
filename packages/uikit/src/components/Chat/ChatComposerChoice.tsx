@@ -244,7 +244,7 @@ export function ChatComposerChoice({
               aria-label="Back"
               title="Back"
               onClick={onBack}
-              className="sticky -top-1.5 z-10 flex min-h-8 w-full items-center gap-1.5 rounded-md bg-uikit-panel px-2 py-1.5 text-start text-uikit-12 font-medium hover:text-uikit-accent focus-visible:outline-uikit-accent"
+              className="sticky -top-1.5 z-10 flex min-h-8 w-full items-center gap-1.5 rounded-md bg-uikit-panel px-2 py-1.5 text-start text-uikit-12 font-medium hover:text-uikit-accent focus-visible:outline-uikit-ink"
             >
               <ChevronLeft size={14} aria-hidden="true" />
               <span className="min-w-0 truncate">{label}</span>

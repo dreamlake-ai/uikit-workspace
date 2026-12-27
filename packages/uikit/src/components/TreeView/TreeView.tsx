@@ -341,7 +341,7 @@ export function TreeEntryItem<T extends TreeDataItem>({
   // Selection visuals:
   //  - lone selected LEAF  → solid system-blue fill + white text
   //  - everything else selected (a run of ≥2, a group, or a group's indirect
-  //    descendants) → a 2px accent ring tracing the merged block's outer edges
+  //    descendants) → a 2px neutral ring tracing the merged block's outer edges
   //    (inner joined edges cleared) with the row background left unchanged.
   // In 'row' group-selection mode a selected GROUP also counts as a lone
   // row (there is no subtree block for it to anchor), so it takes the same

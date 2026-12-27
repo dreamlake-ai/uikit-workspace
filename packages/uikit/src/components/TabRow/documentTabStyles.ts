@@ -42,6 +42,6 @@ export const documentTabStyles = `
 .uikit-document-tab-end:empty{display:none}
 .uikit-document-tab-close{display:inline-flex;align-self:center;align-items:center;justify-content:center;flex:0 0 16px;width:16px;height:16px;box-sizing:border-box;border:0;border-radius:4px;padding:0;background:transparent;color:var(--uikit-muted);opacity:.65;cursor:pointer}
 .uikit-document-tab-close:hover{opacity:1;color:oklch(59% .18 25);background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.uikit-document-tab:focus-visible,.uikit-document-tab-label:focus-visible,.uikit-document-tab-close:focus-visible{outline:2px solid var(--uikit-accent);outline-offset:-2px}
+.uikit-document-tab:focus-visible,.uikit-document-tab-label:focus-visible,.uikit-document-tab-close:focus-visible{outline:2px solid var(--ink, CanvasText);outline-offset:-2px}
 @media(prefers-reduced-motion:reduce){.uikit-document-tab{transition:none}}
 `;

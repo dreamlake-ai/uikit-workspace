@@ -171,7 +171,7 @@ function UnderlineTabItem({
         // label (no side padding), so an inset ring would cut the glyphs; it
         // sits 2px out instead, which clears the label and lands just under
         // the sliding indicator rather than on it.
-        "outline-none rounded-[2px] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:outline-offset-2 focus-visible:opacity-100",
+        "outline-none rounded-[2px] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:outline-offset-2 focus-visible:opacity-100",
         "transition-[color,opacity] duration-[120ms]",
         underlineSizeMap[size],
         // Color: muted by default, ink when active.
@@ -437,7 +437,7 @@ function TabsData({
             className={cn(
               "relative z-[1] inline-flex items-center justify-center cursor-pointer select-none",
               "appearance-none border-0 bg-transparent outline-none",
-              "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-accent focus-visible:-outline-offset-2",
+              "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-uikit-ink focus-visible:-outline-offset-2",
               "text-uikit-muted data-[active]:text-uikit-ink",
               "transition-colors duration-[160ms]",
             )}

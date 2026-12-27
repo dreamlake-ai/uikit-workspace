@@ -34,7 +34,7 @@ const VARIANTS: ButtonVariant[] = [
 const RING = [
   "focus-visible:outline-solid",
   "focus-visible:outline-2",
-  "focus-visible:outline-uikit-accent",
+  "focus-visible:outline-uikit-ink",
 ];
 
 it.each(VARIANTS)("%s paints a keyboard focus ring", (variant) => {
