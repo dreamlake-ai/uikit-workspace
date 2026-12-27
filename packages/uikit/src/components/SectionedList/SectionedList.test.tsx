@@ -127,3 +127,22 @@ it('clears the internal hover ref even when an external React 19 callback owns c
     spy.mockRestore()
   }
 })
+
+it('tracks plain CollectionRows by default, and leaves a caller selector in charge', () => {
+  const view = (rowSelector?: string) =>
+    act(() =>
+      root.render(
+        <SectionedList rowSelector={rowSelector}>
+          <ListSection title="Inbox" end="2" footer={<span>more</span>}>
+            <div data-collection-item="">Row</div>
+          </ListSection>
+        </SectionedList>,
+      ),
+    )
+  view()
+  const list = host.querySelector('[data-sectioned-list]')!
+  expect(list.hasAttribute('data-collection-hover')).toBe(true)
+  expect(host.querySelector('section')!.textContent).toBe('Inbox2Rowmore')
+  view('[data-wrapper]')
+  expect(list.hasAttribute('data-collection-hover')).toBe(false)
+})
