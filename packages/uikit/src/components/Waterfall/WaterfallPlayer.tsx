@@ -1,3 +1,4 @@
+import { usePanelBounds } from "./hooks/usePanelBounds";
 import { createPortal } from "react-dom";
 import {
   memo,
@@ -75,10 +76,12 @@ export interface WaterfallPlayerProps
   playback: WaterfallPlayback;
   /** Attach the transport to the panel or leave a gap for a separate control bar. */
   transport?: "attached" | "detached";
-  /** Height of the open player. Rows scroll inside the plot. Folding releases the space. */
+  /** Open height for curves, upper bound for fixed-height timeline rows. */
   height?: CSSProperties["height"];
   /** Drag the top edge for a bottom dock, or the bottom edge for an inline player. */
   resizeEdge?: "top" | "bottom";
+  /** Optional drag limit in pixels for a player inside a smaller host. */
+  resizeMaxHeight?: number;
   /** Fold the panel independently from switching Curves and Timeline. */
   disclosure?: {
     expanded: boolean;
@@ -160,6 +163,7 @@ export function WaterfallPlayer({
   transport = "detached",
   height,
   resizeEdge,
+  resizeMaxHeight,
   signals = empty,
   groups = empty,
   disclosure,
@@ -246,13 +250,15 @@ export function WaterfallPlayer({
   const curves = active === "curves";
   const size = resizeEdge && sizes[active];
   const fixed = panelOpen && (size != null || height != null);
-  const min = curves ? 145 : 112;
+  const { min, max, current } = usePanelBounds(
+    shell,
+    !!resizeEdge && panelOpen,
+    !curves,
+    resizeMaxHeight,
+  );
   const sign = resizeEdge === "top" ? -1 : 1;
   function resize(value: number) {
-    const next = Math.max(
-      min,
-      Math.min(Math.round(value), Math.floor(window.innerHeight * 0.75)),
-    );
+    const next = Math.max(min, Math.min(Math.round(value), max));
     setSizes((prev) => ({ ...prev, [active]: next }));
   }
   const clock: WaterfallTimeProps = {
@@ -401,7 +407,7 @@ export function WaterfallPlayer({
         fixed
           ? {
               height:
-                size != null ? `clamp(${min}px, ${size}px, 75vh)` : height,
+                size != null ? Math.max(min, Math.min(size, max)) : height,
             }
           : undefined
       }
@@ -418,13 +424,9 @@ export function WaterfallPlayer({
           tabIndex={0}
           aria-label="Resize Waterfall"
           aria-orientation="horizontal"
-          aria-valuemin={min}
-          aria-valuemax={
-            typeof window === "undefined"
-              ? 1000
-              : Math.max(min, Math.floor(window.innerHeight * 0.75))
-          }
-          aria-valuenow={size ?? shell.current?.offsetHeight ?? min}
+          aria-valuemin={Math.min(min, current)}
+          aria-valuemax={Math.max(max, current)}
+          aria-valuenow={current}
           title="Drag to resize · Double-click to reset"
           className="wf-resizer"
           data-edge={resizeEdge}

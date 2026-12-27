@@ -38,7 +38,14 @@ later. A gripper value of 1 means fully open, shown here as 100%.
 Drag the progress bar above Play, even with the panel folded. Hover over
 the left camera or tab to its video button to see the orange ray.
 Select the button to keep the ray and the field of view visible while you scrub.
-Drag the top edge of the panel to resize it. Double-click the edge to reset it.
+
+**Resize the panel.** Drag the handle above the ruler. The stage blocks stay
+32 px high. Drag down to see fewer tracks, then scroll to the other tracks.
+The ruler stays in view. Drag back up to show all the tracks. The panel stops
+at the last one. Double-click the handle to restore the initial height.
+
+You can also focus the handle and use **↑** and **↓**. **Home** and **End**
+select the minimum and maximum heights. Your playback time stays the same.
 
 **Open a topic.** Select **L Position** to focus its plot. Use the back
 button in the path row to return. The chevron beside the name opens the
@@ -297,8 +304,9 @@ leave playback paused until the user presses **Play**.
 | `searchable` | Show the signal filter. Defaults to true. |
 | `transportHost` | A DOM element for the floating controls. Set `disclosure.scrubber` to keep the progress bar visible while the panel is open or folded. |
 | `resizeEdge` | Set `"top"` for a bottom dock or `"bottom"` for an inline panel. Each view remembers its own height. |
+| `resizeMaxHeight` | Optional limit in CSS pixels for the drag and keyboard controls. Use the available space in the cell to leave room for the scene. |
 | `transport` | `"attached"` shares the panel border. `"detached"` places the controls above the panel with a gap and is the default. |
-| `height` | Height of the expanded player in pixels or CSS units. Extra rows scroll inside the panel. Give the parent a fixed height to keep the page steady when you fold it. |
+| `height` | Initial height for Curves and upper limit for Timeline, in pixels or CSS units. Extra rows scroll inside the panel. Give the parent a fixed height to keep the page steady when you fold it. |
 | `keyboard` | Set to false when a containing player handles shortcuts. The focused ruler still handles its own keys. |
 
 ## Plot a run

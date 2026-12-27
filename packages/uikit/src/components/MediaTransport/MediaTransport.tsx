@@ -327,7 +327,7 @@ export interface MediaKeyHandlers {
   onSkip?: (to: 'start' | 'end') => void
 }
 
-function isTyping(target: EventTarget | null) {
+function ownsShortcut(target: EventTarget | null) {
   const el = target as HTMLElement | null
   if (!el) return false
   const tag = el.tagName
@@ -336,14 +336,15 @@ function isTyping(target: EventTarget | null) {
     tag === 'TEXTAREA' ||
     tag === 'SELECT' ||
     el.isContentEditable ||
-    el.getAttribute?.('role') === 'slider'
+    el.getAttribute?.('role') === 'slider' ||
+    el.getAttribute?.('role') === 'separator'
   )
 }
 
 /**
  * Space / ← → / Home End for one player, only while focus is inside `ref`'s
  * element (so two players on a page never both react, and typing elsewhere is
- * never hijacked). Buttons inside keep their own Space; sliders keep arrows.
+ * never hijacked). Buttons inside keep their own Space; sliders and resize handles keep their navigation keys.
  */
 export function useMediaKeys(
   ref: RefObject<HTMLElement | null>,
@@ -354,7 +355,7 @@ export function useMediaKeys(
     if (!el) return
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
-      if (isTyping(e.target)) return
+      if (ownsShortcut(e.target)) return
       const onButton = (e.target as HTMLElement | null)?.closest?.('button')
       if (e.key === ' ' && onTogglePlay && !onButton) {
         e.preventDefault()
