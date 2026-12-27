@@ -1,0 +1,31 @@
+/* Status-stack-only motion. The shared CollectionMotion sheet owns the fan
+   value (0 rest, 0.4 hover and focus hint, 1 open). This sheet eases that value
+   so the hint is clearly visible and the open state spreads only a bit more,
+   and fades the outcome mark while the group is open. */
+.uikit-stack-motion[data-status-stack] {
+  /* 0 → 0, 0.4 → 0.4, 1 → 0.64 */
+  --uikit-stack-fan-eased: calc(
+    var(--uikit-stack-fan, 0) - max(0, var(--uikit-stack-fan, 0) - 0.4) * 0.6
+  );
+  overflow: visible;
+}
+.uikit-stack-motion[data-status-stack] [data-stack-layer] {
+  transition: transform 180ms ease-out;
+}
+.uikit-stack-motion[data-status-stack] [data-status-badge] {
+  opacity: 1;
+  transition:
+    transform 180ms ease-out,
+    opacity 180ms ease-out;
+}
+/* Open or selected: the layers hold their wider fan and the mark fades away
+   rather than growing; the children now carry the outcome. */
+.uikit-stack-motion[data-status-stack][data-open="true"] [data-status-badge] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uikit-stack-motion[data-status-stack] [data-stack-layer],
+  .uikit-stack-motion[data-status-stack] [data-status-badge] {
+    transition: none;
+  }
+}
