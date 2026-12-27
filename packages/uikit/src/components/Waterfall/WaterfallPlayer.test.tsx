@@ -594,6 +594,99 @@ it.each([true, false])(
   },
 );
 
+it.each([true, false])(
+  "keeps a drag while the recording grows when seekWhileDragging=%s",
+  (live) => {
+    const onSeek = vi.fn();
+    const show = (props: { duration: number; disabled?: boolean }) =>
+      act(() =>
+        root.render(
+          <WaterfallTimeline
+            phases={phases}
+            currentTime={0}
+            onSeek={onSeek}
+            seekWhileDragging={live}
+            {...props}
+          />,
+        ),
+      );
+    show({ duration: 10 });
+    const axis = $("[data-time-ruler]");
+    $(".wf-surface").setPointerCapture = vi.fn();
+    vi.spyOn(axis, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      width: 1000,
+    } as DOMRect);
+    const point = (type: string, x: number) =>
+      act(() => {
+        const e = new MouseEvent(type, { bubbles: true, clientX: x });
+        Object.assign(e, { pointerId: 1, pointerType: "mouse" });
+        axis.dispatchEvent(e);
+      });
+    const shown = () => $("[data-slot=waterfall-readout]").textContent;
+
+    // The next movement reads the new scale.
+    point("pointerdown", 600);
+    point("pointermove", 500);
+    show({ duration: 12 });
+    expect(shown()).toBe("5.000s");
+    point("pointermove", 250);
+    expect(shown()).toBe("3.000s");
+    point("pointerup", 250);
+    expect(onSeek).toHaveBeenLastCalledWith(3);
+    expect(onSeek).toHaveBeenCalledTimes(live ? 3 : 1);
+
+    // A pointer that rests keeps the time it chose, within the recording.
+    onSeek.mockClear();
+    point("pointerdown", 500);
+    show({ duration: 20 });
+    point("pointerup", 500);
+    expect(onSeek.mock.calls).toEqual([[6]]);
+    onSeek.mockClear();
+    point("pointerdown", 500);
+    show({ duration: 8 });
+    point("pointerup", 500);
+    expect(onSeek).toHaveBeenLastCalledWith(8);
+
+    // A player that is disabled on the way ends the drag.
+    onSeek.mockClear();
+    point("pointerdown", 500);
+    show({ duration: 8, disabled: true });
+    show({ duration: 8 });
+    point("pointermove", 250);
+    point("pointerup", 250);
+    expect(onSeek.mock.calls).toEqual(live ? [[4]] : []);
+  },
+);
+
+it("drops a hover when the recording grows, because its pixel means another time", () => {
+  const show = (duration: number) =>
+    act(() =>
+      root.render(
+        <WaterfallTimeline
+          phases={phases}
+          currentTime={1}
+          duration={duration}
+          onSeek={vi.fn()}
+        />,
+      ),
+    );
+  show(10);
+  const axis = $("[data-time-ruler]");
+  vi.spyOn(axis, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    width: 1000,
+  } as DOMRect);
+  act(() => {
+    const e = new MouseEvent("pointermove", { bubbles: true, clientX: 500 });
+    Object.assign(e, { pointerId: 1, pointerType: "mouse" });
+    axis.dispatchEvent(e);
+  });
+  expect($("[data-slot=waterfall-readout]").textContent).toBe("5.000s");
+  show(12);
+  expect($("[data-slot=waterfall-readout]").textContent).toBe("1.000s");
+});
+
 it("finds an interpolation fraction on uneven clocks without changing measured readings", () => {
   const time = new Float64Array([0, 0.04, 0.12, 0.5]);
   const middle = sampleSpan(time, 0.08)!;
