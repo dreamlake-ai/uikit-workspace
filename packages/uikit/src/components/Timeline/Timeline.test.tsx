@@ -160,8 +160,8 @@ it("keeps the source frame on the shared ruler when the first frame is nonzero",
   expect(ruler.getAttribute("aria-valuemin")).toBe("940");
   expect(ruler.getAttribute("aria-valuemax")).toBe("960");
   expect(ruler.querySelector("[data-slot=waterfall-readout]")!.textContent).toBe("Frame 950");
-  const track = container.querySelector<HTMLElement>(".wf-surface")!;
-  expect(track.style.getPropertyValue("--wf-position")).toBe("50%");
+  const cursor = container.querySelector<HTMLElement>(".wf-cursor")!;
+  expect(cursor.style.getPropertyValue("--wf-position")).toBe("50%");
   key(ruler, "ArrowRight");
   expect(props.onValueChange).toHaveBeenCalledExactlyOnceWith(951);
   key(ruler, "Home");
