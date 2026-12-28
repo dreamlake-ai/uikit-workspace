@@ -1722,7 +1722,7 @@
 }
 .wf-player .wf-user-trigger {
   color: color-mix(in srgb, var(--wf-c2) 95%, transparent);
-  margin-right: 12px;
+  margin-right: 4px;
 }
 .wf-panel[data-view='curves'] .wf-user-trigger { padding-left: 12px; }
 .wf-user-trigger > span, .wf-user-mark > span, .wf-user-hint {
