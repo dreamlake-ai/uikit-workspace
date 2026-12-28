@@ -253,7 +253,9 @@ export const DialSliderInput: React.FC<DialNumInputProps> = ({
     min,
     max,
     step,
-    className: "flex-1 pl-1.5",
+    // Margin, not padding: handles are placed from the padding box, so with
+    // padding the handle would sit beside the track at the minimum.
+    className: "flex-1 ml-1.5",
   };
 
   return (

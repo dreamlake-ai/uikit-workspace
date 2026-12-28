@@ -21,7 +21,22 @@ so a single-thumb slider holds one entry and a range holds two. Pointer drag
 and arrow-key stepping are built in. Click the track to focus the nearest thumb.
 Use Home and End to reach the limits, even when the final step is shorter.
 
-The thumb keeps its accent fill. Keyboard focus adds a translucent ink ring.
+The thumb is an upright bar, 8px wide and 18px tall with 3px corners, centered
+on its value. It has the shape of the playback handle in
+[MediaScrubber](/components/media-transport/). It keeps its accent fill, grows by a
+quarter on hover, and turns gray when disabled. Keyboard focus adds a
+translucent ink ring that follows the bar.
+
+The bar takes the pointer over an invisible area 16px wide. Give the slider a
+height, such as `className="h-7"`, to make the whole row draggable. In a slider with a height
+below 18px, the bar shrinks to fit, down to 14px.
+
+To resize the bar, set these CSS variables on the slider or on any parent:
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `--uikit-slider-handle-width` | `8px` | Width of the bar. |
+| `--uikit-slider-handle-height` | `18px`, or less in a low slider | Height of the bar. |
 
 ## Basic
 

@@ -18,6 +18,8 @@ selects a step, supply `onSegmentSelect`. You can reuse the segment list
 with [Media Transport](/components/media-transport/#name-the-steps).
 If you also need to inspect curves, use [Waterfall](/components/waterfall/#compare-measurements-with-commands) with sample times in seconds.
 
+Keyboard focus uses a neutral ring on the timeline controls. Track colors still identify the data.
+
 ## Keyboard controls
 
 Press Space to play or pause. Use the arrow keys to step through the clip.

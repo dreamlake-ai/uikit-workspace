@@ -73,6 +73,9 @@ Every control is one `DialSchema`. The most commonly used fields:
 
 The lock toggle on locked inputs uses lucide `LockKeyhole` / `LockOpen` at the default stroke (2).
 
+Sliders use the upright [Slider](/components/slider/) handle. At the minimum, the
+handle sits on the left end of the track.
+
 ### Supported `dtype` values
 
 | `dtype`                                          | Renders                                                                                           |

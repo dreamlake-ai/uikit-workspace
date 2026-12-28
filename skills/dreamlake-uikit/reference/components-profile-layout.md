@@ -4,6 +4,8 @@ A full-page profile layout: sticky top bar with animated tabs, a fixed left
 rail with personal info, and a scrollable main column. The top bar gains
 frosted-glass styling and reveals the tab strip on scroll.
 
+The selected item uses a tinted fill and the same faint border as the other items.
+
 ## Layout zones
 
 ```

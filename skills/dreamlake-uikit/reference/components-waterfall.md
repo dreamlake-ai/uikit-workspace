@@ -4,6 +4,8 @@ Use Waterfall to see what several parts of a robot were doing at the
 same instant. You can follow a command from the controller to the gripper,
 then open one joint and see how it moved.
 
+A pinned camera keeps a highlighted icon and background without a border. Keyboard focus on the time ruler and divider uses the foreground color.
+
 ## Compare measurements with commands
 
 **How far behind is the left gripper?** At **2.60 s**, it’s **69% open**.

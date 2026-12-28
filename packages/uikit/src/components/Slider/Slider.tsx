@@ -253,16 +253,26 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
           data-slot="slider-thumb"
           onKeyDown={onKeyDown(i)}
           className={cn(
-            "absolute size-2 -translate-x-1/2 shrink-0 rounded-full outline-none",
-            // No halo on hover. At 8px the thumb is half what it was, and a
-            // 4px translucent ring doubled its footprint the moment the
-            // pointer arrived — the dot grew a second, softer dot around it.
-            // A small scale says the same thing without adding a shape.
+            // The upright rounded bar of the playback handles (MediaScrubber's
+            // is 8 by 18px with 3px corners). Override the size on the slider
+            // or any ancestor with the two CSS variables.
+            //
+            // In a slider with a height of its own (100% here) below 18px, the
+            // bar shrinks with it, down to 14px. A slider without a height is
+            // only as tall as its 2px track, which says nothing about the
+            // room around it: the `min(...)` term keeps the full 18px there.
+            "absolute w-[var(--uikit-slider-handle-width,8px)] h-[var(--uikit-slider-handle-height,max(clamp(14px,100%,18px),min(18px,(8px_-_100%)*999)))] -translate-x-1/2 shrink-0 rounded-[3px] outline-none",
+            // An invisible 16px wide area around the bar takes the pointer. A
+            // taller slider (`h-7`) already catches it over its full height
+            // through the root.
+            "before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-4 before:w-4 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
+            // No halo on hover: a translucent ring would double the footprint
+            // the moment the pointer arrives. A small scale says the same
+            // thing without adding a shape.
             //
             // focus-visible keeps a ring, because a keyboard user gets no
-            // cursor and no hover: it drops to ring-2 so it stays in the same
-            // proportion to the thumb that ring-4 had at 16px.
-            "transition-[transform,box-shadow] hover:cursor-ew-resize hover:scale-125 focus-visible:ring-2",
+            // cursor and no hover. It follows the bar's rounded corners.
+            "transition-[scale,box-shadow] hover:cursor-ew-resize hover:scale-125 focus-visible:ring-2",
             disabled
               ? "pointer-events-none bg-uikit-ink-12"
               : "bg-uikit-accent ring-uikit-ink/40",

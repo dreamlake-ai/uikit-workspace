@@ -22,3 +22,5 @@ import { VersionDiff, VersionList } from "@dreamlake/uikit";
   ]}
 />
 ```
+
+A selected version uses a tinted fill and the same border as the other versions.

@@ -9,6 +9,8 @@ hover and selection tints remain continuous across the row. Metadata yields to
 visible actions without changing the row width; there is no page-colored patch
 behind the button, including in dark mode.
 
+Keyboard focus outlines the row in the theme’s ink color. Selection keeps its own row fill.
+
 ## Compact connected rows
 
 `CollectionRow compact` uses 32px single-line geometry when `detail` is omitted.
