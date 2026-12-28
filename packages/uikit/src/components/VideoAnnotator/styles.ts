@@ -81,7 +81,7 @@ export const CSS = `
 
 /* Shared scrub bar — a slim static progress rail that sits BELOW the video
    stage (design .lab-video__scrub): a 3px track, a played fill, and a small
-   round knob that only appears on hover/drag. Inset 8px from the left/right
+   upright handle that only appears on hover/drag. Inset 8px from the left/right
    edges so the rail clears the video corners (design .lab-video__scrub). */
 .va-seek{position:relative;display:flex;align-items:center;height:11px;margin:-6px 8px 0;
   flex:none;cursor:pointer;touch-action:none}
@@ -90,10 +90,12 @@ export const CSS = `
 .va-seek-buf{position:absolute;left:0;top:0;bottom:0;border-radius:2px;
   background:color-mix(in srgb, var(--va-text) 26%, var(--va-panel))}
 .va-seek-fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--va-scrub-fill)}
-.va-seek-thumb{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:999px;
+.va-seek-thumb{position:absolute;top:50%;translate:-50% -50%;border-radius:3px;
+  width:var(--uikit-slider-handle-width,8px);height:var(--uikit-slider-handle-height,14px);
   background:var(--va-scrub-knob);opacity:0;
   transition:opacity .12s ease,transform .12s ease,box-shadow .12s ease;pointer-events:none}
-/* Matched to the kit Slider: 8px, +2px on hover and drag, and only while
+/* Matched to the kit Slider: 8px wide, and 14px tall because this
+   rail is a low row. A quarter larger on hover and drag, and only while
    dragging a 2px ring at accent 20% (1.6px before the 1.25 scale). No halo. */
 .va-seek:hover .va-seek-thumb{opacity:1;transform:scale(1.25)}
 .va-seek:active .va-seek-thumb{opacity:1;transform:scale(1.25);

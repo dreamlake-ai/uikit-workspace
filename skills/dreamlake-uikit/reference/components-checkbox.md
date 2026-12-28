@@ -3,7 +3,7 @@
 A native checkbox for independent choices. At rest, the checked state shows only
 an accent-colored checkmark; the unchecked state reserves the same space without
 a ballot-box outline. Hover reveals the box. Keyboard focus reveals the box and
-an accent focus ring. There is no fill or fade animation.
+a neutral focus ring. There is no fill or fade animation.
 
 ## Labels and input behavior
 

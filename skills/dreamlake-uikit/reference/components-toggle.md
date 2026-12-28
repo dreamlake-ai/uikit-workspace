@@ -70,7 +70,7 @@ colour, and 2.5:1 against white besides.
 `PillRadio` is a `radiogroup` of real `role="radio"` buttons: one tab stop for
 the group, arrow keys to move within it, and selection follows focus.
 `ChipMulti` is a row of independent toggles carrying `aria-pressed`, so each is
-its own tab stop. Focus draws an inset accent outline, matching `TabRow` — an
+its own tab stop. Focus draws an inset neutral outline, matching `TabRow` — an
 offset ring around a 24px pill collides with its neighbours in a wrapping row.
 
 ### `PillRadio` / `ChipMulti`
@@ -87,7 +87,7 @@ Native `<div>` attributes are forwarded to the wrapping row on both.
 ### Keyboard focus
 
 `Toggle` and each `ToggleButton` segment show the kit's focus ring — a 2px
-`--uikit-accent` outline, inset so it stays inside the segment track — on
+`--ink` outline, inset so it stays inside the segment track — on
 **keyboard** focus only (`:focus-visible`). The pill rows' outline needs
 `outline-solid` alongside `outline-2`: `outline-none` zeroes Tailwind v4's
 outline-style variable, and without it the ring painted nothing.
