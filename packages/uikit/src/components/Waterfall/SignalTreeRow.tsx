@@ -91,6 +91,7 @@ export const SignalTreeRow = memo(function SignalTreeRow({
           <TreeDisclosure
             label={label}
             className="wf-disclosure"
+            iconSize={16}
             expanded={expanded}
             onToggle={() => toggle(id)}
           >

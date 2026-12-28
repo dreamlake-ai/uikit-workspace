@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { TimelineRange } from './useTimelineWheel'
+import { useContext, memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronUp } from 'lucide-react'
 import { Badge } from '../Badge'
 import { Popover, PopoverContent, PopoverTrigger } from '../Popover'
@@ -80,6 +81,7 @@ export const UserActionRow = memo(function UserActionRow({ actions, duration, di
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
+  const range = useContext(TimelineRange)
   const groups = useMemo(() => layout(events,duration,width), [events,duration,width])
   const current = events.at(-1)?.run
   const jump = (event: UserAction) => {
@@ -90,7 +92,7 @@ export const UserActionRow = memo(function UserActionRow({ actions, duration, di
     <div className="wf-user-row" data-user-actions="" role="group" aria-label="User actions">
       <Popover showArrow={false} side="top" align="start" open={open} onOpenChange={setOpen}>
         <PopoverTrigger className="wf-user-trigger" aria-label="User actions">
-          <span>User actions</span><ChevronUp aria-hidden size={12} />
+          <span>User actions</span><ChevronUp aria-hidden size={16} />
         </PopoverTrigger>
         <PopoverContent className="wf-user-log" aria-label="User action history">
           <strong>User actions</strong>
@@ -114,7 +116,7 @@ export const UserActionRow = memo(function UserActionRow({ actions, duration, di
       <div className="wf-user-track" ref={track}>
         {!events.length && <span className="wf-user-hint">{actions.hint}</span>}
         <TooltipProvider>
-          {groups.map(({x,items},index) => {
+          {groups.filter(g => g.x >= width * range.start && g.x <= width * range.end).map(({x,items},index) => {
             const first = items[0]
             const space = (groups[index+1]?.x ?? width) - x
             const count = items.length

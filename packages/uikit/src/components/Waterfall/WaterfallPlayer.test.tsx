@@ -777,6 +777,7 @@ it("isolates a signal and restores its siblings without seeking", () => {
 
 it("returns to an expanded vector, then collapses only that vector", () => {
   const playback = render();
+  expect($('.wf-disclosure > svg').getAttribute('width')).toBe('16');
   act(() => $('.wf-disclosure').click());
   const axis = $('[data-axis-label] .wf-solo');
   act(() => axis.click());
@@ -820,4 +821,64 @@ it("bounds each player’s history independently", () => {
   expect(a.getSnapshot()).toHaveLength(256);
   expect(a.getSnapshot()[0].time).toBe(44);
   expect(b.getSnapshot()).toHaveLength(0);
+});
+
+it("zooms the timeline at the cursor and pans without seeking", () => {
+  const clock = render({ defaultView: "timeline" });
+  const surface = $(".wf-surface"), viewport = $(".wf-window");
+  Object.defineProperty(surface, "clientWidth", { get: () => parseFloat(surface.style.width) || 800 });
+  expect(wheel(surface, { ctrlKey: true, clientX: 400 })).toBe(true);
+  const width = surface.clientWidth;
+  expect(width).toBeGreaterThan(800);
+  expect(viewport.scrollLeft).toBeCloseTo((width - 800) / 2);
+  expect(wheel(surface, { altKey: true, clientX: 400 })).toBe(true);
+  expect(surface.clientWidth).toBeGreaterThan(width);
+  const left = viewport.scrollLeft;
+  expect(wheel(surface, { shiftKey: true, deltaY: 25 })).toBe(true);
+  expect(viewport.scrollLeft).toBeCloseTo(left + 25);
+  expect(wheel(surface, { deltaX: -10, deltaY: 0 })).toBe(true);
+  expect(viewport.scrollLeft).toBeCloseTo(left + 15);
+  expect(wheel(surface)).toBe(false);
+  expect(clock.onSeek).not.toHaveBeenCalled();
+});
+
+it("windows long runs, follows the live edge and preserves a manual scale without seeking", () => {
+  const phases = Array.from({ length: 6000 }, (_, i) => ({
+    id: String(i), label: "Step " + i, start: i / 10,
+  }));
+  const playback = render({ defaultView: "timeline" });
+  const surface = $(".wf-surface");
+  Object.defineProperty(surface, "clientWidth", { get: () => parseFloat(surface.style.width) || 800 });
+  const slider = () => $(".wf-zoom [role=slider]");
+  const update = (duration: number) => render({
+    defaultView: "timeline", phases,
+    playback: { ...playback, duration, currentTime: duration },
+  });
+  expect(slider().getAttribute("aria-valuenow")).toBe("1");
+  update(300);
+  expect(slider().getAttribute("aria-valuenow")).toBe("10");
+  expect($('[data-transport-segment="2999"]')).toBeTruthy();
+  expect($('[data-transport-segment="0"]')).toBeNull();
+  expect(el.querySelectorAll("[data-transport-segment]").length).toBeLessThan(340);
+  update(600);
+  expect($('[data-transport-segment="5999"]')).toBeTruthy();
+  expect($('[data-transport-segment="2999"]')).toBeNull();
+  click("Zoom out");
+  const manual = slider().getAttribute("aria-valuenow");
+  expect(Number(manual)).toBeLessThan(20);
+  update(610);
+  expect(slider().getAttribute("aria-valuenow")).toBe(manual);
+  act(() => slider().dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+  expect(slider().getAttribute("aria-valuenow")).toBe("1");
+  expect(playback.onSeek).not.toHaveBeenCalled();
+});
+
+it('uses the same chevron size for timeline actions and both zoom buttons', () => {
+  render({ defaultView: 'timeline', userActions: createUserActions() });
+  const icons = el.querySelectorAll('.wf-user-trigger > svg, .wf-zoom button > svg');
+  expect(icons).toHaveLength(3);
+  for (const icon of icons) {
+    expect(icon.getAttribute('width')).toBe('16');
+    expect(icon.getAttribute('height')).toBe('16');
+  }
 });
