@@ -1827,15 +1827,24 @@
   align-items: center;
 }
 
-.wf-panel[data-view='timeline'] { position: relative; }
+/* Keep zoom independent of the scrolling time axis and cursor readout. */
+.wf-panel[data-view='timeline']:has(> .wf-zoom) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.wf-panel[data-view='timeline']:has(> .wf-zoom) > .wf-window {
+  min-height: 0;
+  flex: 1 1 auto;
+}
 .wf-panel .wf-zoom[data-toolbar-zoom] {
-  position: absolute;
+  position: sticky;
+  bottom: 2px;
+  align-self: center;
+  flex: none;
+  margin-block: 2px;
   z-index: 7;
-  top: 6px;
-  right: 16px;
   --zoom-paper: var(--wf-panel-bg);
   --zoom-ink: currentColor;
 }
 .wf-panel[data-view='timeline'][data-labels='true']:has(.wf-zoom) .wf-surface { --wf-left: 104px; }
-.wf-panel[data-labels='true']:has(.wf-zoom) .wf-head .wf-prefix { visibility: hidden; }
-.wf-panel[data-labels='true'] .wf-zoom[data-toolbar-zoom] { left: 12px; right: auto; }
