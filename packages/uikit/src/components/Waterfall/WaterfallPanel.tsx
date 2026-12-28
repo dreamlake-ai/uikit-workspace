@@ -1,4 +1,5 @@
-import { useTimelineWheel } from './useTimelineWheel'
+import { ZoomControl } from '../Toolbar/ZoomControl'
+import { TimelineRange, useTimelineWheel } from './useTimelineWheel'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { clampTime, pct, usePlayhead, type PlaybackStep } from '../MediaTransport/usePlayhead'
 import { UserActionRow, type UserActions } from './UserActions'
@@ -75,8 +76,11 @@ export function WaterfallPanel({
   continuous = true,
   seekWhileDragging = false,
 }: PanelProps) {
-  const panelRef = useTimelineWheel(view === 'timeline')
   const length = safeDuration(duration)
+  const { ref: panelRef, range, zoom, onZoom } = useTimelineWheel(
+    view === 'timeline', unit && unit !== 's' ? 0 : length, clampTime(currentTime - origin, length) / (length || 1)
+  )
+  const visible = (t: number) => t >= range.start * length && t <= range.end * length
   const interval = safeStep(step)
   const timeToPercent = (t: number) => (100 * t) / (length || 1)
   const { surface, at, ticks, ruler } = usePlayhead({
@@ -101,7 +105,7 @@ export function WaterfallPanel({
       const label = formatTime(at)
       // Labels use source time. Pixel locations are relative to the first frame.
       const offsetTime = at - origin
-      const marks = ticks.map((time) => ({ time, label: mark(origin + time) }))
+      const marks = ticks.filter(visible).map((time) => ({ time, label: mark(origin + time) }))
       const scale = layoutRuler(marks, width, timeToPercent, {
         time: offsetTime,
         label,
@@ -113,7 +117,7 @@ export function WaterfallPanel({
       const offset = cursor - center
       return (
         <>
-          {minorTicks(ticks, width, length, interval).map((t) => (
+          {minorTicks(ticks, width, length, interval).filter(visible).map((t) => (
             <i key={t} data-slot="waterfall-minor-tick" style={{ left: pct(t, length) }} />
           ))}
           {scale.ticks.map(({ time, label }) => (
@@ -158,15 +162,17 @@ export function WaterfallPanel({
             {header}
             {ruler}
           </div>
-          {view === 'timeline' && children(at)}
-          {userActions && (
-            <UserActionRow actions={userActions} duration={length} disabled={disabled || !length}
-              seek={onSeek} formatTime={formatTime} />
-          )}
-          {view === 'curves' && children(at)}
+          <TimelineRange.Provider value={range}>
+            {view === 'timeline' && children(at)}
+            {userActions && (
+              <UserActionRow actions={userActions} duration={length} disabled={disabled || !length}
+                seek={onSeek} formatTime={formatTime} />
+            )}
+            {view === 'curves' && children(at)}
+          </TimelineRange.Provider>
           {length > 0 && !empty && (
             <div className="wf-gridlines" aria-hidden="true">
-              {ticks.slice(1, -1).map((t) => (
+              {ticks.slice(1, -1).filter(visible).map((t) => (
                 <i key={t} style={{ left: pct(t, length) }} />
               ))}
               <i className="wf-cursor" data-waterfall-cursor="" />
@@ -174,6 +180,9 @@ export function WaterfallPanel({
           )}
         </div>
       </div>
+      {view === 'timeline' && length > 0 && (
+        <ZoomControl className="wf-zoom" buttons="chevrons" zoom={zoom} minZoom={1} maxZoom={64} onZoom={onZoom} />
+      )}
     </div>
   )
 }

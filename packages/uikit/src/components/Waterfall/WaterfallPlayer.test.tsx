@@ -840,3 +840,34 @@ it("zooms the timeline at the cursor and pans without seeking", () => {
   expect(wheel(surface)).toBe(false);
   expect(clock.onSeek).not.toHaveBeenCalled();
 });
+
+it("windows long runs, follows the live edge and preserves a manual scale without seeking", () => {
+  const phases = Array.from({ length: 6000 }, (_, i) => ({
+    id: String(i), label: "Step " + i, start: i / 10,
+  }));
+  const playback = render({ defaultView: "timeline" });
+  const surface = $(".wf-surface");
+  Object.defineProperty(surface, "clientWidth", { get: () => parseFloat(surface.style.width) || 800 });
+  const slider = () => $(".wf-zoom [role=slider]");
+  const update = (duration: number) => render({
+    defaultView: "timeline", phases,
+    playback: { ...playback, duration, currentTime: duration },
+  });
+  expect(slider().getAttribute("aria-valuenow")).toBe("1");
+  update(300);
+  expect(slider().getAttribute("aria-valuenow")).toBe("10");
+  expect($('[data-transport-segment="2999"]')).toBeTruthy();
+  expect($('[data-transport-segment="0"]')).toBeNull();
+  expect(el.querySelectorAll("[data-transport-segment]").length).toBeLessThan(340);
+  update(600);
+  expect($('[data-transport-segment="5999"]')).toBeTruthy();
+  expect($('[data-transport-segment="2999"]')).toBeNull();
+  click("Zoom out");
+  const manual = slider().getAttribute("aria-valuenow");
+  expect(Number(manual)).toBeLessThan(20);
+  update(610);
+  expect(slider().getAttribute("aria-valuenow")).toBe(manual);
+  act(() => slider().dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+  expect(slider().getAttribute("aria-valuenow")).toBe("1");
+  expect(playback.onSeek).not.toHaveBeenCalled();
+});

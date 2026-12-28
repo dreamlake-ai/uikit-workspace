@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react'
+import { TimelineRange } from '../Waterfall/useTimelineWheel'
+import { useContext, useMemo, type CSSProperties } from 'react'
 import { clampTime, pct, type PlaybackStep } from './usePlayhead'
 import { WaterfallPanel } from '../Waterfall/WaterfallPanel'
 import { cn } from '../../lib/utils'
@@ -43,20 +44,30 @@ export function TransportSegments({
   'aria-label': label = 'Timeline segments',
 }: TransportSegmentsProps) {
   const limit = origin + duration
+  const range = useContext(TimelineRange)
+  const steps = useMemo(() => segments
+    .filter(s => Number.isFinite(s.start) && s.start >= origin &&
+      (s.end === undefined || (Number.isFinite(s.end) && s.end > s.start)))
+    .sort((a,b) => a.start - b.start), [segments, origin])
   if (!Number.isFinite(limit) || duration <= 0 || limit <= origin) return null
   const time = Number.isFinite(currentTime)
     ? Math.min(limit, Math.max(origin, currentTime))
     : origin
-  const steps = segments
-    .filter(
-      (s) =>
-        Number.isFinite(s.start) &&
-        s.start >= origin &&
-        s.start < limit &&
-        (s.end === undefined || (Number.isFinite(s.end) && s.end > s.start))
-    )
-    .sort((a, b) => a.start - b.start)
-  if (!steps.length) return null
+  // Retain the predecessor crossing the left edge and use the original
+  // successor for implicit ends, even when it lies outside the viewport.
+  const bound = (fraction: number) => {
+    const t = origin + duration * fraction
+    let lo = 0, hi = steps.length
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (steps[mid].start < t) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+  const first = Math.max(0, bound(range.start) - 1)
+  const last = bound(range.end)
+  if (!last) return null
 
   return (
     <div
@@ -65,9 +76,10 @@ export function TransportSegments({
       aria-label={label}
       data-transport-segments=""
     >
-      {steps.map((s, i) => {
+      {steps.slice(first, last).map((s, index) => {
+        const i = first + index
         const end = Math.min(s.end ?? limit, steps[i + 1]?.start ?? limit)
-        if (end <= s.start) return null
+        if (end <= s.start || end <= origin + range.start * duration) return null
         const width = end - s.start
         const progress = Math.min(1, Math.max(0, (time - s.start) / width))
         const reached = time >= s.start && (time < end || (time === end && end === limit))
