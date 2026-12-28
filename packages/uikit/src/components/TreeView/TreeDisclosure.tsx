@@ -9,6 +9,7 @@ export function TreeDisclosure({
   children,
   className,
   iconClassName,
+  iconSize = 12,
 }: {
   label: string
   expanded: boolean
@@ -16,6 +17,7 @@ export function TreeDisclosure({
   children?: ReactNode
   className?: string
   iconClassName?: string
+  iconSize?: number
 }) {
   const Icon = expanded ? ChevronDown : ChevronRight
   return (
@@ -37,7 +39,7 @@ export function TreeDisclosure({
       }}
     >
       {children}
-      <Icon size={12} className={iconClassName} aria-hidden />
+      <Icon size={iconSize} className={iconClassName} aria-hidden />
     </button>
   )
 }

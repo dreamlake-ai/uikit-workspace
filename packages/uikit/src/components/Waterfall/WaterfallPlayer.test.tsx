@@ -777,6 +777,7 @@ it("isolates a signal and restores its siblings without seeking", () => {
 
 it("returns to an expanded vector, then collapses only that vector", () => {
   const playback = render();
+  expect($('.wf-disclosure > svg').getAttribute('width')).toBe('16');
   act(() => $('.wf-disclosure').click());
   const axis = $('[data-axis-label] .wf-solo');
   act(() => axis.click());
@@ -870,4 +871,14 @@ it("windows long runs, follows the live edge and preserves a manual scale withou
   act(() => slider().dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
   expect(slider().getAttribute("aria-valuenow")).toBe("1");
   expect(playback.onSeek).not.toHaveBeenCalled();
+});
+
+it('uses the same chevron size for timeline actions and both zoom buttons', () => {
+  render({ defaultView: 'timeline', userActions: createUserActions() });
+  const icons = el.querySelectorAll('.wf-user-trigger > svg, .wf-zoom button > svg');
+  expect(icons).toHaveLength(3);
+  for (const icon of icons) {
+    expect(icon.getAttribute('width')).toBe('16');
+    expect(icon.getAttribute('height')).toBe('16');
+  }
 });

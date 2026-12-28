@@ -95,7 +95,7 @@ export function ZoomControl({
         onClick={() => change(value / stepFactor)}
         disabled={value <= minZoom}
       >
-        <Out size={14} aria-hidden />
+        <Out size={buttons === "chevrons" ? 16 : 14} aria-hidden />
       </button>
       <span
         role="slider"
@@ -122,7 +122,7 @@ export function ZoomControl({
         onClick={() => change(value * stepFactor)}
         disabled={value >= maxZoom}
       >
-        <In size={14} aria-hidden />
+        <In size={buttons === "chevrons" ? 16 : 14} aria-hidden />
       </button>
     </div>
   );

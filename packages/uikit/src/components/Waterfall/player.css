@@ -1100,9 +1100,6 @@
   .wf-player .wf-disclosure {
     gap: 1px;
   }
-  .wf-disclosure svg {
-    width: 12px;
-  }
   .wf-scale {
     font-size: 9px;
     padding: 0;
@@ -1733,7 +1730,12 @@
   text-overflow: ellipsis;
   overflow: hidden;
 }
-.wf-user-trigger > svg { flex: none; }
+/* The label may truncate. Keep the disclosure square even in a narrow pane. */
+.wf-player :is(.wf-user-trigger,.wf-disclosure) > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
 .wf-user-track {
   position: relative;
   align-self: stretch;
@@ -1808,7 +1810,6 @@
 .wf-user-log li > small { padding: 6px 4px 2px; }
 @container wf-player (max-width: 380px) {
   .wf-player .wf-user-trigger { font-size: 11px; }
-  .wf-user-trigger > svg { display: none; }
 }
 
 .wf-panel .wf-window[data-zoomed] {

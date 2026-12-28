@@ -92,7 +92,7 @@ export const UserActionRow = memo(function UserActionRow({ actions, duration, di
     <div className="wf-user-row" data-user-actions="" role="group" aria-label="User actions">
       <Popover showArrow={false} side="top" align="start" open={open} onOpenChange={setOpen}>
         <PopoverTrigger className="wf-user-trigger" aria-label="User actions">
-          <span>User actions</span><ChevronUp aria-hidden size={12} />
+          <span>User actions</span><ChevronUp aria-hidden size={16} />
         </PopoverTrigger>
         <PopoverContent className="wf-user-log" aria-label="User action history">
           <strong>User actions</strong>
