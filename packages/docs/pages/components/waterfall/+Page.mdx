@@ -42,7 +42,7 @@ the left camera or tab to its video button to see the orange ray.
 Select the button to keep the ray and the field of view visible while you scrub.
 
 **Resize the panel.** Drag the handle above the ruler. The stage blocks stay
-32 px high. Drag down to see fewer tracks, then scroll to the other tracks.
+24 px high. Drag down to see fewer tracks, then scroll to the other tracks.
 The ruler stays in view. Drag back up to show all the tracks. The panel stops
 at the last one. Double-click the handle to restore the initial height.
 
@@ -96,7 +96,7 @@ to leave more room for the curves on a narrow screen.
 
 The replay above passes a DOM element to `transportHost` so the view
 switch sits at the lower left and Play stays centered over the scene.
-In Timeline, the tracks have 8 px of space above and below. The playhead
+In Timeline, actions appear between the ruler and the phase blocks. The playhead
 ends at the last track. Switch to Curves to see the height and readings
 controls. Hover or focus a button to see its action. Playback hints open
 above the progress bar.
@@ -109,7 +109,7 @@ away. The renderer supplies the camera pose and the hit point.
 **Where do the controls go without a scene?** Switch from **Attached**
 to **Detached** in this example. Attached gives the controls and the plot one border.
 Detached leaves a gap. Both keep the same time when you switch views.
-This preview reserves 300 px for the player. Open **Joints** and scroll
+The example uses synthetic signals on Dyna topic paths. Folding releases the 300 px plot and leaves one unboxed playback strip. Open **Joints** and scroll
 inside the plot to see all 14 joints.
 
 <Preview source={dynaSrc} filename="DynaTopics.tsx">
@@ -260,7 +260,7 @@ function Trial({ sim, playback, phases }) {
 }
 ```
 
-Keep one history per player. Record accepted inputs in simulation seconds. The player handles its own transport controls. Call `actions.reset()` when the scene starts a new trial. The list keeps the last 256 actions in input order, including actions that share a timestamp. A small badge groups inputs close together. Open **User actions** to see each one. Only the current trial has active markers. Closing the page clears the list.
+Keep one history per player. Record accepted inputs in simulation seconds. The player handles its own transport controls. Call `actions.reset()` when the scene starts a new trial. The list keeps the last 256 actions in input order, including actions that share a timestamp. Nearby inputs share a diamond. Select the diamond to inspect them. Open **User actions** to see each one. Only the current trial has active markers. Closing the page clears the list.
 
 **Does selecting a phase run it?** The application decides. Compare the
 same action in two views of Coffee Pick.
@@ -448,3 +448,9 @@ times or a start time and duration.
 - Hovered rows now join squarely at the pane divider; outer corners remain rounded.
 - `maxWindow` defaults to `Infinity` instead of ten times the built-in timeline duration.
 - Wheel and duration-drag zoom both respect explicit `minWindow` and `maxWindow` values.
+
+## Phase styling and action metadata
+
+Pass `blockPalette` and `renderSegment` to Waterfall or WaterfallTimeline. Use `timelinePadding` for trailing space shared by all lanes. Compare [the four palettes and render hooks](/style-guide/timeline-blocks/).
+
+The User actions lane sits above the phases. A diamond marks a time. Nearby actions share one diamond and remain individually selectable in its popover. Call `actions.record(time, label, detail, metadata)` to store a detail string and an optional object. Pass `actionPlugins.renderMarker(items)` and `actionPlugins.renderMetadata(event)` to customize their presentation. History keeps previous runs accessible.

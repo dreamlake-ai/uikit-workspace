@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react'
+import { TimelineRange } from '../Waterfall/useTimelineWheel'
+import { useContext, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { clampTime, pct, type PlaybackStep } from './usePlayhead'
-import { WaterfallPanel } from '../Waterfall/WaterfallPanel'
+import { WaterfallPanel, type WaterfallTimeProps } from '../Waterfall/WaterfallPanel'
 import { cn } from '../../lib/utils'
 
 export type TransportSegment = {
@@ -16,7 +17,13 @@ export type TransportSegment = {
   disabled?: boolean
 }
 
-export type TransportSegmentsProps = {
+export interface TimelineBlockProps {
+  blockPalette?: 'brand' | 'outline' | 'iris' | 'ember'
+  /** Render non-interactive label content. Return null for the built-in label. */
+  renderSegment?: (segment: TransportSegment, state: { index: number; active: boolean; progress: number }) => ReactNode
+}
+
+export type TransportSegmentsProps = TimelineBlockProps & {
   segments: readonly TransportSegment[]
   currentTime: number
   duration: number
@@ -33,6 +40,8 @@ export type TransportSegmentsProps = {
 /** A single row of named intervals. Percentages use the full duration, preserving gaps. */
 export function TransportSegments({
   segments,
+  blockPalette = 'brand',
+  renderSegment,
   currentTime,
   duration,
   origin = 0,
@@ -43,20 +52,30 @@ export function TransportSegments({
   'aria-label': label = 'Timeline segments',
 }: TransportSegmentsProps) {
   const limit = origin + duration
+  const range = useContext(TimelineRange)
+  const steps = useMemo(() => segments
+    .filter(s => Number.isFinite(s.start) && s.start >= origin &&
+      (s.end === undefined || (Number.isFinite(s.end) && s.end > s.start)))
+    .sort((a,b) => a.start - b.start), [segments, origin])
   if (!Number.isFinite(limit) || duration <= 0 || limit <= origin) return null
   const time = Number.isFinite(currentTime)
     ? Math.min(limit, Math.max(origin, currentTime))
     : origin
-  const steps = segments
-    .filter(
-      (s) =>
-        Number.isFinite(s.start) &&
-        s.start >= origin &&
-        s.start < limit &&
-        (s.end === undefined || (Number.isFinite(s.end) && s.end > s.start))
-    )
-    .sort((a, b) => a.start - b.start)
-  if (!steps.length) return null
+  // Retain the predecessor crossing the left edge and use the original
+  // successor for implicit ends, even when it lies outside the viewport.
+  const bound = (fraction: number) => {
+    const t = origin + duration * fraction
+    let lo = 0, hi = steps.length
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (steps[mid].start < t) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+  const first = Math.max(0, bound(range.start) - 1)
+  const last = bound(range.end)
+  if (!last) return null
 
   return (
     <div
@@ -64,14 +83,17 @@ export function TransportSegments({
       role="group"
       aria-label={label}
       data-transport-segments=""
+      data-block-palette={blockPalette}
     >
-      {steps.map((s, i) => {
+      {steps.slice(first, last).map((s, index) => {
+        const i = first + index
         const end = Math.min(s.end ?? limit, steps[i + 1]?.start ?? limit)
-        if (end <= s.start) return null
+        if (end <= s.start || end <= origin + range.start * duration) return null
         const width = end - s.start
         const progress = Math.min(1, Math.max(0, (time - s.start) / width))
         const reached = time >= s.start && (time < end || (time === end && end === limit))
         const active = activeId === undefined ? reached : activeId === s.id
+        const custom = renderSegment?.(s, { index: i, active, progress })
         const Component = onSelect ? 'button' : 'span'
         return (
           <Component
@@ -86,6 +108,7 @@ export function TransportSegments({
               : {})}
             data-transport-segment={s.id}
             data-action={s.id}
+            data-block-slot={i % 4}
             data-reached={reached}
             aria-current={active ? 'step' : undefined}
             title={s.title ?? s.label}
@@ -97,7 +120,7 @@ export function TransportSegments({
               } as CSSProperties
             }
           >
-            <span className="seg-long">{s.label}</span>
+            <span className="seg-long">{custom ?? s.label}</span>
             {s.shortLabel && (
               <span className="seg-short" aria-hidden="true">
                 {s.shortLabel}
@@ -110,7 +133,8 @@ export function TransportSegments({
   )
 }
 
-type PhaseTrackProps = TransportSegmentsProps & {
+type PhaseTrackProps = TransportSegmentsProps & Pick<WaterfallTimeProps, 'userActions' | 'actionPlugins'> & {
+  timelinePadding?: CSSProperties['paddingInlineEnd']
   onSeek?: (time: number) => void
   onTogglePlay?: () => void
   onStep?: PlaybackStep
@@ -132,6 +156,9 @@ export function PhaseTrack({
   step,
   playing,
   unit,
+  timelinePadding,
+  userActions,
+  actionPlugins,
   ...segments
 }: PhaseTrackProps) {
   const origin = segments.origin ?? 0
@@ -154,7 +181,11 @@ export function PhaseTrack({
       <WaterfallPanel
         view="timeline"
         origin={origin}
+        userActions={userActions}
+        header={userActions ? <div className="wf-head"><span className="wf-prefix">Time</span></div> : undefined}
+        actionPlugins={actionPlugins}
         unit={unit}
+        timelinePadding={timelinePadding}
         currentTime={currentTime}
         duration={duration}
         step={step}

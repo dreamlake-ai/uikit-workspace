@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { cn } from "../../lib/utils";
 import {
   TransportButton,
   PhaseTrack,
   type TransportSegment,
+  type TimelineBlockProps,
   useMediaKeys,
   PlaySharp,
   PauseSharp,
@@ -13,7 +14,9 @@ import {
 import { Popover, PopoverTrigger, PopoverContent } from "../Popover";
 import { Slider } from "../Slider";
 
-export interface TimelineProps {
+import type { WaterfallTimeProps } from "../Waterfall/WaterfallPanel";
+
+export interface TimelineProps extends TimelineBlockProps, Pick<WaterfallTimeProps, "userActions" | "actionPlugins"> {
   /** Current frame or time. The caller owns the playback clock. */
   value: number;
   onValueChange: (value: number) => void;
@@ -29,7 +32,10 @@ export interface TimelineProps {
   onPlaybackRateChange?: (rate: number) => void;
   playbackRates?: readonly number[];
   formatValue?: (value: number) => string;
-  /** Named intervals on this timeline's clock, in frames or time units. */
+
+  /** Trailing space after the segmented ruler and rows, in pixels or a CSS length. */
+  timelinePadding?: CSSProperties["paddingInlineEnd"];
+  /** Named intervals on the source clock. */
   segments?: readonly TransportSegment[];
   activeSegmentId?: string | null;
   /** Override the default jump to the start of the selected interval. */
@@ -57,6 +63,11 @@ export function Timeline({
   playbackRates = [0.25, 0.5, 1, 1.5, 2],
   formatValue = String,
   segments,
+  blockPalette,
+  renderSegment,
+  userActions,
+  actionPlugins,
+  timelinePadding,
   activeSegmentId,
   onSegmentSelect,
   pauseOnSeek = true,
@@ -74,7 +85,7 @@ export function Timeline({
     step <= 0 ||
     !Number.isFinite(value);
   const blocked = disabled || invalid;
-  const segmented = !invalid && !!segments?.length;
+  const segmented = !invalid && (!!segments?.length || !!userActions);
   const start = Number.isFinite(min) ? min : 0;
   const end = !invalid ? max : start;
   const current = invalid ? start : Math.max(min, Math.min(max, value));
@@ -106,7 +117,7 @@ export function Timeline({
       aria-label={label}
       tabIndex={blocked ? -1 : 0}
       data-timeline=""
-      data-segmented={segments?.length && !invalid ? "" : undefined}
+      data-segmented={segmented ? "" : undefined}
       aria-disabled={blocked || undefined}
       className={cn(
         "min-w-0 w-full text-uikit-ink outline-none focus-visible:ring-2 focus-visible:ring-uikit-ink",
@@ -237,7 +248,12 @@ export function Timeline({
       {segmented ? (
         <div data-timeline-track="">
           <PhaseTrack
-            segments={segments}
+            segments={segments ?? []}
+            blockPalette={blockPalette}
+            renderSegment={renderSegment}
+            userActions={userActions}
+            actionPlugins={actionPlugins}
+            timelinePadding={timelinePadding}
             origin={start}
             duration={end - start}
             currentTime={current}

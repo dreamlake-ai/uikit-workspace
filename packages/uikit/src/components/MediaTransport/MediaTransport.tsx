@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Slider } from '../Slider'
 import { handleStepKey } from './usePlayhead'
-import { PhaseTrack, type TransportSegment } from './TransportSegments'
+import { PhaseTrack, type TransportSegment, type TimelineBlockProps } from './TransportSegments'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip'
 import { PauseSharp, PlaySharp, SkipBackSharp, SkipForwardSharp } from '../VideoAnnotator/icons'
 
@@ -80,6 +80,8 @@ export interface TransportTimeline {
   step?: number
   formatTime?: (time: number) => string
   seekLabel?: string
+  blockPalette?: TimelineBlockProps['blockPalette']
+  renderSegment?: TimelineBlockProps['renderSegment']
   /** Named intervals below the ruler. By default selecting one seeks to its start. */
   segments?: readonly TransportSegment[]
   /** Pass null for no active action. Omit to track the current time. */
@@ -145,6 +147,8 @@ function Timeline({
           seekLabel={seekLabel}
           step={step > 0 && Number.isFinite(step) ? step : 0.1}
           segments={timeline.segments}
+          blockPalette={timeline.blockPalette}
+          renderSegment={timeline.renderSegment}
           activeId={timeline.activeSegmentId}
           currentTime={value}
           duration={end}

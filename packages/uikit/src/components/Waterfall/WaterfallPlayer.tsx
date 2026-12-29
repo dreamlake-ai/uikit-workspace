@@ -39,7 +39,7 @@ import {
   type WaterfallTimeProps,
 } from "./WaterfallPanel";
 
-export { createUserActions, type UserActions, type UserAction } from "./UserActions";
+export { createUserActions, type UserActions, type UserAction, type UserActionPlugins } from "./UserActions";
 export { WaterfallCurves, type WaterfallCurvesProps } from "./WaterfallCurves";
 export {
   WaterfallTimeline,
@@ -54,7 +54,7 @@ export {
 } from "./signals";
 export type WaterfallView = "curves" | "timeline";
 export type WaterfallPlayback = Omit<MediaTransportProps, "timeline"> &
-  Omit<WaterfallTimeProps, "userActions"> & {
+  Omit<WaterfallTimeProps, "userActions" | "actionPlugins"> & {
     /** The host applies the rate to elapsed time. Seeking and stepping stay in source seconds. */
     playbackRate?: number;
     /** Supply this handler to show the speed selector. */
@@ -71,7 +71,7 @@ export interface WaterfallPlayerProps
     >,
     Pick<
       WaterfallTimelineProps,
-      "phases" | "lanes" | "onPhaseSelect" | "activePhaseId" | "userActions"
+      "phases" | "lanes" | "onPhaseSelect" | "activePhaseId" | "userActions" | "timelinePadding" | "actionPlugins" | "blockPalette" | "renderSegment"
     > {
   playback: WaterfallPlayback;
   /** Attach the transport to the panel or leave a gap for a separate control bar. */
@@ -169,8 +169,12 @@ export function WaterfallPlayer({
   disclosure,
   leading,
   userActions,
+  actionPlugins,
+  blockPalette,
+  renderSegment,
   phases = [],
   lanes = [],
+  timelinePadding,
   defaultView = "curves",
   view,
   onViewChange,
@@ -263,6 +267,7 @@ export function WaterfallPlayer({
   }
   const clock: WaterfallTimeProps = {
     userActions,
+    actionPlugins,
     currentTime: here,
     duration: length,
     step: tick,
@@ -536,7 +541,10 @@ export function WaterfallPlayer({
           <WaterfallTimeline
             {...clock}
             phases={phases}
+            blockPalette={blockPalette}
+            renderSegment={renderSegment}
             lanes={lanes}
+            timelinePadding={timelinePadding}
             activePhaseId={activePhaseId}
             onPhaseSelect={onPhaseSelect && ((segment) => {
               userActions?.record(segment.start, "Run " + segment.label);

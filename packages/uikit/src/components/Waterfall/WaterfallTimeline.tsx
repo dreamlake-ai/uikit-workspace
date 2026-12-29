@@ -1,8 +1,11 @@
-import { TransportSegments, type TransportSegment } from '../MediaTransport'
+import type { CSSProperties } from 'react'
+import { TransportSegments, type TransportSegment, type TimelineBlockProps } from '../MediaTransport'
 import { clampTime } from '../MediaTransport/usePlayhead'
 import { WaterfallPanel, safeDuration, type WaterfallTimeProps } from './WaterfallPanel'
 
-export interface WaterfallTimelineProps extends WaterfallTimeProps {
+export interface WaterfallTimelineProps extends WaterfallTimeProps, TimelineBlockProps {
+  /** Trailing space after the ruler and all lanes, in pixels or a CSS length. */
+  timelinePadding?: CSSProperties['paddingInlineEnd']
   phases?: readonly TransportSegment[]
   lanes?: readonly {
     id: string
@@ -22,6 +25,8 @@ export function WaterfallTimeline({
   lanes = [],
   onPhaseSelect,
   activePhaseId,
+  blockPalette,
+  renderSegment,
   ...panel
 }: WaterfallTimelineProps) {
   const duration = safeDuration(panel.duration)
@@ -52,6 +57,8 @@ export function WaterfallTimeline({
               {labelled && <span className="wf-lane-title">{panel.userActions ? 'Phases' : 'Action'}</span>}
               <TransportSegments
                 segments={phases}
+                blockPalette={blockPalette}
+                renderSegment={renderSegment}
                 currentTime={at}
                 duration={duration}
                 disabled={disabled}
@@ -66,6 +73,8 @@ export function WaterfallTimeline({
               <span className="wf-lane-title">{l.label}</span>
               <TransportSegments
                 segments={l.intervals}
+                blockPalette={blockPalette}
+                renderSegment={renderSegment}
                 currentTime={at}
                 duration={duration}
                 disabled={disabled}

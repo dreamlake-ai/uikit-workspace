@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import { createUserActions } from '../Waterfall/UserActions';
 import { Timeline, type TimelineProps } from "./Timeline";
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -169,4 +170,53 @@ it("keeps the source frame on the shared ruler when the first frame is nonzero",
   expect(props.onValueChange).toHaveBeenNthCalledWith(2, 940);
   expect(props.onValueChange).toHaveBeenNthCalledWith(3, 960);
   expect(props.onValueChange).toHaveBeenCalledTimes(3);
+});
+
+it("reserves trailing room for one segment without changing the playback clock", () => {
+  const props = render({
+    timelinePadding: "60%",
+    segments: [{ id: "first", label: "First", start: 940 }],
+  });
+  const rail = container.querySelector<HTMLElement>(".wf-window")!;
+  expect(rail.style.paddingInlineEnd).toBe("60%");
+  expect(rail.querySelector("[role=slider]")!.getAttribute("aria-valuemax")).toBe("960");
+  click("Go to end (End)");
+  expect(props.onValueChange).toHaveBeenCalledWith(960);
+  render({
+    segments: [
+      { id: "first", label: "First", start: 940 },
+      { id: "second", label: "Second", start: 950 },
+    ],
+  });
+  expect(rail.style.paddingInlineEnd).toBe("");
+  expect(rail.querySelector<HTMLElement>("[data-transport-segment]")!.style.width).toBe("50%");
+});
+
+it("keeps the source labels and per-block state when rendering custom content", () => {
+  const renderSegment = vi.fn((s: {label:string}, state: {index:number}) => "Step " + (state.index + 1));
+  const props=render({
+    value: 950, blockPalette: "outline", renderSegment,
+    segments: [{id:"one", label:"Reach", start:940},{id:"two", label:"Lift", start:945}],
+  });
+  expect(container.querySelector('[data-block-palette="outline"]')).toBeTruthy();
+  const block=container.querySelector<HTMLButtonElement>('[data-transport-segment="two"]')!;
+  expect(block.textContent).toBe("Step 2");
+  expect(block.getAttribute("aria-label")).toBe("Lift");
+  expect(renderSegment).toHaveBeenCalledWith(expect.objectContaining({id:"two"}),
+    expect.objectContaining({active:true, index:1, progress:1/3}));
+  act(()=>block.click());
+  expect(props.onValueChange).toHaveBeenCalledWith(945);
+});
+
+it("puts inputs above blocks and preserves the clock on an action-only timeline", () => {
+  const userActions = createUserActions();
+  userActions.record(945, "Pinch");
+  render({userActions,segments:[{id:"lift",label:"Lift",start:940}]});
+  const rows=container.querySelectorAll('[data-user-actions],.wf-phases');
+  expect(rows[0].hasAttribute("data-user-actions")).toBe(true);
+  expect(rows[1].className).toBe("wf-phases");
+  expect(container.querySelector('[data-block-palette="brand"]')).toBeTruthy();
+  render({userActions});
+  expect(container.querySelector("[data-user-actions]")).toBeTruthy();
+  expect(container.querySelector("[data-time-ruler]")?.getAttribute("aria-valuemin")).toBe("940");
 });
