@@ -335,8 +335,9 @@ function DropdownMenuArrow() {
   );
 }
 
+// Items are not form controls, so `disabled:` never matches them.
 const itemClass =
-  "flex w-full items-center gap-2 rounded-uikit-badge px-2 py-1.5 text-uikit-12 leading-uikit-snug cursor-pointer select-none outline-none disabled:opacity-50 disabled:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5";
+  "flex w-full items-center gap-2 rounded-uikit-badge px-2 py-1.5 text-uikit-12 leading-uikit-snug cursor-pointer select-none outline-none aria-disabled:opacity-50 aria-disabled:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5";
 
 export interface DropdownMenuItemProps extends Omit<
   ComponentProps<"div">,
