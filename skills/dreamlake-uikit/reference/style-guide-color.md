@@ -208,3 +208,7 @@ A view selector keeps its selected segment neutral. Optional mode color tints
 the shared track background on hover or keyboard focus; it does not fill the
 button or recolor the glyph. Use `ToggleButtons variant="panel"` and the item's
 `hoverColor`, as shown in [Panel tabs](reference/components-panel-tabs.md#compact-view-controls).
+
+## Timeline colors
+
+Compare [brand, transparent and multicolor blocks](/style-guide/timeline-blocks/) at a shared playback time.

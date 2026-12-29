@@ -63,6 +63,8 @@ The buttons still visit every contact.
 2. Focus the slider and press Left. You’re now at **2.19 s**.
 3. Press Up. The clock reads **2.20 s**, between two contacts.
 
+The seek track and handle use the brand accent. Set `--scrubber-fill` to change both.
+
 Pass the same `onStep` to the buttons and the scrubber. It decides what
 Left and Right do. `step` sets the time increment for dragging and for Up
 and Down. Omit `onStep` to use that increment for all four arrows.
@@ -218,3 +220,7 @@ Pass `onTogglePlay`, `onStep` or `onSkip` in `handlers` to enable those
 shortcuts inside the player. Inputs, text areas, selects, sliders and resize
 handles keep their own keys. With a resize handle focused, **Home** and **End**
 resize the panel. Playback stays at the same time. Space activates the focused button.
+
+## Block styling
+
+Set `timeline.blockPalette` to `brand` (default), `outline`, `iris` or `ember`. Use `timeline.renderSegment(segment, state)` to supply a custom label. See the [timeline style guide](/style-guide/timeline-blocks/) for examples.

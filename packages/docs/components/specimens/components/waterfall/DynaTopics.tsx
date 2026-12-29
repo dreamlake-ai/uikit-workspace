@@ -191,7 +191,7 @@ function Hands({
   )
 }
 
-export function DynaTopics({ floating = true }: { floating?: boolean }) {
+export function DynaTopics({ floating = true, initiallyExpanded = true }: { floating?: boolean; initiallyExpanded?: boolean }) {
   const [userActions] = useState(() => createUserActions())
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
@@ -200,7 +200,7 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
   const [pinned, setPinned] = useState(false)
   const [rayVisible, setRayVisible] = useState(false)
   const [view, setView] = useState<'timeline' | 'curves'>('curves')
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   const [time, setTime] = useState(2.6)
   const [playing, setPlaying] = useState(false)
   const [playbackRate, setPlaybackRate] = useState(1)
@@ -229,9 +229,8 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
       data-ready={ready}
       className="w-full min-w-0"
     >
-      <div className="flex items-center justify-between gap-1 pb-2 text-xs">
-        <strong>Dyna · Two arms</strong>
-        {!floating && (
+      {!floating && expanded && (
+        <div className="flex justify-end pb-2">
           <select
             aria-label="Playback controls"
             value={placement}
@@ -241,8 +240,8 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
             <option value="attached">Attached</option>
             <option value="detached">Detached</option>
           </select>
-        )}
-      </div>
+        </div>
+      )}
       {floating && (
         <div className="bg-uikit-ink-5 mb-1 flex h-56 overflow-hidden rounded-lg">
           <div className="w-1/5 shrink-0 border-r border-uikit-faint">
@@ -261,7 +260,7 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
           </div>
         </div>
       )}
-      <div style={{ height: floating ? undefined : 300 }} data-dyna-preview="">
+      <div style={{ height: floating || !expanded ? undefined : 300 }} data-dyna-preview="">
         <WaterfallPlayer
           userActions={floating ? userActions : undefined}
           transport={floating ? 'detached' : placement}
@@ -272,7 +271,7 @@ export function DynaTopics({ floating = true }: { floating?: boolean }) {
           height={floating ? (view === 'curves' ? 290 : undefined) : '100%'}
           groups={groups}
           disclosure={{ expanded, onExpandedChange: setExpanded, scrubber: true }}
-          aria-label="Dyna · Two arms"
+          aria-label="Two-arm sample signals"
           signals={signals}
           phases={phases}
           lanes={lanes}

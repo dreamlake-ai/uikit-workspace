@@ -8,6 +8,8 @@ Use `MediaTransport` for Play and Pause. Add stepping when you know what
 one step means. To inspect a run one tick at a time, you can start with
 [just the buttons](#inspect-a-tick).
 
+Tab to the time ruler to see the neutral focus outline.
+
 ## Player
 
 Pass `timeline` to show the elapsed time and duration. Add `onSeek` to
@@ -36,6 +38,8 @@ The buttons still visit every contact.
 1. From **2.75 s**, step back once. The last contact was at **2.22 s**.
 2. Focus the slider and press Left. You’re now at **2.19 s**.
 3. Press Up. The clock reads **2.20 s**, between two contacts.
+
+The seek track and handle use the brand accent. Set `--scrubber-fill` to change both.
 
 Pass the same `onStep` to the buttons and the scrubber. It decides what
 Left and Right do. `step` sets the time increment for dragging and for Up
@@ -184,3 +188,7 @@ Pass `onTogglePlay`, `onStep` or `onSkip` in `handlers` to enable those
 shortcuts inside the player. Inputs, text areas, selects, sliders and resize
 handles keep their own keys. With a resize handle focused, **Home** and **End**
 resize the panel. Playback stays at the same time. Space activates the focused button.
+
+## Block styling
+
+Set `timeline.blockPalette` to `brand` (default), `outline`, `iris` or `ember`. Use `timeline.renderSegment(segment, state)` to supply a custom label. See the [timeline style guide](/style-guide/timeline-blocks/) for examples.

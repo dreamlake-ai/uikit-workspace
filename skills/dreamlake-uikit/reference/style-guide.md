@@ -22,3 +22,4 @@ links directly.
 ## Patterns
 
 - [Zebra lists](reference/style-guide-zebra-lists.md)
+- [Timeline blocks](reference/style-guide-timeline-blocks.md)

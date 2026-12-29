@@ -18,6 +18,8 @@ selects a step, supply `onSegmentSelect`. You can reuse the segment list
 with [Media Transport](/components/media-transport/#name-the-steps).
 If you also need to inspect curves, use [Waterfall](/components/waterfall/#compare-measurements-with-commands) with sample times in seconds.
 
+Keyboard focus uses a neutral ring on the timeline controls. Track colors still identify the data.
+
 ## Keyboard controls
 
 Press Space to play or pause. Use the arrow keys to step through the clip.
@@ -43,3 +45,12 @@ shortcuts while it has focus. Seeking pauses playback by default.
 | `playbackRate` | `number` | `1` | Current speed multiplier. |
 | `onPlaybackRateChange` | `(rate: number) => void` | — | Shows the speed menu. Apply the rate to your clock. |
 | `playbackRates` | `readonly number[]` | `[0.25, 0.5, 1, 1.5, 2]` | Positive finite speed options. |
+| `blockPalette` | `brand`, `outline`, `iris`, `ember` | `brand` | Compare [timeline blocks](/style-guide/timeline-blocks/). |
+| `timelinePadding` | CSS length or pixels | 0 | Reserve space after the plot without changing the time range. |
+| `renderSegment` | `(segment, { index, active, progress }) => ReactNode` | Segment label | Replace the long label while retaining the accessible name and short label. |
+| `userActions` | `UserActions` | — | Show diamonds above the phases. Record events in the same source units as `value`. |
+| `actionPlugins` | `UserActionPlugins` | — | Customize marker and metadata content. |
+
+## Inspect user input
+
+Use `createUserActions()` once per player. Pass the store and its optional [render functions](/style-guide/timeline-blocks/#custom-content) to the timeline. Actions with metadata open a popover. Select a time inside it to seek. A single action without details seeks directly.

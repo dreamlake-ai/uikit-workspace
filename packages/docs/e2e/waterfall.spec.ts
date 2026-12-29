@@ -593,7 +593,7 @@ test("the speed, play button and clock share a line at compact widths", async ({
   }
 });
 
-test("changing the controls or the signal list leaves the preview the same height", async ({
+test("the preview keeps its height across views and releases it when folded", async ({
   page,
 }) => {
   await page.goto("/components/waterfall");
@@ -622,7 +622,9 @@ test("changing the controls or the signal list leaves the preview the same heigh
     expect(await height()).toBe(size);
     await button("Collapse waterfall").click();
     expect(await p.evaluate((el) => el.clientHeight)).toBeLessThan(105);
-    expect(await height()).toBe(size);
+    expect(await height()).toBeLessThan(105);
+    await expect(p.locator(".wf-transport")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(p.locator('[data-slot="slider-range"]')).toHaveCSS("background-color", "rgb(35, 170, 255)");
     await button("Expand waterfall").click();
     await button("Curves").click();
     await button("Joints").press("ArrowLeft");
@@ -712,11 +714,14 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
     "1px", "0px", await grid.evaluate((el) => getComputedStyle(el).backgroundColor),
   ]);
   const phases = demo.locator("[data-transport-segment]");
-  for (const item of [badge, labels.first(), phases.first()]) {
+  for (const item of [badge, labels.first()]) {
     await expect(item).toHaveCSS("font-family", /mono/i);
   }
-  const lastRow = (await demo.locator("[data-user-actions]").boundingBox())!;
-  const plot = (await demo.locator(".wf-panel:visible").boundingBox())!;
+  const actionRow = (await demo.locator("[data-user-actions]").boundingBox())!;
+  const lastRow = (await demo.locator(".wf-phases").boundingBox())!;
+  expect(actionRow.y + actionRow.height).toBeLessThanOrEqual(lastRow.y);
+  await expect(phases.first()).toHaveCSS("font-family", /sans-serif/i);
+  const plot = (await demo.locator(".wf-panel:visible .wf-surface").boundingBox())!;
   const guide = (await cursorBody.boundingBox())!;
   expect(lastRow.y + lastRow.height).toBeCloseTo(plot.y + plot.height, 0);
   expect(guide.y + guide.height).toBeCloseTo(plot.y + plot.height, 0);
@@ -727,12 +732,14 @@ test("the floating camera, transport and edge badge stay synchronized", async ({
       ctx.clearRect(0, 0, 1, 1);
       ctx.fillStyle = css.backgroundColor;
       ctx.fillRect(0, 0, 1, 1);
-      return css.opacity === "1" && ctx.getImageData(0, 0, 1, 1).data[3] === 255;
+      const alpha = ctx.getImageData(0, 0, 1, 1).data[3];
+      // Only the active block is solid in the default brand palette.
+      return css.opacity === "1" && (el.hasAttribute("aria-current") ? alpha === 255 : alpha > 0 && alpha < 255);
     });
   });
   expect(solid.length).toBeGreaterThan(1);
   expect(solid.every(Boolean)).toBe(true);
-  await expect(phases.first()).toHaveCSS("border-inline-start-width", "2px");
+  await expect(phases.first()).toHaveCSS("border-inline-start-width", "1px");
   const toolbar = (await player.locator(".wf-toolbar").boundingBox())!;
   const speed = (await player.getByLabel("Playback speed").boundingBox())!;
   const bottom = toolbar.y + toolbar.height;
@@ -841,11 +848,12 @@ test("floating player reserves only active tools and keeps hints clear of the sc
     const box = (s: string) => p.querySelector(s)!.getBoundingClientRect();
     return [
       box(".wf-visualization").top - p.getBoundingClientRect().top,
-      box(".wf-lane").top - box("[data-time-ruler]").bottom,
-      box(".wf-visualization").bottom - box("[data-user-actions]").bottom,
+      box("[data-user-actions]").top - box("[data-time-ruler]").bottom,
+      box(".wf-lane").top - box("[data-user-actions]").bottom,
+      box(".wf-visualization").bottom - box(".wf-panel").bottom,
     ];
   });
-  expect(insets).toEqual([0, 8, 8]);
+  expect(insets).toEqual([0, 0, 6, 8]);
   if (!isMobile) {
     await controls.locator("[data-transport-action=play]").hover();
     const tip = page.locator("[data-uikit-overlay=tooltip]");
@@ -871,7 +879,7 @@ test("floating player reserves only active tools and keeps hints clear of the sc
   await expect(player.locator(".wf-toolbar")).toHaveCount(0);
 });
 
-test("a timeline resizes its viewport, keeps 32 px rows and leaves playback alone", async ({
+test("a timeline resizes its viewport, keeps 24 px rows and leaves playback alone", async ({
   page,
   isMobile,
 }) => {
@@ -890,7 +898,7 @@ test("a timeline resizes its viewport, keeps 32 px rows and leaves playback alon
   const full = await player.evaluate((el) => el.offsetHeight);
   await expect(edge).toHaveAttribute("aria-valuemax", String(full));
   await expect(edge).toHaveAttribute("aria-valuenow", String(full));
-  const lanes = [32, 32, 32];
+  const lanes = [24, 24, 24];
   expect(await heights()).toEqual(lanes);
 
   await edge.press("Home");
@@ -945,7 +953,7 @@ test("log one action per scrub and inspect it across views without replaying it"
   const controls = demo.locator(".float-player");
   await controls.getByRole("button", { name: "Timeline", exact: true }).click();
   const row = demo.locator("[data-user-actions]");
-  await expect(row).toContainText("Use the player");
+  await expect(row.locator(".wf-user-track")).toBeEmpty();
   const ruler = demo.locator("[data-time-ruler]");
   for (const target of [ruler, controls.locator(".wf-scrubber")]) {
     await target.scrollIntoViewIfNeeded();
@@ -976,7 +984,15 @@ test("a group at zero leaves the history button clear and the final hit target f
   await demo.getByRole("button", { name: "Timeline", exact: true }).click();
   const ruler = demo.locator("[data-time-ruler]");
   for (const key of ["End", "Home", "Home"]) await ruler.press(key);
-  await expect(demo.locator(".wf-user-count")).toHaveText("2");
+  const cluster = demo.locator('[data-action-count="2"]');
+  await expect(cluster).toHaveText("");
+  await expect(cluster.locator(".wf-user-diamond")).toBeVisible();
+  await cluster.press("Enter");
+  const popover = page.locator(".wf-action-info");
+  await expect(popover.locator("[data-user-action]")).toHaveCount(2);
+  await expect(popover).toContainText("From");
+  await page.keyboard.press("Escape");
+  await expect(popover).toHaveCount(0);
   for (const width of [294, 548]) {
     const gaps = await demo.evaluate(async (root, width) => {
       const player = root.querySelector<HTMLElement>("[data-waterfall-player]")!;
