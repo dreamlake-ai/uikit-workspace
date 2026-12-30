@@ -36,6 +36,8 @@ export interface FlowConnectorsProps {
   animate?: boolean
   /** Distance between the arrowhead and the card, e.g. to clear a port dot. */
   endGap?: (edgeId: string) => number
+  /** Value of `data-wire-id`. Default: the edge id; `undefined` leaves the attribute out. */
+  dataId?: (edgeId: string) => string | undefined
   onWireClick?: (edgeId: string, event: MouseEvent) => void
   /** Makes the ribbons buttons, e.g. to expand one. */
   onCableClick?: (cableId: string) => void
@@ -48,7 +50,7 @@ interface End { x: number; y: number; dx: number; dy: number }
 
 export function FlowConnectors({
   layout, states, emphasis, hotColor, surface = 'var(--color-uikit-canvas-bg, var(--color-uikit-panel))',
-  animate = true, endGap, onWireClick, onCableClick,
+  animate = true, endGap, dataId = (id) => id, onWireClick, onCableClick,
 }: FlowConnectorsProps) {
   useFlowStyles()
   // Wires of the first picture are simply there; later ones draw in.
@@ -66,7 +68,7 @@ export function FlowConnectors({
     const e = emphasis?.(r.id)
     return (
       <Wire
-        key={r.id} id={r.id} d={flowPath(r)} state={state} emphasis={e}
+        key={r.id} id={r.id} tag={dataId(r.id)} d={flowPath(r)} state={state} emphasis={e}
         color={e === 'hot' ? hotColor?.(r.id) : undefined} surface={surface}
         box={boxOf(r)} end={endOf(r, endGap?.(r.id) ?? (plugged.has(r.id) ? 3 : 0))}
         arrow={!plugged.has(r.id)} enter={animate && mounted.current} animate={animate} onClick={onWireClick}
@@ -148,6 +150,7 @@ function Ribbon({ cable, routes, surface, onClick, children }: {
 
 interface WireProps {
   id: string
+  tag?: string
   d: string
   state: FlowState
   emphasis: FlowEmphasis
@@ -179,7 +182,7 @@ const Wire = memo(function Wire(p: WireProps) {
   }, [sweeping, p.state])
   const [x, y, w, h] = p.box.split(' ')
   return (
-    <g data-wire-id={p.id} data-wire-state={p.state}>
+    <g data-wire-id={p.tag} data-wire-state={p.state}>
       {p.onClick && (
         <path
           data-node="" d={p.d} stroke="transparent" strokeWidth={9} pointerEvents="stroke" style={{ cursor: 'pointer' }}
@@ -277,6 +280,18 @@ function findPlugs(routes: FlowRoute[], flat: boolean) {
   return plugs
 }
 
+/** A short wire in one state, for legends. */
+export function FlowSample({ state, width = 46 }: { state: FlowState; width?: number }) {
+  return (
+    <svg width={width} height="12" viewBox={`0 0 ${width} 12`} fill="none" strokeLinecap="round" aria-hidden>
+      <Line
+        id={state} d={`M 2 6 H ${width - 2}`} state={state} emphasis={undefined} surface="var(--color-uikit-canvas-bg)" box=""
+        end={{ x: width - 2, y: 6, dx: 1, dy: 0 }} arrow enter={false} animate={false} mark
+      />
+    </svg>
+  )
+}
+
 /** One sample wire per state, with its name. */
 export function FlowLegend({ states = FLOW_STATES, className }: { states?: FlowState[]; className?: string }) {
   useFlowStyles()
@@ -287,12 +302,7 @@ export function FlowLegend({ states = FLOW_STATES, className }: { states?: FlowS
     }}>
       {states.map((state) => (
         <li key={state} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, margin: 0 }}>
-          <svg width="46" height="12" viewBox="0 0 46 12" fill="none" strokeLinecap="round" aria-hidden>
-            <Line
-              id={state} d="M 2 6 H 44" state={state} emphasis={undefined} surface="var(--color-uikit-canvas-bg)" box=""
-              end={{ x: 44, y: 6, dx: 1, dy: 0 }} arrow enter={false} animate={false} mark
-            />
-          </svg>
+          <FlowSample state={state} />
           {WIRE_STYLE[state].label}
         </li>
       ))}

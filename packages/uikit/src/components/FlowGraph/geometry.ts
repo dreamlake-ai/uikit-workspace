@@ -332,3 +332,14 @@ export function attachRoutes(layout: FlowLayout, rects: Record<string, FlowRect>
   for (const [id, r] of Object.entries(layout.routes)) routes[id] = follow(r, layout, rects)
   return { ...layout, nodes: { ...layout.nodes, ...rects }, routes }
 }
+
+/** The same picture at another place. */
+export function shiftLayout(l: FlowLayout, dx: number, dy: number): FlowLayout {
+  const move = <T extends FlowPoint>(p: T): T => ({ ...p, x: round(p.x + dx), y: round(p.y + dy) })
+  return {
+    ...l, bounds: move(l.bounds),
+    nodes: Object.fromEntries(Object.entries(l.nodes).map(([id, r]) => [id, move(r)])),
+    routes: Object.fromEntries(Object.entries(l.routes).map(([id, r]) => [id, { ...r, points: r.points.map(move) }])),
+    cables: l.cables.map((c) => ({ ...c, anchor: move(c.anchor) })),
+  }
+}

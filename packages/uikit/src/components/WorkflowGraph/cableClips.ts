@@ -1,3 +1,5 @@
+import { fitRadii } from '../FlowGraph/geometry'
+import type { FlowRoute } from '../FlowGraph/types'
 import { roundedPath, type WfOrientation } from './layout'
 import type { WorkflowCableClip } from './spec'
 
@@ -8,13 +10,13 @@ export function clipPosition(point: Point, orientation: WfOrientation): Point {
 
 // Clip order defines the route and edgeIds order defines each wire's lane.
 // Work in flow coordinates, transform back to the selected screen orientation.
-export function cablePath(
+export function cablePoints(
   from: Point,
   to: Point,
   clips: WorkflowCableClip[],
   edgeId: string,
   orientation: WfOrientation
-) {
+): Point[] {
   const first = clipPosition(from, orientation)
   const last = clipPosition(to, orientation)
   const points = [first, { x: first.x + 12, y: first.y }]
@@ -34,8 +36,17 @@ export function cablePath(
     { x: last.x - 12, y: last.y },
     last
   )
-  return roundedPath(
-    points.map((p) => clipPosition(p, orientation)),
-    5
-  )
+  return points.map((p) => clipPosition(p, orientation))
+}
+
+export function cablePath(...args: Parameters<typeof cablePoints>) {
+  return roundedPath(cablePoints(...args), 5)
+}
+
+/** The same wire as a route for `FlowConnectors`. */
+export function clipRoute(id: string, ends: [string, string], ...args: Parameters<typeof cablePoints>): FlowRoute {
+  const points = cablePoints(...args)
+  const route = { id, from: ends[0], to: ends[1], points, radii: points.slice(2).map(() => 5), back: false }
+  fitRadii(route)
+  return route
 }

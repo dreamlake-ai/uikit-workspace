@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.3.102 — 2026-12-29
+
+- WorkflowCanvas places all cards and routes all connectors together. Connectors no longer pass behind cards or lie on each other.
+- Connectors that travel together run as one ribbon. Click a ribbon to spread its wires. Use `cable` and `cableByEdgeId` to choose what runs together.
+- Cards and connectors move together when a spec grows, and new connectors draw in from their source.
+- Connector states differ in dash, width and motion as well as colour. `stateByEdgeId` sets a state directly.
+- `@dreamlake/uikit/flow-graph` exports the layout (`layoutFlow`) and the connectors (`FlowConnectors`, `useFlowTransition`) for canvases with their own cards.
+- The default arrangement of a workflow differs from 0.3.101. Card positions and clip coordinates that were saved before may need an adjustment.
+
 ## 0.3.52 — 2026-12-15
 
 - ChatActivity displays a shared summary once when the host also renders rich tool results. If a summary has its own drill-down, supply `detail` or `onSelect` alongside `renderSummary`.

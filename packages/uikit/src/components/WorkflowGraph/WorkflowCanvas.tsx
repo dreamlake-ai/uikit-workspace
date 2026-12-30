@@ -1,7 +1,7 @@
 /**
  * WorkflowCanvas — the Workflow v2 stage-hub canvas, in PipelineGraph's
  * visual language: beige dot-grid plane, 156×72 status-tinted node cards,
- * orthogonal rounded edges that detour around cards, connector tag pills,
+ * orthogonal rounded edges that run around cards, connector tag pills,
  * pan / zoom, and a draggable glass legend.
  *
  * STAGES ARE HUBS. Members fan out from their stage node and work converges
@@ -19,26 +19,29 @@
  * 'horizontal' (root at left, flow left→right). One card style for all
  * nodes. Run overlay via statusByNodeId / agentsByNodeId.
  *
- * Edge routing reuses PipelineGraph's buildEdgePath (horizontal-primary);
- * vertical-primary edges are routed in axis-swapped space and rendered under
- * a matrix(0,1,1,0,0,0) reflection, so obstacle detours work in both
- * orientations.
+ * Layout and routing come from the FlowGraph engine: it places all cards and
+ * routes all connectors of the graph together, and runs connectors that travel
+ * together as one ribbon. Drags are applied on top (`moveCards`, `bendRoutes`),
+ * and `useFlowTransition` moves cards and connectors in one motion.
  */
 import {
   useCallback, useEffect, useMemo, useRef, useState,
-  type PointerEvent as ReactPointerEvent,
+  type PointerEvent as ReactPointerEvent, type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
-import { buildEdgePath, type Obstacle, type Pt } from '../PipelineGraph/edge-path'
-import { FLOW, type EdgeFlow } from '../PipelineGraph/flow'
-import { cablePath, clipPosition } from './cableClips'
+import { bendOf, bendRoutes, moveCards } from '../FlowGraph/detour'
+import { FlowConnectors, FlowSample, type FlowEmphasis } from '../FlowGraph/FlowConnectors'
+import { WIRE_STYLE } from '../FlowGraph/states'
+import type { CableMode, FlowLayout, FlowState } from '../FlowGraph/types'
+import { useFlowTransition, useStillMotion } from '../FlowGraph/useFlowTransition'
+import { clipPosition, clipRoute } from './cableClips'
 import { CableClipHandle, CableClipTools } from './CableClipTools'
 import type { WorkflowCableClip } from './spec'
-import { clearOffset, type Rect } from '../PipelineGraph/tag-place'
 import {
-  labelAnchor, layoutWorkflow, portAnchor, roundedPath,
+  layoutWorkflow, memberKey, portAnchor, roundedPath, stageKey,
   type WfOrientation, type WfRect, type WfLayoutOverrides,
 } from './layout'
+import { placePills, pointOn, runAt, type Pill } from './pills'
 import {
   nodeInputs, nodeOutputs, outputPortColor,
   type AgentInstance, type WorkflowNodeRunStateValue, type WorkflowSpec,
@@ -86,15 +89,22 @@ export interface WorkflowCanvasProps {
    *  current orientation. The host persists it (e.g. per-workflow localStorage).
    *  An empty object means "back to the default layout". */
   onLayoutOverridesChange?: (next: WfLayoutOverrides) => void
+  /** Which connectors run together as a ribbon: `auto` finds them, `named` uses
+   *  only `cableByEdgeId`, `off` gives each connector its own space. A click on
+   *  a ribbon spreads its wires. Default `auto`. */
+  cable?: CableMode
+  /** Cable name per edge id. Edges with one name run in one ribbon. */
+  cableByEdgeId?: Record<string, string>
+  /** Connector state per edge id, where the state of its two nodes does not tell it. */
+  stateByEdgeId?: Record<string, FlowState>
   className?: string
 }
 
 const CSS = `
 @keyframes wfNodePulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--color-uikit-tone-blue) 50%,transparent)}50%{box-shadow:0 0 0 5px transparent}}
-@keyframes wfEdgeFlow{to{stroke-dashoffset:-22}}
-.wf-edge-flow{animation:wfEdgeFlow .9s linear infinite}
-@keyframes wfEdgeQueued{to{stroke-dashoffset:-18}}
-.wf-edge-queued{animation:wfEdgeQueued 2.6s linear infinite;opacity:.8}
+@keyframes wfCardIn{from{opacity:0}}
+.wf-card-in{animation:wfCardIn 220ms ease 240ms backwards}
+@media (prefers-reduced-motion:reduce){.wf-card-in{animation:none}}
 `
 function useInjectedStyles() {
   useEffect(() => {
@@ -113,7 +123,7 @@ type View = { x: number; y: number; k: number }
 function edgeFlowFromStates(
   src?: WorkflowNodeRunStateValue,
   dst?: WorkflowNodeRunStateValue,
-): EdgeFlow {
+): FlowState {
   if (src === 'error' || dst === 'error') return 'error'
   if (src === 'progress') return 'running'
   if (src === 'done' && dst === 'progress') return 'running'
@@ -123,7 +133,7 @@ function edgeFlowFromStates(
 }
 
 /** Flow style for a dispatch fan, from the target member's state alone. */
-function fanFlow(dst?: WorkflowNodeRunStateValue): EdgeFlow {
+function fanFlow(dst?: WorkflowNodeRunStateValue): FlowState {
   if (dst === 'progress') return 'running'
   if (dst === 'done') return 'ok'
   if (dst === 'error') return 'error'
@@ -131,43 +141,10 @@ function fanFlow(dst?: WorkflowNodeRunStateValue): EdgeFlow {
   return 'idle'
 }
 
-const swap = (p: Pt): Pt => ({ x: p.y, y: p.x })
-// Generous obstacle padding: routed edges detour PAD px away from this
-// boundary, so lines keep clear daylight from card edges.
-const swapRect = (r: WfRect): Obstacle => ({ x0: r.y - 8, y0: r.x - 8, x1: r.y + r.h + 8, y1: r.x + r.w + 8 })
-const rectObstacle = (r: WfRect): Obstacle => ({ x0: r.x - 8, y0: r.y - 8, x1: r.x + r.w + 8, y1: r.y + r.h + 8 })
-// An edge's OWN endpoint card, for the router's fromRect/toRect channel. Note
-// the absent 8 px growth the obstacle forms carry: a port sits exactly ON its
-// card's boundary, so a grown rect would swallow the port and make every edge
-// read as cutting the card it departs from.
-const swapEndRect = (r: WfRect): Obstacle => ({ x0: r.y, y0: r.x, x1: r.y + r.h, y1: r.x + r.w })
-const endRect = (r: WfRect): Obstacle => ({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h })
-
-interface Seg {
-  key: string
-  d: string
-  flow: EdgeFlow
-  to: Pt
-  /** Selection ids that keep this segment "hot" (undimmed + accented). */
-  hotIds: string[]
-  label: string | null
-  labelPos: Pt | null
-  spine?: boolean
-  /** Path was built in axis-swapped space (render under the reflection). */
-  swapped: boolean
-  /** Arrowhead direction: along the flow axis, or ±side axis (hub side faces). */
-  arrow: 'flow' | 's+' | 's-'
-  /** Present on bend-capable (buildEdgePath-routed) segments that carry a tag:
-   *  the bendFrac key, the flow-axis span (so a tag drag maps to a bendFrac), and
-   *  the current jog anchor — the on-line point a *touched* tag rides, tracking
-   *  the bend smoothly. Absent on hand-routed hub side segments (their tags only
-   *  lift, never bend). */
-  bend?: { key: string; span: number; anchor: Pt; cross?: [number, number] }
-  /** The kind of port dot this segment arrives at, so the arrowhead can be
-   *  pulled back exactly enough to clear it: `normal` (a plain 6px dot — hug
-   *  it), `collect` (a fan-in dot with a second ring — clear the wider ring).
-   *  Absent for stage/spine arrivals, which have no dot (arrow hugs the card). */
-  toDot?: 'normal' | 'collect'
+/** Fades a card in when it joins a graph that is already on screen. */
+function Enter({ on, children }: { on: boolean; children: ReactNode }) {
+  const [enter] = useState(on)
+  return <span className={enter ? 'wf-card-in' : undefined}>{children}</span>
 }
 
 export function WorkflowCanvas({
@@ -175,7 +152,8 @@ export function WorkflowCanvas({
   statusByNodeId, agentsByNodeId,
   selectedId, onSelect, showControls = true, showLegend = true,
   dispatchMeta,
-  layoutKey, layoutOverrides, onLayoutOverridesChange, className,
+  layoutKey, layoutOverrides, onLayoutOverridesChange,
+  cable = 'auto', cableByEdgeId, stateByEdgeId, className,
 }: WorkflowCanvasProps) {
   useInjectedStyles()
 
@@ -214,7 +192,10 @@ export function WorkflowCanvas({
   )
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const fitViewRef = useRef<() => void>(() => {})
+  const fitViewRef = useRef<(glide?: boolean) => void>(() => {})
+  const animateRef = useRef<(to: View) => void>(() => {})
+  const framed = useRef('')
+  const still = useStillMotion()
   const panRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null)
   const dragRef = useRef<{ id: string; sx: number; sy: number; bx: number; by: number; moved: boolean } | null>(null)
 
@@ -248,6 +229,9 @@ export function WorkflowCanvas({
   )
   const resetLayout = useCallback(() => {
     setPosOverride({}); setBendFracs({}); setLabelOffsets({}); setActiveTag(null)
+    // Also drop what the layout remembers of the graph's earlier shapes.
+    seen.current = null
+    setFresh((n) => n + 1)
     onLayoutOverridesChange?.({})
   }, [onLayoutOverridesChange])
   const hasOverrides =
@@ -255,29 +239,50 @@ export function WorkflowCanvas({
     Object.keys(bendFracs).length > 0 ||
     Object.keys(labelOffsets).length > 0
   const tagDragRef = useRef<
-    { key: string; sx: number; sy: number; span: number; startFrac: number; startOff: number; bendable: boolean; moved: boolean } | null
+    { key: string; sx: number; sy: number; startOff: number; start: Record<string, { frac: number; span: number }>; moved: boolean } | null
   >(null)
 
-  const layout = useMemo(
-    () => layoutWorkflow(spec, orientation, agentsByNodeId),
-    [spec, orientation, agentsByNodeId],
-  )
+  // -- layout ----------------------------------------------------------------
+  // Run again only when the shape of the graph changes: a poll that brings an
+  // equal spec, or new states, must not start a transition.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
+  const [fresh, setFresh] = useState(0)
+  const seen = useRef<{ key: string; flow: FlowLayout } | null>(null)
+  const place = `${layoutKey ?? ''}|${orientation}`
+  const shape = JSON.stringify([
+    spec.stages.map((s) => s.id),
+    spec.nodes.map((n) => [n.id, n.stageId, nodeInputs(n).map((p) => p.name), nodeOutputs(n).map((p) => p.name), agentsByNodeId?.[n.id]?.map((a) => a.agentId)]),
+    spec.edges.map((e) => [e.id, e.from, e.fromPort, e.to, e.toPort, cableByEdgeId?.[e.id]]),
+    spec.presentation?.clips?.map((c) => c.edgeIds), cable, [...expanded],
+  ])
+  const layout = useMemo(() => {
+    const previous = seen.current?.key === place ? seen.current.flow : null
+    const next = layoutWorkflow(spec, orientation, agentsByNodeId, { cable, cableByEdgeId, expanded, previous })
+    seen.current = { key: place, flow: next.flow }
+    return next
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` stands for the spec
+  }, [shape, place, fresh])
 
   // -- auto-fit --------------------------------------------------------------
-  const fitView = useCallback(() => {
+  const fitView = useCallback((glide = false) => {
     const el = containerRef.current
     if (!el) return
     const cw = el.clientWidth
     const ch = el.clientHeight
     if (!cw || !ch) return
     const PAD = 28
-    const { w, h } = layout.size
+    const { x: x0, y: y0, w: bw, h: bh } = layout.flow.bounds
+    // The margin of a fresh layout, on all four sides.
+    const [ox, oy, w, h] = [x0 - 40, y0 - 40, bw + 80, bh + 80]
     const kFit = Math.min((cw - PAD * 2) / w, (ch - PAD * 2) / h)
     const k = Math.min(1, Math.max(0.35, kFit))
     const x = w * k <= cw - PAD ? (cw - w * k) / 2 : PAD
     const y = h * k <= ch - PAD ? (ch - h * k) / 2 : PAD
-    setView({ x, y, k })
-  }, [layout.size])
+    const to = { x: x - ox * k, y: y - oy * k, k }
+    // A graph that grows on screen glides into its new frame with its cards.
+    if (glide) animateRef.current(to)
+    else setView(to)
+  }, [layout.flow])
   fitViewRef.current = fitView
   // Auto-fit only when the FRAMING actually changes — the workflow shown, its
   // orientation, or the laid-out size — NOT on every `spec` object swap. Editing
@@ -285,27 +290,33 @@ export function WorkflowCanvas({
   // with identical geometry; re-fitting there would discard the pan/zoom the
   // user set while inspecting and snap the graph back to the default view.
   useEffect(() => {
-    fitViewRef.current()
+    fitViewRef.current(framed.current === place && !still)
+    framed.current = place
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layoutKey, orientation, Math.round(layout.size.w), Math.round(layout.size.h)])
+  }, [place, Math.round(layout.size.w), Math.round(layout.size.h)])
 
   // Drag overrides on top of the computed layout.
-  const stageRects = useMemo(() => {
-    const out: Record<string, WfRect> = {}
-    for (const [id, r] of Object.entries(layout.stageRects)) {
-      const ov = posOverride[id]
-      out[id] = ov ? { ...r, x: ov.x, y: ov.y } : r
+  const [dragging, setDragging] = useState(false)
+  const moved = useMemo(() => {
+    const at: Record<string, { x: number; y: number }> = {}
+    for (const [id, p] of Object.entries(posOverride)) {
+      for (const key of [stageKey(id), memberKey(id)]) if (layout.flow.nodes[key]) at[key] = p
     }
-    return out
-  }, [layout.stageRects, posOverride])
-  const nodeRects = useMemo(() => {
-    const out: Record<string, WfRect> = {}
-    for (const [id, r] of Object.entries(layout.nodeRects)) {
-      const ov = posOverride[id]
-      out[id] = ov ? { ...r, x: ov.x, y: ov.y } : r
-    }
-    return out
-  }, [layout.nodeRects, posOverride])
+    return moveCards(layout.flow, at)
+  }, [layout.flow, posOverride])
+  const target = useMemo(() => bendRoutes(moved, bendFracs), [moved, bendFracs])
+  // Everything below draws this frame, so connectors stay on their cards while both move.
+  const frame = useFlowTransition(target, { instant: dragging })
+  const stageRects = useMemo(
+    () => Object.fromEntries(Object.keys(layout.stageRects).map((id): [string, WfRect] => [id, frame.nodes[stageKey(id)] ?? layout.stageRects[id]])),
+    [layout, frame],
+  )
+  const nodeRects = useMemo(
+    () => Object.fromEntries(Object.keys(layout.nodeRects).map((id): [string, WfRect] => [id, frame.nodes[memberKey(id)] ?? layout.nodeRects[id]])),
+    [layout, frame],
+  )
+  const [shown, setShown] = useState(false)
+  useEffect(() => setShown(true), [])
   // Read the current rects from the centre-on-select effect WITHOUT keying it on
   // rect identity — otherwise every poll/draft recompute would re-pan a selected
   // node. The effect fires on `selected` alone and reads the live rects here.
@@ -407,23 +418,23 @@ export function WorkflowCanvas({
       panAnimRef.current = null
     }
   }, [])
-  // Glide the pan (x/y only — zoom is left untouched) from where we are to a
-  // target, easing out. Any concurrent pan/zoom cancels it, so it never fights
+  // Glide from where we are to a target, easing out. Any concurrent pan/zoom cancels it, so it never fights
   // the user's own gesture.
-  const animateViewTo = useCallback((tx: number, ty: number) => {
+  const animateViewTo = useCallback((to: View) => {
     cancelPanAnim()
-    const start = { x: viewRef.current.x, y: viewRef.current.y }
+    const start = viewRef.current
     const t0 = performance.now()
-    const DUR = 340
+    const DUR = 420
     const ease = (p: number) => 1 - Math.pow(1 - p, 3)
     const step = (now: number) => {
       const p = Math.min(1, (now - t0) / DUR)
       const e = ease(p)
-      setView((v) => ({ ...v, x: start.x + (tx - start.x) * e, y: start.y + (ty - start.y) * e }))
+      setView({ x: start.x + (to.x - start.x) * e, y: start.y + (to.y - start.y) * e, k: start.k + (to.k - start.k) * e })
       panAnimRef.current = p < 1 ? requestAnimationFrame(step) : null
     }
     panAnimRef.current = requestAnimationFrame(step)
   }, [cancelPanAnim])
+  animateRef.current = animateViewTo
 
   // When the selection changes (typically from the side-panel outline), bring
   // the node into view if it is off-screen — centred, at the CURRENT zoom. A
@@ -445,7 +456,7 @@ export function WorkflowCanvas({
     const PAD = 44
     const onScreen = sx >= PAD && sx <= cw - PAD && sy >= PAD && sy <= ch - PAD
     if (onScreen) return
-    animateViewTo(cw / 2 - wx * v.k, ch / 2 - wy * v.k)
+    animateViewTo({ x: cw / 2 - wx * v.k, y: ch / 2 - wy * v.k, k: v.k })
   }, [selected, animateViewTo])
   // Stop any in-flight tween on unmount.
   useEffect(() => cancelPanAnim, [cancelPanAnim])
@@ -480,11 +491,14 @@ export function WorkflowCanvas({
       const dx = (e.clientX - d.sx) / view.k
       const dy = (e.clientY - d.sy) / view.k
       if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true
+      if (!d.moved) return
+      setDragging(true)
       setPosOverride((o) => ({ ...o, [id]: { x: d.bx + dx, y: d.by + dy } }))
     },
     onPointerUp: (e: ReactPointerEvent) => {
       const d = dragRef.current
       dragRef.current = null
+      setDragging(false)
       try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId) } catch { /* noop */ }
       if (!d) return
       // A real drag → persist the new positions; a click → toggle selection.
@@ -496,449 +510,116 @@ export function WorkflowCanvas({
   // Connector-tag drag (design's PipeEdge label drag): along the flow axis it
   // rebends the edge (bendFrac); across it, it lifts the tag onto a leader
   // (labelOffset). stopPropagation keeps the canvas from panning underneath.
-  const tagHandlers = (seg: Seg) => ({
-    onPointerDown: (e: ReactPointerEvent) => {
-      e.stopPropagation()
-      ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-      tagDragRef.current = {
-        key: seg.key, sx: e.clientX, sy: e.clientY,
-        span: seg.bend?.span ?? 0,
-        startFrac: bendFracs[seg.key] ?? 0.5,
-        startOff: labelOffsets[seg.key] ?? restOffsets[seg.key] ?? 0,
-        bendable: !!seg.bend && Math.abs(seg.bend.span) > 1,
-        moved: false,
-      }
-      setActiveTag(seg.key)
-    },
-    onPointerMove: (e: ReactPointerEvent) => {
+  const tagHandlers = (pill: Pill) => {
+    const end = (e: ReactPointerEvent) => {
       const d = tagDragRef.current
-      if (!d || d.key !== seg.key) return
-      const dx = (e.clientX - d.sx) / view.k
-      const dy = (e.clientY - d.sy) / view.k
-      if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true
-      const primary = verticalPrimary ? dy : dx   // flow axis → bend
-      const perp = verticalPrimary ? dx : dy       // side axis → lift
-      if (d.bendable) {
-        const next = Math.max(0.1, Math.min(0.9, d.startFrac + primary / d.span))
-        setBendFracs((p) => ({ ...p, [seg.key]: next }))
-      }
-      let off = Math.max(-400, Math.min(400, d.startOff + perp))
-      if (Math.abs(off) <= 3) off = 0   // snap back onto the line
-      setLabelOffsets((p) => ({ ...p, [seg.key]: off }))
-    },
-    onPointerUp: (e: ReactPointerEvent) => {
-      const moved = tagDragRef.current?.moved
       tagDragRef.current = null
       setActiveTag(null)
+      setDragging(false)
       try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId) } catch { /* noop */ }
-      if (moved) emitOverrides()
-    },
-    onPointerCancel: (e: ReactPointerEvent) => {
-      const moved = tagDragRef.current?.moved
-      tagDragRef.current = null
-      setActiveTag(null)
-      try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId) } catch { /* noop */ }
-      if (moved) emitOverrides()
-    },
-  })
+      if (d?.moved) emitOverrides()
+    }
+    return {
+      onPointerDown: (e: ReactPointerEvent) => {
+        e.stopPropagation()
+        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        const f = verticalPrimary ? 'y' : 'x'
+        // The wires of a ribbon whose jogs run side by side bend together.
+        const start: Record<string, { frac: number; span: number }> = {}
+        let own: number | undefined
+        for (const key of [pill.key, ...pill.keys]) {
+          const frac = bendOf(target, key)
+          const r = target.routes[key]
+          if (frac === null || !r) continue
+          const span = r.points[r.points.length - 1][f] - r.points[0][f]
+          const at = r.points[0][f] + frac * span
+          own ??= at
+          if (Math.abs(at - own) < 40) start[key] = { frac, span }
+        }
+        tagDragRef.current = {
+          key: pill.key, sx: e.clientX, sy: e.clientY,
+          startOff: labelOffsets[pill.key] ?? 0, start, moved: false,
+        }
+        setActiveTag(pill.key)
+      },
+      onPointerMove: (e: ReactPointerEvent) => {
+        const d = tagDragRef.current
+        if (!d || d.key !== pill.key) return
+        const dx = (e.clientX - d.sx) / view.k
+        const dy = (e.clientY - d.sy) / view.k
+        if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true
+        if (!d.moved) return
+        setDragging(true)
+        const primary = verticalPrimary ? dy : dx   // flow axis → bend
+        const perp = verticalPrimary ? dx : dy       // side axis → lift
+        if (Math.abs(primary) > 3) {
+          setBendFracs((p) => ({
+            ...p,
+            ...Object.fromEntries(Object.entries(d.start).map(([k, b]) => [k, b.frac + primary / b.span])),
+          }))
+        }
+        let off = Math.max(-400, Math.min(400, d.startOff + perp))
+        if (Math.abs(off) <= 3) off = 0   // snap back onto the line
+        setLabelOffsets((p) => ({ ...p, [pill.key]: off }))
+      },
+      onPointerUp: end,
+      onPointerCancel: end,
+    }
+  }
 
-  // -- segments (hub routing) ------------------------------------------------
   const verticalPrimary = orientation === 'vertical'
 
-  const segments = useMemo<Seg[]>(() => {
-    const allRects = [...Object.values(stageRects), ...Object.values(nodeRects)]
-    const obstacles = verticalPrimary ? allRects.map(swapRect) : allRects.map(rectObstacle)
-    // `exclude` is always [the source's card, the target's card], in that order.
-    // They come OUT of the obstacle list — the line has to land on their ports,
-    // so it must not be detoured around them — and go straight back IN through
-    // the router's fromRect/toRect channel, which is what lets it keep the line
-    // clear of their bodies. Dropping them on the floor at this exact point is
-    // the reason an untagged fan-out segment could bend through its own hub.
-    const endRects = (exclude: WfRect[]): { fromRect?: Obstacle; toRect?: Obstacle } => {
-      const as = verticalPrimary ? swapEndRect : endRect
-      return { fromRect: exclude[0] && as(exclude[0]), toRect: exclude[1] && as(exclude[1]) }
+  // -- connectors ------------------------------------------------------------
+  const links = useMemo(() => new Map(layout.links.map((l) => [l.key, l])), [layout.links])
+  const specEdges = useMemo(() => new Map(spec.edges.map((e) => [e.id, e])), [spec.edges])
+  const states = useMemo(() => {
+    const out: Record<string, FlowState> = {}
+    for (const l of layout.links) {
+      const e = l.edgeId === undefined ? undefined : specEdges.get(l.edgeId)
+      out[l.key] = e
+        ? stateByEdgeId?.[e.id] ?? edgeFlowFromStates(statusByNodeId?.[e.from], statusByNodeId?.[e.to])
+        : l.fan ? fanFlow(statusByNodeId?.[l.fan]) : 'idle'
     }
-    const route = (from: Pt, to: Pt, exclude: WfRect[], bendKey?: string): string => {
-      const ex = new Set(exclude.map((r) => (verticalPrimary ? swapRect(r) : rectObstacle(r))
-      ).map((o) => `${o.x0},${o.y0}`))
-      const obs = obstacles.filter((o) => !ex.has(`${o.x0},${o.y0}`))
-      // A dragged tag pins its edge's elbow via bendFrac (buildEdgePath routes
-      // in swapped space for the vertical layout, so the same frac drives the
-      // flow-axis jog either way).
-      const bendFrac = bendKey ? bendFracs[bendKey] : undefined
-      const ends = endRects(exclude)
-      return verticalPrimary
-        ? buildEdgePath(swap(from), swap(to), { obstacles: obs, bendFrac, ...ends })
-        : buildEdgePath(from, to, { obstacles: obs, bendFrac, ...ends })
-    }
-    // Flow-axis span of a segment (the axis a bend-drag moves along).
-    const flowSpan = (from: Pt, to: Pt) => (verticalPrimary ? to.y - from.y : to.x - from.x)
-    // Bend metadata for a labelled, bend-capable segment: its key, span, and its
-    // ELBOW anchor — the real jog point buildEdgePath routes to (detours
-    // included), the same routing (obstacles minus the endpoint cards, live
-    // bendFrac) as the drawn edge. The tag RIDES this, so it's always on the line
-    // and there is no separate resting spot to jump from (design's PipeEdge model).
-    const bendMeta = (from: Pt, to: Pt, key: string, exclude: WfRect[]) => {
-      const ex = new Set(exclude.map((r) => (verticalPrimary ? swapRect(r) : rectObstacle(r))).map((o) => `${o.x0},${o.y0}`))
-      const obs = obstacles.filter((o) => !ex.has(`${o.x0},${o.y0}`))
-      const out: { anchor: Pt; jog?: { y0: number; y1: number } } = { anchor: { x: 0, y: 0 } }
-      const ends = endRects(exclude)
-      if (verticalPrimary) buildEdgePath(swap(from), swap(to), { obstacles: obs, bendFrac: bendFracs[key], out, ...ends })
-      else buildEdgePath(from, to, { obstacles: obs, bendFrac: bendFracs[key], out, ...ends })
-      const anchor = verticalPrimary ? swap(out.anchor) : out.anchor // un-swap to world
-      // Cross-axis span of the vertical JOG the anchor sits on (world coords: x
-      // for the vertical layout, y for horizontal) — so a lifted tag's leader can
-      // be clipped to where it LEAVES the collinear jog instead of doubling it.
-      // Present ONLY when the routed edge is orthogonal (buildEdgePath reports
-      // out.jog). A CURVE / straight / backward edge has no such segment — the
-      // anchor is a lone on-line point — so cross is undefined and the leader runs
-      // straight to it, else it clamps short and the tag floats off the curve.
-      const cross: [number, number] | undefined = !out.jog
-        ? undefined
-        : verticalPrimary
-          ? [Math.min(from.x, to.x), Math.max(from.x, to.x)]
-          : [Math.min(from.y, to.y), Math.max(from.y, to.y)]
-      return { key, span: flowSpan(from, to), anchor, cross }
-    }
-    const sideCoord = (id: string) => {
-      const r = nodeRects[id]
-      if (!r) return 0
-      return verticalPrimary ? r.x : r.y
-    }
-    const stageOf = (nodeId: string) => nodeById[nodeId]?.stageId
+    return out
+  }, [layout.links, specEdges, statusByNodeId, stateByEdgeId])
 
-    // Classify edges + build hub anchor orderings.
-    const intra: typeof spec.edges = []
-    const cross: typeof spec.edges = []
+  // A wire in manual clips follows the clips, not the engine.
+  const drawn = useMemo<FlowLayout>(() => {
+    if (!clips.length) return frame
+    const routes = { ...frame.routes }
+    const taken = new Set<string>()
     for (const e of spec.edges) {
-      const sa = stageOf(e.from)
-      const sb = stageOf(e.to)
-      if (!sa || !sb || !nodeRects[e.from] || !nodeRects[e.to]) continue
-      if (sa === sb || spec.presentation?.clips?.some(c => c.edgeIds.includes(e.id))) intra.push(e)
-      else cross.push(e)
-    }
-    // hub inbound: cross edges grouped by TARGET stage, ordered by source side pos
-    const inbound = new Map<string, typeof spec.edges>()
-    for (const e of cross) {
-      const t = stageOf(e.to)!
-      const arr = inbound.get(t) ?? []
-      arr.push(e)
-      inbound.set(t, arr)
-    }
-    for (const arr of inbound.values()) arr.sort((a, b) => sideCoord(a.from) - sideCoord(b.from))
-    // hub outbound: cross deliveries + dispatch fans for source members,
-    // grouped by stage, ordered by target side pos
-    type Out = { targetId: string; edge?: (typeof spec.edges)[number] }
-    const outbound = new Map<string, Out[]>()
-    for (const e of cross) {
-      const t = stageOf(e.to)!
-      const arr = outbound.get(t) ?? []
-      arr.push({ targetId: e.to, edge: e })
-      outbound.set(t, arr)
-    }
-    const hasIncoming = new Set(spec.edges.map((e) => e.to))
-    for (const n of spec.nodes) {
-      if (!hasIncoming.has(n.id) && nodeRects[n.id]) {
-        const arr = outbound.get(n.stageId) ?? []
-        arr.push({ targetId: n.id })
-        outbound.set(n.stageId, arr)
+      const via = clips.filter((c) => c.edgeIds.includes(e.id))
+      const r = routes[e.id]
+      if (!via.length || !r) continue
+      const port = (id: string, dir: 'in' | 'out', name: string | undefined) => {
+        const list = dir === 'in' ? nodeInputs(nodeById[id]) : nodeOutputs(nodeById[id])
+        const i = Math.max(0, list.findIndex((p) => p.name === (name ?? dir)))
+        return portAnchor(nodeRects[id], dir, i, list.length, orientation)
       }
+      routes[e.id] = clipRoute(e.id, [r.from, r.to], port(e.from, 'out', e.fromPort), port(e.to, 'in', e.toPort), via, e.id, orientation)
+      taken.add(e.id)
     }
-    for (const arr of outbound.values()) arr.sort((a, b) => sideCoord(a.targetId) - sideCoord(b.targetId))
+    if (!taken.size) return frame
+    const cables = frame.cables.map((c) => ({ ...c, edges: c.edges.filter((id) => !taken.has(id)) })).filter((c) => c.edges.length > 1)
+    return { ...frame, routes, cables }
+  }, [frame, clips, spec.edges, nodeById, nodeRects, orientation])
 
-    const memberIn = (id: string, port?: string): Pt => {
-      const n = nodeById[id]
-      const ins = nodeInputs(n)
-      const i = Math.max(0, ins.findIndex((p) => p.name === (port ?? 'in')))
-      return portAnchor(nodeRects[id], 'in', i, ins.length, orientation)
-    }
-    const memberOut = (id: string, port?: string): Pt => {
-      const n = nodeById[id]
-      const outs = nodeOutputs(n)
-      const i = Math.max(0, outs.findIndex((p) => p.name === (port ?? 'out')))
-      return portAnchor(nodeRects[id], 'out', i, outs.length, orientation)
-    }
-    // Edge pills carry DATA TYPES only — port NAMES are labeled at the node
-    // face (see the port-marker layer), so parallel port fans don't fight
-    // over pill space.
-    const outLabel = (e: (typeof spec.edges)[number]): string | null => {
-      const outs = nodeOutputs(nodeById[e.from])
-      const p = outs.find((x) => x.name === (e.fromPort ?? 'out')) ?? outs[0]
-      return p && p.type !== 'artifact' ? p.type : null
-    }
-    // Which port-dot kind a member arrival lands on — a `collect` input dot
-    // wears a second ring, so its arrow must pull back further.
-    const arriveDot = (id: string, port?: string): 'normal' | 'collect' => {
-      const ins = nodeInputs(nodeById[id])
-      const p = ins.find((x) => x.name === (port ?? 'in')) ?? ins[0]
-      return p?.collect === true ? 'collect' : 'normal'
-    }
+  // Pills keep their place on the wire while it moves.
+  const pills = useMemo(() => {
+    const avoid = [...Object.values(moved.nodes), ...layout.agentRects]
+    return placePills(spec, layout.links, moved, avoid)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the layout stands for the spec
+  }, [layout, moved])
 
-    const segs: Seg[] = []
-
-    // Flow-coordinate helpers: f = flow axis (y vertical / x horizontal),
-    // s = side axis. Face-aware hub routing is written once in flow space.
-    interface FlowPt { s: number; f: number }
-    const toF = (p: Pt): FlowPt => (verticalPrimary ? { s: p.x, f: p.y } : { s: p.y, f: p.x })
-    const toR = (q: FlowPt): Pt => (verticalPrimary ? { x: q.s, y: q.f } : { x: q.f, y: q.s })
-    const frect = (r: WfRect) => (verticalPrimary
-      ? { sMin: r.x, sMax: r.x + r.w, fMin: r.y, fMax: r.y + r.h }
-      : { sMin: r.y, sMax: r.y + r.h, fMin: r.x, fMax: r.x + r.w })
-    const rp = (pts: FlowPt[]) => roundedPath(pts.map(toR))
-
-    // Intra-stage data edges: direct member → member (flow-face ports).
-    for (const e of intra) {
-      const from = memberOut(e.from, e.fromPort)
-      const to = memberIn(e.to, e.toPort)
-      const via = spec.presentation?.clips?.filter(c => c.edgeIds.includes(e.id)) ?? []
-      segs.push({
-        key: e.id, to,
-        d: via.length ? cablePath(from, to, via, e.id, orientation) : route(from, to, [nodeRects[e.from], nodeRects[e.to]], e.id),
-        flow: edgeFlowFromStates(statusByNodeId?.[e.from], statusByNodeId?.[e.to]),
-        hotIds: [e.from, e.to],
-        label: outLabel(e), labelPos: null,
-        swapped: !via.length && verticalPrimary, arrow: 'flow',
-        bend: via.length ? undefined : bendMeta(from, to, e.id, [nodeRects[e.from], nodeRects[e.to]]),
-        toDot: arriveDot(e.to, e.toPort),
-      })
-    }
-
-    // ── hub segments with intelligent face selection ──
-    // Convergence (member → hub): ≤3 segments use the hub's flow face;
-    // beyond that, the outermost pairs peel onto the LEFT/RIGHT side faces
-    // (wrapping around the near corner when the source sits over the hub).
-    for (const [t, edges] of inbound) {
-      const H = frect(stageRects[t])
-      const items = edges
-        .map((e) => ({ e, P: memberOut(e.from, e.fromPort) }))
-        .sort((a, b) => toF(a.P).s - toF(b.P).s)
-      const faces: ('left' | 'right' | 'flow')[] = Array(items.length).fill('flow')
-      let lo = 0
-      let hi = items.length - 1
-      while (hi - lo + 1 > 3) { faces[lo++] = 'left'; faces[hi--] = 'right' }
-      const groups = { left: [] as number[], flow: [] as number[], right: [] as number[] }
-      items.forEach((_, i) => groups[faces[i]].push(i))
-      const fLen = H.fMax - H.fMin
-
-      // Dedupe pills: a bundle of parallel segments from the same source
-      // carrying the same type gets ONE pill, on the bundle's middle segment.
-      const labelKeep = new Map<number, string>()
-      {
-        const byBundle = new Map<string, number[]>()
-        items.forEach(({ e }, i) => {
-          const label = outLabel(e)
-          if (!label) return
-          const k = `${e.from}|${label}`
-          const arr = byBundle.get(k) ?? []
-          arr.push(i)
-          byBundle.set(k, arr)
-        })
-        for (const [k, idxs] of byBundle) {
-          labelKeep.set(idxs[Math.floor(idxs.length / 2)], k.split('|')[1])
-        }
-      }
-
-      items.forEach(({ e, P }, i) => {
-        const flow = edgeFlowFromStates(statusByNodeId?.[e.from], statusByNodeId?.[e.to])
-        const face = faces[i]
-        const base = {
-          key: `${e.id}#up`, flow,
-          hotIds: [e.from, e.to, t],
-          label: labelKeep.get(i) ?? null, labelPos: null,
-        }
-        if (face === 'flow') {
-          const gi = groups.flow.indexOf(i)
-          const to = portAnchor(stageRects[t], 'in', gi, Math.max(1, groups.flow.length), orientation)
-          segs.push({
-            ...base, to,
-            d: route(P, to, [nodeRects[e.from], stageRects[t]], base.key),
-            swapped: verticalPrimary, arrow: 'flow',
-            bend: bendMeta(P, to, base.key, [nodeRects[e.from], stageRects[t]]),
-          })
-        } else {
-          const g = groups[face]
-          const gi = g.indexOf(i)
-          // Side faces are PARTITIONED: inbound anchors on the upstream half,
-          // outbound on the downstream half — arriving arrows never sit on
-          // departing lines.
-          const fLo = H.fMin + 10
-          const fHi = H.fMin + fLen / 2 - 6
-          const fA = g.length === 1
-            ? (fLo + fHi) / 2
-            : fLo + gi * ((fHi - fLo) / (g.length - 1))
-          const sEdge = face === 'left' ? H.sMin : H.sMax
-          const p0 = toF(P)
-          const onThatSide = face === 'left' ? p0.s < H.sMin - 8 : p0.s > H.sMax + 8
-          const lane = 28 + gi * 16
-          const outward = face === 'left' ? H.sMin - lane : H.sMax + lane
-          const pts: FlowPt[] = onThatSide
-            ? [p0, { s: p0.s, f: fA }, { s: sEdge, f: fA }]
-            : [
-                p0,
-                { s: p0.s, f: H.fMin - 24 - gi * 12 },
-                { s: outward, f: H.fMin - 24 - gi * 12 },
-                { s: outward, f: fA },
-                { s: sEdge, f: fA },
-              ]
-          segs.push({
-            ...base, to: toR({ s: sEdge, f: fA }),
-            d: rp(pts),
-            swapped: false, arrow: face === 'left' ? 's+' : 's-',
-          })
-        }
-      })
-    }
-
-    // Fan-out (hub → member): deliveries of cross-stage edges + dispatch
-    // fans for source members. Targets clearly to the side leave from the
-    // hub's side face with a clean L; aligned targets use the flow face.
-    for (const [t, outs] of outbound) {
-      const H = frect(stageRects[t])
-      const items = outs
-        .map((o) => ({ ...o, T: memberIn(o.targetId, o.edge?.toPort) }))
-        .sort((a, b) => toF(a.T).s - toF(b.T).s)
-      const faceOf = (T: Pt): 'left' | 'right' | 'flow' => {
-        const s = toF(T).s
-        if (s < H.sMin - 8) return 'left'
-        if (s > H.sMax + 8) return 'right'
-        return 'flow'
-      }
-      const groups = { left: [] as number[], flow: [] as number[], right: [] as number[] }
-      items.forEach(({ T }, i) => groups[faceOf(T)].push(i))
-      const fLen = H.fMax - H.fMin
-
-      items.forEach(({ targetId, edge, T }, i) => {
-        const flow = edge
-          ? edgeFlowFromStates(statusByNodeId?.[edge.from], statusByNodeId?.[targetId])
-          : fanFlow(statusByNodeId?.[targetId])
-        const face = faceOf(T)
-        const base = {
-          key: edge ? `${edge.id}#dn` : `fan-${t}-${targetId}`,
-          flow, to: T,
-          hotIds: edge ? [edge.from, targetId, t] : [t, targetId],
-          label: null, labelPos: null,
-          toDot: arriveDot(targetId, edge?.toPort) as 'normal' | 'collect',
-        }
-        // Target's INPUT face isn't forward of the stage's out edge (dragged
-        // beside/behind it): the forward-only side/flow branches below would run
-        // the line INTO the card body instead of onto the input dot. Route port
-        // → port straight through buildEdgePath, which reaches the dot from the
-        // correct side and loops with an inverted-S when it sits behind.
-        //
-        // This is the exact segment class Ge's "connector bends through the
-        // starting node" report was about, and the reason a tag was never the
-        // cause: `label` is hardcoded null just above, so no pill is rendered,
-        // so the `bendKey` passed here can never be populated — `bendFracs` is
-        // written only by a tag drag. The segment is permanently pinned at
-        // bendFrac 0.5 with no user recourse, which is why the fix had to be in
-        // the geometry (the endpoint rects the router now receives) rather than
-        // in the interaction. The key is left in place so the segment starts
-        // working the day it grows a pill.
-        if (toF(T).f < H.fMax) {
-          const from = portAnchor(stageRects[t], 'out', 0, 1, orientation)
-          segs.push({
-            ...base,
-            d: route(from, T, [stageRects[t], nodeRects[targetId]], base.key),
-            swapped: verticalPrimary, arrow: 'flow',
-          })
-          return
-        }
-        if (face === 'flow') {
-          const gi = groups.flow.indexOf(i)
-          const from = portAnchor(stageRects[t], 'out', gi, Math.max(1, groups.flow.length), orientation)
-          segs.push({
-            ...base,
-            d: route(from, T, [stageRects[t], nodeRects[targetId]]),
-            swapped: verticalPrimary, arrow: 'flow',
-          })
-        } else {
-          const g = groups[face]
-          const gi = g.indexOf(i)
-          // Downstream half of the side face (inbound owns the upstream half).
-          const fLo = H.fMin + fLen / 2 + 6
-          const fHi = H.fMax - 10
-          const fA = g.length === 1
-            ? (fLo + fHi) / 2
-            : fLo + gi * ((fHi - fLo) / (g.length - 1))
-          const sEdge = face === 'left' ? H.sMin : H.sMax
-          const t0 = toF(T)
-          segs.push({
-            ...base,
-            d: rp([{ s: sEdge, f: fA }, { s: t0.s, f: fA }, t0]),
-            swapped: false, arrow: 'flow',
-          })
-        }
-      })
-    }
-
-    // Spine stage → stage, only where no member path connects them.
-    for (let i = 0; i + 1 < spec.stages.length; i++) {
-      const a = spec.stages[i]
-      const b = spec.stages[i + 1]
-      const aEmpty = (membersByStage.get(a.id) ?? 0) === 0
-      const bHasInbound = (inbound.get(b.id) ?? []).length > 0
-      if (!aEmpty && bHasInbound) continue
-      const ra = stageRects[a.id]
-      const rb = stageRects[b.id]
-      if (!ra || !rb) continue
-      const from = orientation === 'vertical'
-        ? { x: ra.x + ra.w / 2, y: ra.y + ra.h }
-        : { x: ra.x + ra.w, y: ra.y + ra.h / 2 }
-      const to = orientation === 'vertical'
-        ? { x: rb.x + rb.w / 2, y: rb.y }
-        : { x: rb.x, y: rb.y + rb.h / 2 }
-      segs.push({
-        key: `spine-${a.id}`, to,
-        d: route(from, to, [ra, rb]),
-        flow: 'idle', hotIds: [a.id, b.id],
-        label: null, labelPos: null, spine: true,
-        swapped: verticalPrimary, arrow: 'flow',
-      })
-    }
-
-    return segs
-  }, [spec, stageRects, nodeRects, nodeById, membersByStage, statusByNodeId, orientation, verticalPrimary, bendFracs])
-
-  // One-time card-avoidance: the initial perpendicular LIFT for each labeled tag
-  // (bend-capable and hub-side alike) so none spawn on top of a card. Computed
-  // ONCE per layout (spec / orientation) and then FROZEN — NOT recomputed on a
-  // node drag, so moving a card never reshuffles the other tags. It seeds the
-  // same `labelOffsets` the across-drag uses, so a lifted tag rides its live
-  // anchor through drags/rebends and grabbing it never teleports it.
-  const restOffsets = useMemo(() => {
-    const grow = (r: WfRect): WfRect => ({ x: r.x - 6, y: r.y - 6, w: r.w + 12, h: r.h + 12 })
-    const avoid: Rect[] = [
-      ...Object.values(stageRects).map(grow),
-      ...Object.values(nodeRects).map(grow),
-      ...layout.agentRects.map(grow),
-    ]
-    const taken: Rect[] = []
-    const axis: 'x' | 'y' = verticalPrimary ? 'x' : 'y' // the edge's side axis
-    const offs: Record<string, number> = {}
-    for (const s of segments) {
-      if (!s.label) continue
-      const anchor = s.bend ? s.bend.anchor : labelAnchor(s.d, [], { swapped: s.swapped }).pt
-      const { off, box } = clearOffset(anchor, s.label.length * 5.6 + 14, 16, avoid, taken, axis)
-      taken.push(box)
-      offs[s.key] = off
-    }
-    return offs
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- init-only: frozen
-    // per layout, NOT recomputed on node drag (that would reshuffle siblings).
-  }, [spec, orientation])
-
-  // Resting on-line anchor for each labeled tag: the live elbow for bend-capable
-  // segments (tracks the routed jog/detour and rebends), else the deterministic
-  // longest-segment midpoint for hand-routed hub side faces. No card-avoidance
-  // search here — restOffsets froze the perpendicular lift — so node drags move
-  // the tag with its line instead of reshuffling siblings.
-  const labeledSegments = useMemo(() => {
-    return segments.map((s) => {
-      if (!s.label) return s
-      const labelPos = s.bend ? s.bend.anchor : labelAnchor(s.d, [], { swapped: s.swapped }).pt
-      return { ...s, labelPos }
-    })
-  }, [segments])
+  const lastDot = (key: string): number => {
+    // Pull the arrowhead back to clear the port dot: a collect dot has a second ring.
+    const e = specEdges.get(key.replace(/#dn$/, ''))
+    const id = links.get(key)?.fan ?? e?.to
+    if (id === undefined || !nodeById[id] || key.endsWith('#up')) return 0
+    const ins = nodeInputs(nodeById[id])
+    return (ins.find((p) => p.name === (e?.toPort ?? 'in')) ?? ins[0])?.collect ? 7 : 3.5
+  }
 
   // Selection highlight colour = the selected node's own run-state colour (a
   // stage, or an idle / not-yet-run node, reads as neutral muted), so a
@@ -948,19 +629,19 @@ export function WorkflowCanvas({
     ? (WF_STATE_COLOR[statusByNodeId?.[selected] ?? 'idle'] ?? 'var(--color-uikit-muted)')
     : 'var(--color-uikit-accent)'
 
-  // Paint order: a highlighted (hot) segment must sit ABOVE the dimmed ones, or
-  // an overlapping neighbour drawn later occludes it (SVG paints in document
-  // order). Stable-sort hot segments to the end so they render last; only
-  // reorders while something is selected/held. Mirrors the same fix in the edge
-  // layer of PipelineGraph.
-  const isSegHot = (s: (typeof labeledSegments)[number]) =>
-    (!!selectedWire && s.key.replace(/#(up|dn)$/, '') === selectedWire) ||
-    (!!selected && s.hotIds.includes(selected)) ||
-    (!!activeTag && s.key.replace(/#(up|dn)$/, '') === activeTag.replace(/#(up|dn)$/, ''))
-  const orderedSegments =
-    selected || activeTag || selectedWire
-      ? [...labeledSegments].sort((a, b) => (isSegHot(a) ? 1 : 0) - (isSegHot(b) ? 1 : 0))
-      : labeledSegments
+  const emphasis = (key: string): FlowEmphasis => {
+    const l = links.get(key)
+    // One spec edge can be two connectors: into the next stage, and out of it.
+    const held = activeTag ? links.get(activeTag)?.edgeId : undefined
+    if (selected && l?.ids.includes(selected)) return 'hot'
+    if (l?.edgeId !== undefined && (l.edgeId === held || l.edgeId === selectedWire)) return 'hot'
+    return selected || activeTag ? 'dim' : undefined
+  }
+  const hotColor = (key: string) =>
+    selected && links.get(key)?.ids.includes(selected)
+      ? selColor
+      : states[key] === 'idle' ? 'var(--color-uikit-muted)' : undefined
+  const clickable = !!onClipsChange || clips.length > 0
 
   // -- render ----------------------------------------------------------------
   return (
@@ -1006,109 +687,49 @@ export function WorkflowCanvas({
           />
         ))}
         <svg width={bounds.w} height={bounds.h} className="absolute top-0 left-0 pointer-events-none overflow-visible">
-          {orderedSegments.map((s) => {
-            const flowSpec = FLOW[s.flow]
-            // Hot when a selected node is an endpoint, OR the held tag sits on
-            // this segment (press-and-hold a tag to trace its edge) — the same
-            // highlight in both cases: thicker + full colour, the rest faded.
-            const selHot = !!selected && s.hotIds.includes(selected)
-            // Match the whole edge, not just the one segment the tag sits on: a
-            // cross-stage edge is a `#up` (convergence) + `#dn` (fan-out) pair.
-            const tagHot = !!activeTag
-              && s.key.replace(/#(up|dn)$/, '') === activeTag.replace(/#(up|dn)$/, '')
-            const wireId = s.key.replace(/#(up|dn)$/, '')
-            const wireHot = !!selectedWire && selectedWire === wireId
-            const hot = selHot || tagHot || wireHot
-            const dim = (!!selected || !!activeTag) && !hot
-            // SOLID colours only — never opacity — so overlapping lines can't
-            // stack up and darken. idle/spine edges use the design's warm grey
-            // (--edge-idle); a dimmed edge is a solid pale tint of its own colour
-            // (mixed toward the canvas, not made translucent).
-            const idleGrey = 'var(--color-uikit-edge-idle)'
-            const baseColor = s.spine || s.flow === 'idle' ? idleGrey : flowSpec.color
-            // A node selection highlights in the node's status colour (selColor);
-            // a tag hold highlights its edge in the edge's OWN colour, deepened —
-            // idle / spine greys go to muted (the faint idle grey wouldn't read as
-            // highlighted), exactly the shade an idle-node selection uses.
-            const hotColor = s.spine || s.flow === 'idle' ? 'var(--color-uikit-muted)' : flowSpec.color
-            const stroke = selHot
-              ? selColor
-              : tagHot || wireHot
-                ? hotColor
-                : dim
-                  ? `color-mix(in srgb, ${baseColor} 45%, var(--color-uikit-panel))`
-                  : baseColor
-            // One thin weight across states, kept below the 1.5px card border so
-            // border and connectors read consistently (border slightly heavier).
-            const width = hot ? 1.5 : s.spine ? 1.3 : Math.min(flowSpec.width, 1.4)
-            const anim = s.flow === 'running' ? 'wf-edge-flow' : s.flow === 'queued' ? 'wf-edge-queued' : undefined
-            // Arrowhead by seg direction: along the flow axis, or ±side axis
-            // (hub side-face arrivals). Resolved per orientation.
-            const dir = s.arrow === 'flow'
-              ? (verticalPrimary ? 'down' : 'right')
-              : verticalPrimary
-                ? (s.arrow === 's+' ? 'right' : 'left')
-                : (s.arrow === 's+' ? 'down' : 'up')
-            // Pull the arrowhead back just enough to clear the port dot it
-            // arrives at — hugging a plain dot (outer edge ~3px) and clearing a
-            // collect dot's wider second ring (~6.5px). Stage/spine arrivals
-            // have no dot, so the arrow hugs the card edge (GAP 0).
-            const GAP = s.toDot === 'collect' ? 7.5 : s.toDot === 'normal' ? 4 : 0
-            const tx = s.to.x + (dir === 'right' ? -GAP : dir === 'left' ? GAP : 0)
-            const ty = s.to.y + (dir === 'down' ? -GAP : dir === 'up' ? GAP : 0)
-            const head =
-              dir === 'down' ? `M ${tx - 4} ${ty - 6} L ${tx} ${ty} L ${tx + 4} ${ty - 6}`
-              : dir === 'up' ? `M ${tx - 4} ${ty + 6} L ${tx} ${ty} L ${tx + 4} ${ty + 6}`
-              : dir === 'right' ? `M ${tx - 6} ${ty - 4} L ${tx} ${ty} L ${tx - 6} ${ty + 4}`
-              : `M ${tx + 6} ${ty - 4} L ${tx} ${ty} L ${tx + 6} ${ty + 4}`
-            return (
-              <g key={s.key} data-wire-id={wireIds.has(wireId) ? wireId : undefined} data-wire-state={s.flow}>
-                <g transform={s.swapped ? 'matrix(0,1,1,0,0,0)' : undefined}>
-                  {(onClipsChange || clips.length > 0) && wireIds.has(wireId) && <path
-                    data-node="" d={s.d} fill="none" stroke="transparent" strokeWidth={9} pointerEvents="stroke"
-                    onClick={e=>{ e.stopPropagation();setSelectedWire(wireId);setActiveClip(clips.find(c=>c.edgeIds.includes(wireId))?.id ?? '') }} />}
-                  <path
-                    d={s.d} fill="none" stroke={stroke} strokeWidth={width}
-                    strokeLinecap="round" strokeDasharray={s.spine ? undefined : flowSpec.dash}
-                    className={hot || s.spine ? undefined : anim}
-                  />
-                </g>
-                <path d={head} fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
-              </g>
-            )
-          })}
+          <FlowConnectors
+            layout={drawn} states={states} emphasis={emphasis} hotColor={hotColor} endGap={lastDot}
+            dataId={(key) => links.get(key)?.edgeId}
+            onWireClick={clickable ? (key) => {
+              const id = links.get(key)?.edgeId
+              if (id === undefined) return
+              setSelectedWire(id)
+              setActiveClip(clips.find((c) => c.edgeIds.includes(id))?.id ?? '')
+            } : undefined}
+            onCableClick={(id) => setExpanded((old) => {
+              const next = new Set(old)
+              if (!next.delete(id)) next.add(id)
+              return next
+            })}
+          />
 
           {/* Tag leaders — a straight dashed line from a lifted tag back to the
               point on its edge it annotates (design's displaced-label leader).
               World coords (labelPos is already un-swapped), tinted to the edge. */}
-          {labeledSegments.map((s) => {
-            const off = labelOffsets[s.key] ?? restOffsets[s.key] ?? 0
-            if (!s.label || !s.labelPos || Math.abs(off) <= 0.5) return null
-            // labelPos IS the on-line anchor (the elbow for bendable tags, the
-            // auto-placed point otherwise); the leader bridges it to the tag.
-            const anchor = s.labelPos
+          {pills.map((p) => {
+            const off = labelOffsets[p.key] ?? 0
+            const r = drawn.routes[p.key]
+            if (!r || Math.abs(off) <= 0.5) return null
+            const anchor = pointOn(r, p.at)
             const lx = anchor.x + (verticalPrimary ? off : 0)
             const ly = anchor.y + (verticalPrimary ? 0 : off)
-            // The lift is along the jog's own axis, so the leader would run
-            // collinear with (and double) the jog. Start it where it LEAVES the
-            // jog (bend.cross) instead; hidden entirely while the tag is still
-            // within the jog span (the opaque tag box covers it).
+            // On a run across the flow the leader would double the wire: start
+            // it where it leaves the run, or hide it while the tag is on it.
             let sx = anchor.x
             let sy = anchor.y
-            if (s.bend?.cross) {
-              const [c0, c1] = s.bend.cross
-              if (verticalPrimary) sx = lx < c0 ? c0 : lx > c1 ? c1 : lx
-              else sy = ly < c0 ? c0 : ly > c1 ? c1 : ly
+            const run = runAt(r, anchor, verticalPrimary)
+            if (run) {
+              if (verticalPrimary) sx = Math.max(run[0], Math.min(run[1], lx))
+              else sy = Math.max(run[0], Math.min(run[1], ly))
             }
             if (Math.abs(lx - sx) <= 0.5 && Math.abs(ly - sy) <= 0.5) return null
-            const hot = !!selected && s.hotIds.includes(selected)
-            const active = activeTag === s.key
-            const color = hot ? selColor : FLOW[s.flow].color
+            const active = activeTag === p.key
+            const hot = emphasis(p.key) === 'hot' && !active
             return (
               <line
-                key={`lead-${s.key}`}
+                key={`lead-${p.key}`}
                 x1={sx} y1={sy} x2={lx} y2={ly}
-                stroke={color} strokeWidth={active ? 1.2 : 0.8}
+                stroke={(hot && hotColor(p.key)) || WIRE_STYLE[states[p.key]].color} strokeWidth={active ? 1.2 : 0.8}
                 strokeDasharray="2 2" opacity={active ? 0.9 : 0.55}
               />
             )
@@ -1165,10 +786,10 @@ export function WorkflowCanvas({
           const agents = agentsByNodeId?.[a.nodeId] ?? []
           const agent = agents.find((x) => x.agentId === a.agentId)
           if (!agent) return null
-          const parentOv = posOverride[a.nodeId]
+          const now = nodeRects[a.nodeId]
           const base = layout.nodeRects[a.nodeId]
-          const dx = parentOv && base ? parentOv.x - base.x : 0
-          const dy = parentOv && base ? parentOv.y - base.y : 0
+          const dx = now && base ? now.x - base.x : 0
+          const dy = now && base ? now.y - base.y : 0
           return (
             <AgentInstanceCard
               key={`${a.nodeId}:${a.agentId}`}
@@ -1185,8 +806,7 @@ export function WorkflowCanvas({
           const r = stageRects[s.id]
           if (!r) return null
           return (
-            <StageNode
-              key={s.id}
+            <Enter key={s.id} on={shown}><StageNode
               stage={s}
               memberCount={membersByStage.get(s.id) ?? 0}
               doneCount={statusByNodeId ? (doneByStage.get(s.id) ?? 0) : undefined}
@@ -1196,7 +816,7 @@ export function WorkflowCanvas({
               // border + shadow (PipelineGraph parity); only edges/tags fade.
               dimmed={false}
               {...cardHandlers(s.id, r)}
-            />
+            /></Enter>
           )
         })}
 
@@ -1212,12 +832,13 @@ export function WorkflowCanvas({
             dimmed: false,
             ...cardHandlers(n.id, r),
           }
-          switch (n.kind) {
-            case 'compute': return <ComputeNodeCard key={n.id} node={n} dispatchMeta={dispatchMeta} {...common} />
-            case 'uda': return <UdaNodeCard key={n.id} node={n} {...common} />
-            case 'sampler': return <SamplerNodeCard key={n.id} node={n} {...common} />
-            case 'control': return <ControlNodeCard key={n.id} node={n} {...common} />
-          }
+          const card = () => { switch (n.kind) {
+            case 'compute': return <ComputeNodeCard node={n} dispatchMeta={dispatchMeta} {...common} />
+            case 'uda': return <UdaNodeCard node={n} {...common} />
+            case 'sampler': return <SamplerNodeCard node={n} {...common} />
+            case 'control': return <ControlNodeCard node={n} {...common} />
+          } }
+          return <Enter key={n.id} on={shown}>{card()}</Enter>
         })}
 
         {/* port markers — dots on every member port, name micro-pills for
@@ -1288,26 +909,26 @@ export function WorkflowCanvas({
             leader. Styled to the design's edge label (panel fill, 1px flow-colour
             border, rx3, faint drop shadow, mono 9/600/.04em text in the flow
             colour). */}
-        {labeledSegments.map((s) => {
-          if (!s.label || !s.labelPos) return null
-          const off = labelOffsets[s.key] ?? restOffsets[s.key] ?? 0
-          // The tag rides labelPos (the live elbow for bendable tags): the same
-          // point at rest and while dragged, so grabbing it never teleports.
-          const base = s.labelPos
+        {pills.map((p) => {
+          const r = drawn.routes[p.key]
+          if (!r) return null
+          const off = labelOffsets[p.key] ?? 0
+          const base = pointOn(r, p.at)
           const left = base.x + (verticalPrimary ? off : 0)
           const top = base.y + (verticalPrimary ? 0 : off)
-          const hot = !!selected && s.hotIds.includes(selected)
-          const active = activeTag === s.key
-          const color = hot ? selColor : FLOW[s.flow].color
+          const hot = !!selected && p.keys.some((k) => links.get(k)?.ids.includes(selected))
+          const active = activeTag === p.key
+          const state = states[p.key]
+          const color = hot ? selColor : WIRE_STYLE[state].color
           // Idle (unexecuted) edges use --edge-idle: fine as a thin line on the
           // canvas, but too faint as filled-pill text/border on the dark panel
           // (~1.5:1). Read the pill in the muted token instead — legible in both
           // themes — while the edge line + leader keep their quiet idle grey.
-          const tagColor = !hot && s.flow === 'idle' ? 'var(--color-uikit-muted)' : color
+          const tagColor = !hot && state === 'idle' ? 'var(--color-uikit-muted)' : color
           return (
             <span
-              key={`tag-${s.key}`}
-              {...tagHandlers(s)}
+              key={`tag-${p.key}`}
+              {...tagHandlers(p)}
               style={{
                 position: 'absolute', left, top,
                 transform: 'translate(-50%, -50%)',
@@ -1328,7 +949,7 @@ export function WorkflowCanvas({
                 transition: 'opacity 160ms ease, box-shadow 120ms ease, border-color 120ms ease',
               }}
             >
-              {s.label}
+              {p.label}
             </span>
           )
         })}
@@ -1337,7 +958,7 @@ export function WorkflowCanvas({
       {showControls && (onClipsChange || clips.length>0) && spec.edges.length>=2 && <CableClipTools
         key={String(activeClip) + '/' + (clips.find(c=>c.id===activeClip)?.edgeIds.join(',')??'')}
         active={activeClip} setActive={id=>{setActiveClip(id);if(id===null)setSelectedWire(null)}} edges={spec.edges} clips={clips}
-        selected={selectedWire} wireState={selectedWire ? segments.find(s => s.key.replace(/#(up|dn)$/, '') === selectedWire)?.flow : undefined} setSelected={setSelectedWire} onChange={onClipsChange} newPosition={()=>{
+        selected={selectedWire} wireState={selectedWire ? states[selectedWire] ?? states[selectedWire + '#up'] : undefined} setSelected={setSelectedWire} onChange={onClipsChange} newPosition={()=>{
           const area=containerRef.current
           return clipPosition({x:Math.max(0,Math.round(((area?.clientWidth??400)/2-view.x)/view.k)),
             y:Math.max(0,Math.round(((area?.clientHeight??400)/2-view.y)/view.k))},orientation)
@@ -1459,7 +1080,7 @@ function CanvasControls({ orientation, onOrientationChange, canReset, onReset }:
 // ---------------------------------------------------------------------------
 
 const LEGEND_KINDS = ['stage', 'compute', 'uda', 'sampler', 'control'] as const
-const LEGEND_FLOWS: EdgeFlow[] = ['running', 'ok', 'queued', 'idle']
+const LEGEND_FLOWS: FlowState[] = ['idle', 'queued', 'running', 'ok', 'error']
 
 function Legend() {
   const [pos, setPos] = useState({ x: 14, y: 12 })
@@ -1519,17 +1140,12 @@ function Legend() {
         padding: '4px 0 2px', marginBottom: 2, width: '100%',
         borderBottom: '1px solid color-mix(in oklab, var(--color-uikit-faint) 80%, transparent)',
       }}>edges</span>
-      {LEGEND_FLOWS.map((f) => {
-        const s = FLOW[f]
-        return (
-          <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <svg width="22" height="8" viewBox="0 0 22 8">
-              <line x1="1" y1="4" x2="21" y2="4" stroke={s.color} strokeWidth={s.width} strokeDasharray={s.dash} strokeLinecap="round" />
-            </svg>
-            <span style={{ color: s.color, opacity: 0.9 }}>{s.label}</span>
-          </span>
-        )
-      })}
+      {LEGEND_FLOWS.map((f) => (
+        <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <FlowSample state={f} width={30} />
+          <span style={{ opacity: 0.9 }}>{WIRE_STYLE[f].label}</span>
+        </span>
+      ))}
     </div>
   )
 }
