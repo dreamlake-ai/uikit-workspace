@@ -40,7 +40,7 @@ export const Tick = memo(function Tick({
       {label && (
         <div
           data-slot="waterfall-tick-label"
-          className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 px-1"
+          className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 px-1 backdrop-blur-sm"
           style={{
             left: `clamp(${half}px, ${naturalCenterPercent}%, 100% - ${half}px)`,
             transform: "translate(-50%, -50%)",
