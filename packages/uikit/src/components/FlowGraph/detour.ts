@@ -4,7 +4,7 @@
  * the cards, and keeps off the lines that other connectors already use.
  */
 import { markRibbons, setRadii, straighten } from './geometry'
-import type { FlowEdge, FlowLayout, FlowOrientation, FlowPoint, FlowRect, FlowRoute } from './types'
+import type { FlowEdge, FlowLayout, FlowOrientation, FlowPoint, FlowRect, FlowReserve, FlowRoute } from './types'
 
 interface P { f: number; s: number }
 interface Box { f0: number; s0: number; f1: number; s1: number }
@@ -20,6 +20,24 @@ const BEND = 40
 const CROSS = 24
 const NEAR = 3
 
+/** The reserved spaces that wires go around. One that a card's own wires leave through is not among them. */
+export function reserved(
+  nodes: { id: string; reserve?: FlowReserve }[], orientation: FlowOrientation
+): Record<string, FlowReserve> | undefined {
+  const all: [string, FlowReserve][] = []
+  for (const { id, reserve: { right = 0, bottom = 0 } = {} } of nodes) {
+    if (orientation === 'horizontal' ? bottom : bottom && !right) all.push([id, { bottom }])
+    else if (orientation === 'vertical' && right) all.push([id, { right }])
+  }
+  return all.length ? Object.fromEntries(all) : undefined
+}
+
+/** A card with its reserved space. */
+const wholeOf = (layout: Pick<FlowLayout, 'reserve'>, id: string, r: FlowRect): FlowRect => {
+  const more = layout.reserve?.[id]
+  return more ? { x: r.x, y: r.y, w: r.w + (more.right ?? 0), h: r.h + (more.bottom ?? 0) } : r
+}
+
 /** Put cards at other places and route again what that touches. */
 export function moveCards(layout: FlowLayout, places: Record<string, FlowPoint>): FlowLayout {
   const nodes = { ...layout.nodes }
@@ -33,7 +51,7 @@ export function moveCards(layout: FlowLayout, places: Record<string, FlowPoint>)
   if (!moved.size) return layout
   const flat = layout.orientation === 'horizontal'
   const toFlow = (p: FlowPoint): P => (flat ? { f: p.x, s: p.y } : { f: p.y, s: p.x })
-  const hit = [...moved].map((id) => boxOf(nodes[id], flat, 6))
+  const hit = [...moved].map((id) => boxOf(wholeOf(layout, id, nodes[id]), flat, 6))
   const routes: Record<string, FlowRoute> = {}
   const again: Again[] = []
   for (const [id, r] of Object.entries(layout.routes)) {
@@ -58,7 +76,7 @@ export function moveCards(layout: FlowLayout, places: Record<string, FlowPoint>)
 
 /** Route a graph whose cards the host has placed itself. */
 export function routeCards(
-  nodes: Record<string, FlowRect>, edges: FlowEdge[], orientation: FlowOrientation = 'horizontal'
+  nodes: Record<string, FlowRect & { reserve?: FlowReserve }>, edges: FlowEdge[], orientation: FlowOrientation = 'horizontal'
 ): FlowLayout {
   const flat = orientation === 'horizontal'
   const list = edges.filter((e) => nodes[e.from] && nodes[e.to])
@@ -84,7 +102,8 @@ export function routeCards(
       to: { f: flat ? b.x : b.y, s: place.get(`to:${e.id}`)! },
     }
   })
-  const empty: FlowLayout = { orientation, nodes, routes: {}, cables: [], bounds: { x: 0, y: 0, w: 0, h: 0 } }
+  const reserve = reserved(Object.entries(nodes).map(([id, n]) => ({ id, reserve: n.reserve })), orientation)
+  const empty: FlowLayout = { orientation, nodes, ...(reserve && { reserve }), routes: {}, cables: [], bounds: { x: 0, y: 0, w: 0, h: 0 } }
   return finish(empty, nodes, {}, again)
 }
 
@@ -104,7 +123,8 @@ function finish(
     }
   }
   for (const r of Object.values(routes)) use(r.points.map((p) => (flat ? { f: p.x, s: p.y } : { f: p.y, s: p.x })))
-  const boxes = Object.values(nodes).map((r) => boxOf(r, flat, 0))
+  const whole = Object.entries(nodes).map(([id, r]) => wholeOf(layout, id, r))
+  const boxes = whole.map((r) => boxOf(r, flat, 0))
   again.sort((a, b) => dist(a.from, a.to) - dist(b.from, b.to))
   const lanes = Math.min(4, 1 + Math.ceil(again.length / 3))
   for (const { r, lead, from, to } of again) {
@@ -125,7 +145,7 @@ function finish(
   let y0 = Infinity
   let x1 = -Infinity
   let y1 = -Infinity
-  for (const r of Object.values(nodes)) {
+  for (const r of whole) {
     x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h)
   }
   for (const r of Object.values(sorted)) for (const p of r.points) {
@@ -312,7 +332,8 @@ export function bendRoutes(layout: FlowLayout, bends: Record<string, number>): F
       if (v < at) lo = Math.max(lo, v + air)
       else hi = Math.min(hi, v - air)
     }
-    for (const c of Object.values(layout.nodes)) {
+    for (const [card, rect] of Object.entries(layout.nodes)) {
+      const c = wholeOf(layout, card, rect)
       if (c[s] - 6 >= hi0 || c[s] + c[sl] + 6 <= lo0) continue
       if (c[f] + c[fl] <= at + 0.01) lo = Math.max(lo, c[f] + c[fl] + 6)
       else if (c[f] >= at - 0.01) hi = Math.min(hi, c[f] - 6)

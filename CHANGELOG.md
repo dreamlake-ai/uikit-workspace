@@ -7,6 +7,7 @@
 - Waterfall bars accept a status as `color`. A finished bar is then neutral. The other colours do not change.
 - A running connector shows short strokes that travel along a quiet line. The browser moves them without style or paint work. `WIRE_STYLE` has `moves` in place of `motion`.
 - Waterfall and TreeView render only the rows that a hover, the cursor or a live log changes.
+- Text or a bar under a card belongs in `reserve: { bottom }` of its `FlowNode`. Cards line up and wires arrive at the card alone. Wires and neighbours stay out of that space, now also after a person moved a card.
 - WorkflowCanvas places all cards and routes all connectors together. Connectors no longer pass behind cards or lie on each other.
 - Connectors that travel together run as one ribbon. Click a ribbon to spread its wires. Use `cable` and `cableByEdgeId` to choose what runs together.
 - Cards and connectors move together when a spec grows. New connectors draw in from their source and removed ones go back to it.

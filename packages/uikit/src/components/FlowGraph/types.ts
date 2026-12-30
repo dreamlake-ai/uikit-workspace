@@ -24,14 +24,17 @@ export interface FlowRect extends FlowPoint { w: number; h: number }
 /** A named port at a fixed place: `at` is the distance in px along the card's face. */
 export interface FlowPort { id: string; at: number }
 
+export interface FlowReserve { right?: number; bottom?: number }
+
 export interface FlowNode {
   id: string
   w: number
   h: number
-  /** Empty space kept free beside the card, e.g. for a log line under it. In a
-   *  vertical layout with `bottom` alone, the card's wires leave from its side
-   *  and run past that space. */
-  reserve?: { right?: number; bottom?: number }
+  /** Space beside the card for what belongs to it, e.g. a caption or a progress bar
+   *  under it. Other cards and wires stay out of it. `w` and `h` do not contain it:
+   *  cards line up, and wires arrive, at the card alone. In a vertical layout with
+   *  `bottom` alone, the card's wires leave from its side and run past that space. */
+  reserve?: FlowReserve
   /** Fixed ports. Without them the engine orders the wires on each face itself. */
   ports?: { in?: FlowPort[]; out?: FlowPort[] }
   /** All cards of a lower band stand before all cards of a higher band. */
@@ -82,6 +85,8 @@ export interface FlowCable {
 export interface FlowLayout {
   orientation: FlowOrientation
   nodes: Record<string, FlowRect>
+  /** Space beside a card that wires stay out of, for the cards that have any. */
+  reserve?: Record<string, FlowReserve>
   routes: Record<string, FlowRoute>
   cables: FlowCable[]
   /** Contains every card, reserved space and connector. */

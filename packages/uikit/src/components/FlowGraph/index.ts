@@ -13,5 +13,5 @@ export { FLOW_STATES, STATUS_STYLE, WIRE_STYLE } from './states'
 export type { WireStyle } from './states'
 export type {
   CableMode, FlowCable, FlowEdge, FlowLayout, FlowLayoutInput, FlowNode, FlowOrientation, FlowPoint,
-  FlowPort, FlowRect, FlowRoute, FlowState,
+  FlowPort, FlowRect, FlowReserve, FlowRoute, FlowState,
 } from './types'

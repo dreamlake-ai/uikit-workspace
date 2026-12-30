@@ -15,6 +15,7 @@
 import { routeChannel, type Net } from './channel'
 import { markRibbons, setRadii, straighten } from './geometry'
 import { layerGraph, orderRows, type Item } from './order'
+import { reserved } from './detour'
 import { placeRows, separateRows, straightenRows } from './place'
 import type {
   FlowCable, FlowEdge, FlowLayout, FlowLayoutInput, FlowNode, FlowPoint, FlowRect, FlowRoute,
@@ -157,7 +158,8 @@ export function layoutFlow(input: FlowLayoutInput): FlowLayout {
   const bounds = nodes.length
     ? { x: r2(a.x), y: r2(a.y), w: r2(b.x - a.x), h: r2(b.y - a.y) }
     : { x: 0, y: 0, w: 0, h: 0 }
-  return { orientation, nodes: rects, routes, cables: real, bounds }
+  const reserve = reserved(nodes, orientation)
+  return { orientation, nodes: rects, ...(reserve && { reserve }), routes, cables: real, bounds }
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100

@@ -233,6 +233,44 @@ describe('special input', () => {
     expect(clean(measureFlow(Object.values(l.routes).map((r) => r.points), tall))).toEqual(CLEAN)
   })
 
+  it('lines a straight row up by its cards, whatever stands below them', () => {
+    const row = (below: number[], heights = [120, 201, 150]) => ({
+      nodes: ['picture', 'one', 'two'].map((id, i) => ({ id, w: i ? 288 : 168, h: heights[i], ...(below[i] && { reserve: { bottom: below[i] } }) })),
+      edges: [{ id: 'a', from: 'picture', to: 'one' }, { id: 'b', from: 'one', to: 'two' }],
+    })
+    const check = (l: FlowLayout) => {
+      const mid = Object.values(l.nodes).map((r) => r.y + r.h / 2)
+      for (const m of mid) expect(m).toBeCloseTo(mid[0], 1)
+      for (const r of Object.values(l.routes)) for (const p of r.points) expect(p.y).toBeCloseTo(mid[0], 1)
+    }
+    const first = layoutFlow(row([26, 0, 0]))
+    check(first)
+    check(layoutFlow(row([26, 74, 44])))
+    // Also when the text below, or a card, grows later.
+    const grown = layoutFlow({ ...row([26, 110, 44]), previous: first })
+    check(grown)
+    check(layoutFlow({ ...row([26, 110, 44], [120, 260, 150]), previous: grown }))
+  })
+
+  it('keeps the space under a card free after a person moved cards', () => {
+    let through = 0
+    for (const g of GRAPHS.slice(0, 40)) {
+      const nodes = g.nodes.map((n) => ({ ...n, reserve: { bottom: 60 } }))
+      const l = layoutFlow({ nodes, edges: g.edges })
+      const id = nodes[nodes.length >> 1].id
+      const at = { ...l.nodes[id], x: l.nodes[id].x + 40, y: l.nodes[id].y + 30 }
+      const free = Object.entries(l.nodes).every(([o, q]) => o === id ||
+        at.x > q.x + q.w + 40 || q.x > at.x + at.w + 40 || at.y > q.y + q.h + 100 || q.y > at.y + at.h + 100)
+      if (!free) continue
+      through++
+      const moved = moveCards(l, { [id]: at })
+      const tall = Object.values(moved.nodes).map((r) => ({ ...r, h: r.h + 60 }))
+      expect(measureFlow(Object.values(moved.routes).map((r) => r.points), tall).throughCards).toBe(0)
+      attached(moved)
+    }
+    expect(through).toBeGreaterThan(5)
+  })
+
   it('leads wires past the space under a card in a vertical layout', () => {
     for (const g of [...REAL_GRAPHS, ...GRAPHS.slice(0, 40)]) {
       const nodes = g.nodes.map((n, i) => ({ ...n, reserve: i % 3 ? { bottom: 90 } : undefined }))
