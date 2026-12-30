@@ -8,6 +8,7 @@ import {
 import { attachRoutes, flowPath } from './geometry'
 import { DRAW_MS, FLOW_CSS, FLOW_STATES, WIRE_STYLE } from './states'
 import { Packets } from './Packets'
+import { pinchLayout, type FlowPinchOptions } from './pinch'
 import type { FlowCable, FlowLayout, FlowRoute, FlowState } from './types'
 import { useStillMotion } from './useFlowTransition'
 
@@ -41,6 +42,10 @@ export interface FlowConnectorsProps {
   endGap?: (edgeId: string) => number
   /** Value of `data-wire-id`. Default: the edge id; `undefined` leaves the attribute out. */
   dataId?: (edgeId: string) => string | undefined
+  /** Clip the ribbons together, in place of the jacket around them. */
+  pinch?: FlowPinchOptions
+  /** Each wire of a ribbon covers a little of the one below it, so the ribbon can be tighter. */
+  layered?: boolean
   onWireClick?: (edgeId: string, event: MouseEvent) => void
   /** Makes the ribbons buttons, e.g. to expand one. */
   onCableClick?: (cableId: string) => void
@@ -48,12 +53,14 @@ export interface FlowConnectorsProps {
 
 /** Closer than this, arrowheads would run into each other: one plug ends them all. */
 const ARROW_ROOM = 8
+/** Length of a clip along the wires. */
+const CLIP = 6
 
 interface End { x: number; y: number; dx: number; dy: number }
 
 /** Renders again only when one of its props changes, so a host that pans by itself keeps them stable. */
 export const FlowConnectors = memo(function FlowConnectors({
-  layout, states, emphasis, hotColor, surface = 'var(--color-uikit-canvas-bg, var(--color-uikit-panel))',
+  layout: plain, pinch, layered = false, states, emphasis, hotColor, surface = 'var(--color-uikit-canvas-bg, var(--color-uikit-panel))',
   animate = true, endGap, dataId = (id) => id, onWireClick, onCableClick,
 }: FlowConnectorsProps) {
   useFlowStyles()
@@ -62,6 +69,12 @@ export const FlowConnectors = memo(function FlowConnectors({
   useEffect(() => { mounted.current = true }, [])
 
   const still = useStillMotion()
+  const { lines, tension, reach } = pinch ?? {}
+  const held = !!pinch
+  const { layout, clips } = useMemo(
+    () => (held ? pinchLayout(plain, { lines, tension, reach }) : { layout: plain, clips: [] }),
+    [plain, held, lines, tension, reach]
+  )
   const routes = useMemo(() => Object.values(layout.routes), [layout])
   const stateOf = (r: FlowRoute): FlowState => states?.[r.id] ?? r.state ?? 'idle'
   // One function for the life of the graph: a host may pass a new one each time.
@@ -93,7 +106,9 @@ export const FlowConnectors = memo(function FlowConnectors({
       const list = c.edges.map((id) => layout.routes[id]).filter(Boolean)
       return {
         hot: list.some((r) => emphasis?.(r.id) === 'hot'),
-        el: [<Ribbon key={`c:${c.id}`} cable={c} routes={list} surface={surface} enter={animate && mounted.current} onClick={onCableClick && pressCable} />, ...list.map(wire)],
+        el: [<Ribbon key={`c:${c.id}`} cable={c} routes={list} surface={surface} bare={held} enter={animate && mounted.current} onClick={onCableClick && pressCable} />, ...list.flatMap((r) => [
+          layered && <path key={`h:${r.id}`} d={shapes.get(r.id)!.d} stroke={surface} strokeWidth={3.6} />, wire(r),
+        ])],
       }
     }),
     ...routes.filter((r) => !cabled.has(r.id)).map((r) => ({
@@ -123,6 +138,18 @@ export const FlowConnectors = memo(function FlowConnectors({
         const e = emphasis?.(r.id)
         return moves && e !== 'dim' && (
           <Packets key={r.id} d={shapes.get(r.id)!.d} color={(e === 'hot' && hotColor?.(r.id)) || color} width={width} late={animate && mounted.current} />
+        )
+      })}
+      {/* Solid, and above the wires: what crosses in the clip is not visible. */}
+      {clips.map((c) => {
+        const [w, h] = c.flat ? [CLIP, c.width + 5] : [c.width + 5, CLIP]
+        const dim = c.edges.every((id) => emphasis?.(id) === 'dim')
+        return (
+          <rect
+            key={`${c.cable}:${c.flat ? 'h' : 'v'}:${c.edges[0]}`} data-flow-clip={c.cable} pointerEvents="none"
+            x={c.x - w / 2} y={c.y - h / 2} width={w} height={h} rx={2.5}
+            fill={dim ? `color-mix(in srgb, var(--color-uikit-ink) 34%, ${surface})` : `color-mix(in srgb, var(--color-uikit-ink) 78%, ${surface})`}
+          />
         )
       })}
     </g>
@@ -196,10 +223,12 @@ function LeavingWire({ route, state, from, layout, surface }: Leaving & { layout
 }
 
 /** The jacket of a ribbon: one wide stroke per wire, which together make a band. */
-function Ribbon({ cable, routes, surface, enter, onClick }: {
+function Ribbon({ cable, routes, surface, bare, enter, onClick }: {
   cable: FlowCable
   routes: FlowRoute[]
   surface: string
+  /** Without a visible jacket. It still takes the pointer. */
+  bare: boolean
   enter: boolean
   onClick?: (id: string) => void
 }) {
@@ -223,7 +252,7 @@ function Ribbon({ cable, routes, surface, enter, onClick }: {
         {onClick && <title>{name}</title>}
         <path
           className={late ? 'flow-sleeve flow-sleeve-in' : 'flow-sleeve'} d={band} strokeWidth={cable.gap + 4}
-          stroke={`color-mix(in srgb, var(--color-uikit-ink) 8%, ${surface})`}
+          stroke={bare ? 'transparent' : `color-mix(in srgb, var(--color-uikit-ink) 8%, ${surface})`}
         />
       </g>
     </g>

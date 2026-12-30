@@ -64,6 +64,8 @@ export interface FlowRoute {
   cable?: string
   /** Stretches where the wire runs in its ribbon, as segment index + fraction. */
   shared?: [number, number][]
+  /** Where a clip pulls the wire out of its straight line. */
+  bends?: import('./pinch').WireBend[]
   /** The edge closes a cycle and runs against the flow. */
   back: boolean
   state?: FlowState
