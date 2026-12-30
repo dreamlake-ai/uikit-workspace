@@ -29,6 +29,8 @@ const CARD_AIR = 20
 /** Straight part at a card, before the first and after the last track. */
 const LEAD = 18
 const TAIL = 22
+/** From the side of a card to the first wire that leaves there, and from the lower corner up to it. */
+const SIDE_AIR = 14
 /** Furthest an update moves a card across the flow, unless a new card needs the room. */
 const STEP = 150
 /** Between parts of the graph that are not connected. */
@@ -44,6 +46,8 @@ interface Wire {
   /** Rank in its cable. */
   rank: number
   chain: Item[]
+  /** It leaves from the card's side, this far above the card's far face. */
+  side?: number
 }
 /** A card in flow coordinates: `f` along the flow, `s` across it. */
 interface Card { node: FlowNode; f: number; s: number; rf: number; rs: number; in?: Map<string, number>; out?: Map<string, number> }
@@ -119,9 +123,12 @@ export function layoutFlow(input: FlowLayoutInput): FlowLayout {
   }
   for (const part of parts) {
     part.wires.forEach((w, i) => {
+      const points = straighten(part.lines[i].map(toScreen))
+      // Routes start along the flow: here with a first segment of no length.
+      if (w.side !== undefined) points.unshift({ ...points[0] })
       routes[w.edge.id] = {
         id: w.edge.id, from: w.edge.from, to: w.edge.to, back: w.back,
-        points: straighten(part.lines[i].map(toScreen)), radii: [],
+        points, radii: [],
         ...(w.cable && { cable: w.cable.id }), ...(w.edge.state && { state: w.edge.state }),
       }
     })
@@ -292,6 +299,7 @@ function layoutPart(cards: Card[], edges: FlowEdge[], o: PartOptions): Part {
   const outAt = new Array<number>(wires.length).fill(0)
   const inAt = new Array<number>(wires.length).fill(0)
   setPorts(cards, cardItem, wires, outAt, inAt)
+  const sideAt = sidePorts(cards, cardItem, wires, outAt, o.flat)
   const laneAt = (it: Item, w: number) => {
     const wire = wires[w]
     if (it.wires.length < 2) return 0
@@ -332,6 +340,9 @@ function layoutPart(cards: Card[], edges: FlowEdge[], o: PartOptions): Part {
       straightenRows(placed, gapOf, 30)
     }
   }
+
+  // The cards stand as if these wires left from the middle; now they go to the side.
+  for (const [w, s] of sideAt) outAt[w] = s
 
   // ── 5. tracks ─────────────────────────────────────────────────────────────
   const place = (it: Item, w: number, dir: 'in' | 'out') => it.s + pin(it, w, dir)
@@ -383,7 +394,8 @@ function layoutPart(cards: Card[], edges: FlowEdge[], o: PartOptions): Part {
   }
 
   const lines = wires.map((w, i) => {
-    const pts = [{ f: layerF[layer[w.from]] + cards[w.from].f, s: place(w.chain[0], i, 'out') }]
+    const pts = [{ f: layerF[layer[w.from]] + cards[w.from].f - (w.side ?? 0), s: place(w.chain[0], i, 'out') }]
+    if (w.side !== undefined) pts.unshift({ f: pts[0].f, s: w.chain[0].s + cards[w.from].s })
     const hops = w.chain.filter((it) => it.kind !== 'turn').length - 1
     for (let h = 0; h < hops; h++) {
       const r = runs.get(`${i}:${h}`)!
@@ -659,6 +671,31 @@ function setPorts(cards: Card[], items: Item[], wires: Wire[], outAt: number[], 
       }
     }
   })
+}
+
+/**
+ * In a vertical layout the space reserved under a card is in the way of its own
+ * wires. They leave from the card's side then, and run down beside that space.
+ */
+function sidePorts(cards: Card[], items: Item[], wires: Wire[], outAt: number[], flat: boolean): Map<number, number> {
+  const at = new Map<number, number>()
+  if (flat) return at
+  cards.forEach((card, c) => {
+    // With a reserve on the right as well, the space belongs to what stands there.
+    if (!card.rf || card.rs) return
+    const list = wires.flatMap((w, i) => (w.from === c ? [i] : [])).sort((a, b) => outAt[a] - outAt[b])
+    let off = 0
+    list.forEach((w, i) => {
+      const cable = wires[w].cable
+      if (i) off += cable && cable === wires[list[i - 1]].cable ? cable.gap : PORT_GAP
+      at.set(w, card.s + SIDE_AIR + off)
+    })
+    // The outer wire leaves higher, so the wires stand inside each other.
+    const k = Math.min(1, Math.max(0, card.f - 2 * SIDE_AIR) / (off || 1))
+    for (const w of list) wires[w].side = Math.min(SIDE_AIR, card.f / 2) + (at.get(w)! - card.s - SIDE_AIR) * k
+    if (list.length) items[c].hi = card.s + SIDE_AIR + off
+  })
+  return at
 }
 
 // ── parts ───────────────────────────────────────────────────────────────────

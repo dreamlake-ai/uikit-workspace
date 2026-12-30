@@ -3,11 +3,12 @@
  * `<g>`: put it in an `<svg>` under your own cards, in the same coordinates.
  */
 import {
-  memo, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent,
+  memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent,
 } from 'react'
-import { flowPath } from './geometry'
+import { attachRoutes, flowPath } from './geometry'
 import { DRAW_MS, FLOW_CSS, FLOW_STATES, WIRE_STYLE } from './states'
 import type { FlowCable, FlowLayout, FlowRoute, FlowState } from './types'
+import { useStillMotion } from './useFlowTransition'
 
 function useFlowStyles() {
   useEffect(() => {
@@ -32,7 +33,8 @@ export interface FlowConnectorsProps {
   hotColor?: (edgeId: string) => string | undefined
   /** The colour behind the graph. It separates wires where they cross. */
   surface?: string
-  /** Draw new wires in from their source and sweep a new state along the wire. Default true. */
+  /** Draw new wires in from their source, take removed ones back, and sweep a new
+   *  state along the wire. Default true. */
   animate?: boolean
   /** Distance between the arrowhead and the card, e.g. to clear a port dot. */
   endGap?: (edgeId: string) => number
@@ -60,6 +62,7 @@ export function FlowConnectors({
   const routes = Object.values(layout.routes)
   const stateOf = (r: FlowRoute): FlowState => states?.[r.id] ?? r.state ?? 'idle'
   const flat = layout.orientation === 'horizontal'
+  const gone = useLeaving(layout, stateOf, animate)
   const plugs = useMemo(() => findPlugs(routes, flat), [layout, flat])
   const plugged = new Set(plugs.flatMap((p) => p.ids))
 
@@ -94,6 +97,7 @@ export function FlowConnectors({
   groups.sort((a, b) => Number(a.hot) - Number(b.hot))
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {gone.map((w) => <LeavingWire key={`x:${w.route.id}`} {...w} layout={layout} surface={surface} />)}
       {groups.flatMap((g) => g.el)}
       {plugs.map((p) => {
         const set = new Set(p.ids.map((id) => stateOf(layout.routes[id])))
@@ -105,6 +109,65 @@ export function FlowConnectors({
           />
         )
       })}
+    </g>
+  )
+}
+
+interface Leaving { route: FlowRoute; state: FlowState; from: FlowLayout }
+
+const useCommit = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/** Wires that the last layout had and this one has not, until they are off the screen. */
+function useLeaving(layout: FlowLayout, stateOf: (r: FlowRoute) => FlowState, animate: boolean): Leaving[] {
+  const still = useStillMotion()
+  const [gone, setGone] = useState<Leaving[]>([])
+  const last = useRef<{ layout: FlowLayout; states: Map<string, FlowState> } | null>(null)
+  // Before the browser paints, so that no wire blinks.
+  useCommit(() => {
+    const before = last.current
+    last.current = { layout, states: new Map(Object.values(layout.routes).map((r) => [r.id, stateOf(r)])) }
+    if (!before || before.layout === layout) return
+    const removed = animate && !still && before.layout.orientation === layout.orientation
+      ? Object.values(before.layout.routes).filter((r) =>
+        !layout.routes[r.id] && (layout.nodes[r.from] || layout.nodes[r.to]))
+      : []
+    const back = gone.some((w) => layout.routes[w.route.id])
+    if (!removed.length && !back) return
+    setGone((g) => [
+      ...g.filter((w) => !layout.routes[w.route.id] && !removed.some((r) => r.id === w.route.id)),
+      ...removed.map((route) => ({ route, state: before.states.get(route.id) ?? 'idle', from: before.layout })),
+    ])
+  })
+  useEffect(() => {
+    if (!gone.length) return
+    const t = setTimeout(() => setGone((g) => g.filter((w) => !gone.includes(w))), DRAW_MS)
+    return () => clearTimeout(t)
+  }, [gone])
+  return gone.filter((w) => !layout.routes[w.route.id])
+}
+
+/** A removed wire goes back to its source, or to its target when the source is gone too. */
+function LeavingWire({ route, state, from, layout, surface }: Leaving & { layout: FlowLayout; surface: string }) {
+  const mask = `flow${useId().replace(/[^\w-]/g, '')}`
+  const cards: FlowLayout['nodes'] = {}
+  for (const id of [route.from, route.to]) cards[id] = layout.nodes[id] ?? from.nodes[id]
+  const r = attachRoutes({ ...from, routes: { [route.id]: route } }, cards).routes[route.id]
+  const d = flowPath(r)
+  const [x, y, w, h] = boxOf(r).split(' ')
+  return (
+    <g data-wire-leaving={route.id} pointerEvents="none">
+      <mask id={mask} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
+        <path
+          className={layout.nodes[route.from] ? 'flow-wire-undraw' : 'flow-wire-undraw flow-wire-undraw-on'}
+          d={d} pathLength={1} stroke="white" strokeWidth={16} strokeLinecap="butt"
+        />
+      </mask>
+      <g mask={`url(#${mask})`}>
+        <Line
+          id={route.id} d={d} state={state} emphasis={undefined} surface={surface} box="" end={endOf(r, 0)}
+          arrow={false} enter={false} animate={false} mark={false}
+        />
+      </g>
     </g>
   )
 }

@@ -122,6 +122,10 @@ their order and move little, connectors stay on their cards in every frame, and
 new connectors draw in from their source. With reduced motion the new layout
 appears at once. A new `layoutKey` starts with a fresh layout.
 
+A removed connector goes back to its source. When the graph rests, and a fresh
+layout is clearly easier to read, all cards move there once, slowly. Cards that
+a person placed prevent this move, and `settle={false}` turns it off.
+
 <Preview source={growingSrc} filename="GrowingCanvasSpec.tsx">
   <GrowingCanvasSpec />
 </Preview>
@@ -156,21 +160,21 @@ runs along the wire from source to target. Click a wire to see it.
 
 `layoutFlow` is a pure function: sizes in, places and routes out.
 `FlowConnectors` draws only the wires, in an `<svg>` under your cards.
-`useFlowTransition` moves both in one motion.
+`useFlowLayout` keeps the layout of a graph that changes, and
+`useFlowTransition` moves cards and wires in one motion.
 
 ```tsx
-import { useMemo, useRef } from 'react'
 import {
-  FlowConnectors, layoutFlow, useFlowTransition, type FlowLayout,
+  FlowConnectors, SETTLE_MS, layoutFlow, useFlowLayout, useFlowTransition,
 } from '@dreamlake/uikit/flow-graph'
 
 function Graph({ cards, edges, states }) {
-  const last = useRef<FlowLayout | null>(null)
-  const target = useMemo(
-    () => (last.current = layoutFlow({ nodes: cards, edges, previous: last.current })),
-    [cards, edges],
+  // The key holds all that the layout depends on.
+  const { layout: target, calm } = useFlowLayout(
+    (previous) => layoutFlow({ nodes: cards, edges, previous }),
+    JSON.stringify([cards, edges]),
   )
-  const layout = useFlowTransition(target)
+  const layout = useFlowTransition(target, { duration: calm ? SETTLE_MS : undefined })
   return (
     <div style={{ position: 'relative' }}>
       <svg style={{ position: 'absolute', overflow: 'visible' }}>
@@ -182,8 +186,9 @@ function Graph({ cards, edges, states }) {
 }
 ```
 
-Set `reserve` on a node to keep the space beside its card free of cards, for
-example for a log line. For cards that a person placed, `moveCards` and
+Set `reserve` on a node to keep the space beside its card free, for example for a
+log line. In a vertical layout with space reserved under a card, its wires leave
+from the side. For cards that a person placed, `moveCards` and
 `routeCards` route the wires again without moving the cards.
 
 ## Real-world shapes
@@ -215,6 +220,7 @@ list rows:
 | `cable` | `'auto' \| 'named' \| 'off'` | `'auto'` | Which connectors run together as a ribbon. |
 | `cableByEdgeId` | `Record<string, string>` | — | Cable name per edge id. Edges with one name run in one ribbon. |
 | `stateByEdgeId` | `Record<string, FlowState>` | — | Connector state per edge id, where the states of its two nodes do not tell it. |
+| `settle` | `boolean` | `true` | Let a graph that grew arrange its cards again, once, when it rests. |
 | `className` | `string` | — | Extra classes on the canvas. |
 
 ### `WorkflowThumb`

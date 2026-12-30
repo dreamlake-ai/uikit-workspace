@@ -30,7 +30,7 @@ export const WIRE_STYLE: Record<FlowState, WireStyle> = {
 /** Reading order for legends. */
 export const FLOW_STATES: FlowState[] = ['idle', 'queued', 'running', 'stalled', 'error', 'ok']
 
-/** Time for a new wire or a new state to run from the source to the target. */
+/** Time for a new wire or a new state to run from the source to the target, and for a removed wire to go. */
 export const DRAW_MS = 460
 
 export const FLOW_CSS = `
@@ -38,11 +38,15 @@ export const FLOW_CSS = `
 @keyframes flowWireQueued{to{stroke-dashoffset:-5.5}}
 @keyframes flowWireStalled{0%,60%,100%{opacity:1}80%{opacity:.35}}
 @keyframes flowWireDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes flowWireBack{from{stroke-dashoffset:0}to{stroke-dashoffset:1}}
+@keyframes flowWireOn{from{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
 @keyframes flowMarkIn{from{opacity:0}}
 .flow-wire-running{animation:flowWireRunning .8s linear infinite}
 .flow-wire-queued{animation:flowWireQueued 1.6s linear infinite}
 .flow-wire-stalled{animation:flowWireStalled 2.4s ease-in-out infinite}
 .flow-wire-draw{stroke-dasharray:1;animation:flowWireDraw ${DRAW_MS}ms cubic-bezier(.4,0,.2,1) both}
+.flow-wire-undraw{stroke-dasharray:1;animation:flowWireBack ${DRAW_MS}ms cubic-bezier(.4,0,.2,1) both}
+.flow-wire-undraw-on{animation-name:flowWireOn}
 .flow-mark{animation:flowMarkIn 160ms ease both}
 /* The jacket of a new ribbon closes after its wires are there. */
 .flow-sleeve-in{animation:flowMarkIn 240ms ease 320ms backwards}

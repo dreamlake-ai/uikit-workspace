@@ -33,6 +33,7 @@ import { bendOf, bendRoutes, moveCards } from '../FlowGraph/detour'
 import { FlowConnectors, FlowSample, type FlowEmphasis } from '../FlowGraph/FlowConnectors'
 import { WIRE_STYLE } from '../FlowGraph/states'
 import type { CableMode, FlowLayout, FlowState } from '../FlowGraph/types'
+import { SETTLE_MS, useFlowLayout } from '../FlowGraph/useFlowLayout'
 import { useFlowTransition, useStillMotion } from '../FlowGraph/useFlowTransition'
 import { clipPosition, clipRoute } from './cableClips'
 import { CableClipHandle, CableClipTools } from './CableClipTools'
@@ -97,6 +98,10 @@ export interface WorkflowCanvasProps {
   cableByEdgeId?: Record<string, string>
   /** Connector state per edge id, where the state of its two nodes does not tell it. */
   stateByEdgeId?: Record<string, FlowState>
+  /** Let a graph that grew arrange its cards again, once, when it rests and is
+   *  clearly easier to read afterwards. Cards that a person placed prevent it.
+   *  Default true. */
+  settle?: boolean
   className?: string
 }
 
@@ -153,7 +158,7 @@ export function WorkflowCanvas({
   selectedId, onSelect, showControls = true, showLegend = true,
   dispatchMeta,
   layoutKey, layoutOverrides, onLayoutOverridesChange,
-  cable = 'auto', cableByEdgeId, stateByEdgeId, className,
+  cable = 'auto', cableByEdgeId, stateByEdgeId, settle = true, className,
 }: WorkflowCanvasProps) {
   useInjectedStyles()
 
@@ -229,8 +234,7 @@ export function WorkflowCanvas({
   const resetLayout = useCallback(() => {
     setPosOverride({}); setBendFracs({}); setLabelOffsets({}); setActiveTag(null)
     // Also drop what the layout remembers of the graph's earlier shapes.
-    seen.current = null
-    setFresh((n) => n + 1)
+    reset()
     onLayoutOverridesChange?.({})
   }, [onLayoutOverridesChange])
   const hasOverrides =
@@ -245,8 +249,6 @@ export function WorkflowCanvas({
   // Run again only when the shape of the graph changes: a poll that brings an
   // equal spec, or new states, must not start a transition.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
-  const [fresh, setFresh] = useState(0)
-  const seen = useRef<{ key: string; flow: FlowLayout } | null>(null)
   const place = `${layoutKey ?? ''}|${orientation}`
   const shape = JSON.stringify([
     spec.stages.map((s) => s.id),
@@ -254,13 +256,11 @@ export function WorkflowCanvas({
     spec.edges.map((e) => [e.id, e.from, e.fromPort, e.to, e.toPort, cableByEdgeId?.[e.id]]),
     spec.presentation?.clips?.map((c) => c.edgeIds), cable, [...expanded],
   ])
-  const layout = useMemo(() => {
-    const previous = seen.current?.key === place ? seen.current.flow : null
-    const next = layoutWorkflow(spec, orientation, agentsByNodeId, { cable, cableByEdgeId, expanded, previous })
-    seen.current = { key: place, flow: next.flow }
-    return next
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` stands for the spec
-  }, [shape, place, fresh])
+  // Cards that a person placed stay: then the graph never arranges itself again.
+  const { layout, calm, reset } = useFlowLayout(
+    (previous) => layoutWorkflow(spec, orientation, agentsByNodeId, { cable, cableByEdgeId, expanded, previous }),
+    shape, { scope: place, settle: settle && !Object.keys(posOverride).length && !Object.keys(bendFracs).length ? 1200 : false },
+  )
 
   // -- auto-fit --------------------------------------------------------------
   const fitView = useCallback((glide = false) => {
@@ -305,7 +305,7 @@ export function WorkflowCanvas({
   }, [layout.flow, posOverride])
   const target = useMemo(() => bendRoutes(moved, bendFracs), [moved, bendFracs])
   // Everything below draws this frame, so connectors stay on their cards while both move.
-  const frame = useFlowTransition(target, { instant: dragging })
+  const frame = useFlowTransition(target, { instant: dragging, duration: calm ? SETTLE_MS : undefined })
   const stageRects = useMemo(
     () => Object.fromEntries(Object.keys(layout.stageRects).map((id): [string, WfRect] => [id, frame.nodes[stageKey(id)] ?? layout.stageRects[id]])),
     [layout, frame],

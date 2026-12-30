@@ -11,6 +11,9 @@ interface Box { f0: number; s0: number; f1: number; s1: number }
 /** A straight stretch in use: `at` across, `lo`…`hi` along. */
 interface Used { at: number; lo: number; hi: number }
 
+/** A connector to route; `lead` is its start when that is not on the card's far face. */
+interface Again { r: FlowRoute; lead?: P; from: P; to: P }
+
 const LEAD = 14
 const AIR = 12
 const BEND = 40
@@ -32,7 +35,7 @@ export function moveCards(layout: FlowLayout, places: Record<string, FlowPoint>)
   const toFlow = (p: FlowPoint): P => (flat ? { f: p.x, s: p.y } : { f: p.y, s: p.x })
   const hit = [...moved].map((id) => boxOf(nodes[id], flat, 6))
   const routes: Record<string, FlowRoute> = {}
-  const again: { r: FlowRoute; from: P; to: P }[] = []
+  const again: Again[] = []
   for (const [id, r] of Object.entries(layout.routes)) {
     const pts = r.points.map(toFlow)
     const touched = moved.has(r.from) || moved.has(r.to) ||
@@ -41,6 +44,13 @@ export function moveCards(layout: FlowLayout, places: Record<string, FlowPoint>)
     const shift = (card: string, p: FlowPoint) => toFlow({
       x: p.x + nodes[card].x - layout.nodes[card].x, y: p.y + nodes[card].y - layout.nodes[card].y,
     })
+    // A wire that leaves from the card's side keeps its first turn.
+    const [a, b, c] = pts
+    if (c && Math.abs(a.f - b.f) + Math.abs(a.s - b.s) < 0.02 && Math.abs(b.f - c.f) < 0.02) {
+      const start = shift(r.from, r.points[0])
+      again.push({ r, lead: start, from: shift(r.from, r.points[2]), to: shift(r.to, r.points[r.points.length - 1]) })
+      continue
+    }
     again.push({ r, from: shift(r.from, r.points[0]), to: shift(r.to, r.points[r.points.length - 1]) })
   }
   return finish(layout, nodes, routes, again)
@@ -80,7 +90,7 @@ export function routeCards(
 
 function finish(
   layout: FlowLayout, nodes: Record<string, FlowRect>, routes: Record<string, FlowRoute>,
-  again: { r: FlowRoute; from: P; to: P }[]
+  again: Again[]
 ): FlowLayout {
   const flat = layout.orientation === 'horizontal'
   const along: Used[] = []
@@ -97,10 +107,13 @@ function finish(
   const boxes = Object.values(nodes).map((r) => boxOf(r, flat, 0))
   again.sort((a, b) => dist(a.from, a.to) - dist(b.from, b.to))
   const lanes = Math.min(4, 1 + Math.ceil(again.length / 3))
-  for (const { r, from, to } of again) {
+  for (const { r, lead, from, to } of again) {
     const line = findWay(from, to, boxes, along, across, lanes)
+    if (lead) line.unshift(lead)
     use(line)
-    routes[r.id] = { ...r, points: straighten(line.map((p) => (flat ? { x: p.f, y: p.s } : { x: p.s, y: p.f }))), radii: [], shared: undefined }
+    const points = straighten(line.map((p) => (flat ? { x: p.f, y: p.s } : { x: p.s, y: p.f })))
+    if (lead) points.unshift({ ...points[0] })
+    routes[r.id] = { ...r, points, radii: [], shared: undefined }
   }
   const sorted: Record<string, FlowRoute> = {}
   for (const id of Object.keys(layout.routes)) sorted[id] = routes[id]

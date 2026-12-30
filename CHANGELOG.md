@@ -4,9 +4,10 @@
 
 - WorkflowCanvas places all cards and routes all connectors together. Connectors no longer pass behind cards or lie on each other.
 - Connectors that travel together run as one ribbon. Click a ribbon to spread its wires. Use `cable` and `cableByEdgeId` to choose what runs together.
-- Cards and connectors move together when a spec grows, and new connectors draw in from their source.
+- Cards and connectors move together when a spec grows. New connectors draw in from their source and removed ones go back to it.
+- A graph that grew arranges its cards again, once, when it rests and is clearly easier to read afterwards. `settle={false}` turns this off.
 - Connector states differ in dash, width and motion as well as colour. `stateByEdgeId` sets a state directly.
-- `@dreamlake/uikit/flow-graph` exports the layout (`layoutFlow`) and the connectors (`FlowConnectors`, `useFlowTransition`) for canvases with their own cards.
+- `@dreamlake/uikit/flow-graph` exports the layout (`layoutFlow`) and the connectors (`FlowConnectors`, `useFlowLayout`, `useFlowTransition`) for canvases with their own cards.
 - The default arrangement of a workflow differs from 0.3.101. Card positions and clip coordinates that were saved before may need an adjustment.
 
 ## 0.3.52 — 2026-12-15

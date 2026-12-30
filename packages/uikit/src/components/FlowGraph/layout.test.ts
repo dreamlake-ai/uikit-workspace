@@ -29,9 +29,14 @@ function attached(l: FlowLayout) {
       expect(q.x).toBeCloseTo(b.x, 1)
       expect(p.y > a.y && p.y < a.y + a.h && q.y > b.y && q.y < b.y + b.h).toBe(true)
     } else {
-      expect(p.y).toBeCloseTo(a.y + a.h, 1)
+      // With space reserved under a card, its wires leave from the side.
+      if (Math.abs(p.x - a.x - a.w) < 0.05) expect(p.y > a.y && p.y < a.y + a.h).toBe(true)
+      else {
+        expect(p.y).toBeCloseTo(a.y + a.h, 1)
+        expect(p.x > a.x && p.x < a.x + a.w).toBe(true)
+      }
       expect(q.y).toBeCloseTo(b.y, 1)
-      expect(p.x > a.x && p.x < a.x + a.w && q.x > b.x && q.x < b.x + b.w).toBe(true)
+      expect(q.x > b.x && q.x < b.x + b.w).toBe(true)
     }
     for (let i = 1; i < r.points.length; i++) {
       const d = Math.min(Math.abs(r.points[i].x - r.points[i - 1].x), Math.abs(r.points[i].y - r.points[i - 1].y))
@@ -226,6 +231,21 @@ describe('special input', () => {
     const l = layoutFlow({ nodes, edges: g.edges })
     const tall = Object.values(l.nodes).map((r) => ({ ...r, h: r.h + 60 }))
     expect(clean(measureFlow(Object.values(l.routes).map((r) => r.points), tall))).toEqual(CLEAN)
+  })
+
+  it('leads wires past the space under a card in a vertical layout', () => {
+    for (const g of [...REAL_GRAPHS, ...GRAPHS.slice(0, 40)]) {
+      const nodes = g.nodes.map((n, i) => ({ ...n, reserve: i % 3 ? { bottom: 90 } : undefined }))
+      const l = layoutFlow({ nodes, edges: g.edges, orientation: 'vertical' })
+      const tall = nodes.map((n) => ({ ...l.nodes[n.id], h: n.h + (n.reserve?.bottom ?? 0) }))
+      expect(clean(measureFlow(Object.values(l.routes).map((r) => r.points), tall))).toEqual(CLEAN)
+      attached(l)
+      // The same after a card was moved, and in between.
+      const id = nodes[1].id
+      const moved = moveCards(l, { [id]: { x: l.nodes[id].x + 7, y: l.nodes[id].y + 5 } })
+      attached(moved)
+      attached(mixLayouts(l, moved, 0.4))
+    }
   })
 
   it('stands lower bands before higher ones and holds fixed ports', () => {

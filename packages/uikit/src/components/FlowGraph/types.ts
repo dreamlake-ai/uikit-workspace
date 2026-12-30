@@ -28,7 +28,9 @@ export interface FlowNode {
   id: string
   w: number
   h: number
-  /** Empty space kept free beside the card, e.g. for a log line under it. */
+  /** Empty space kept free beside the card, e.g. for a log line under it. In a
+   *  vertical layout with `bottom` alone, the card's wires leave from its side
+   *  and run past that space. */
   reserve?: { right?: number; bottom?: number }
   /** Fixed ports. Without them the engine orders the wires on each face itself. */
   ports?: { in?: FlowPort[]; out?: FlowPort[] }
