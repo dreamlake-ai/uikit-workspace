@@ -141,12 +141,12 @@ export const FlowConnectors = memo(function FlowConnectors({
         )
       })}
       {/* Solid, and above the wires: what crosses in the clip is not visible. */}
-      {clips.map((c) => {
+      {clips.map((c, i) => {
         const [w, h] = c.flat ? [CLIP, c.width + 5] : [c.width + 5, CLIP]
         const dim = c.edges.every((id) => emphasis?.(id) === 'dim')
         return (
           <rect
-            key={`${c.cable}:${c.flat ? 'h' : 'v'}:${c.edges[0]}`} data-flow-clip={c.cable} pointerEvents="none"
+            key={`${c.cable}:${c.flat ? 'h' : 'v'}:${c.edges[0]}:${i}`} data-flow-clip={c.cable} pointerEvents="none"
             x={c.x - w / 2} y={c.y - h / 2} width={w} height={h} rx={2.5}
             fill={dim ? `color-mix(in srgb, var(--color-uikit-ink) 34%, ${surface})` : `color-mix(in srgb, var(--color-uikit-ink) 78%, ${surface})`}
           />

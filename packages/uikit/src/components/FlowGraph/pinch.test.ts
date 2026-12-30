@@ -26,6 +26,17 @@ describe('pinchLayout', () => {
     for (const d of at) expect(d).toBeLessThanOrEqual(4.6)
   })
 
+  it('keeps a long ribbon thin from one clip to the other', () => {
+    const { layout, clips } = pinchLayout(layoutFlow({ nodes, edges, layerGap: 460, wireGap: 4 }), { lines: 3 })
+    expect(clips).toHaveLength(2)
+    const [a, b] = clips.map((c) => c.x).sort((p, q) => p - q) as [number, number]
+    expect(b - a).toBeGreaterThan(90)
+    for (const r of Object.values(layout.routes)) {
+      const points = [...flowPath(r).matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])])
+      for (const [x, y] of points) if (x! >= a && x! <= b) expect(Math.abs(y! - clips[0]!.y)).toBeLessThanOrEqual(4.1)
+    }
+  })
+
   it('changes no end, no corner and no crossing, and leaves the given layout alone', () => {
     const before = JSON.stringify(plain)
     const { layout } = pinchLayout(plain)
