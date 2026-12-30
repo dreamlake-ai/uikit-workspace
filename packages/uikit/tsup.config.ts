@@ -26,6 +26,7 @@ export default defineConfig({
     "src/chat-sources.ts",
     "src/chat.ts",
     "src/terminal.ts",
+    "src/flow-graph.ts",
   ],
   format: ["esm"],
   dts: true,

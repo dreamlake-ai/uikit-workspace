@@ -1,0 +1,285 @@
+import { describe, expect, it, vi } from 'vitest'
+import { bendOf, bendRoutes, moveCards, routeCards } from './detour'
+import { attachRoutes, flowPath, mixLayouts } from './geometry'
+import { randomGraph, REAL_GRAPHS, seeded, type TestGraph } from './graphs.testkit'
+import { layoutFlow } from './layout'
+import { measureFlow, type FlowMetrics } from './metrics'
+import { stackedGraph } from './stacked.testkit'
+import type { FlowLayout, FlowNode } from './types'
+
+// Hundreds of layouts in one test; a busy machine needs more than five seconds.
+vi.setConfig({ testTimeout: 60_000 })
+
+const GRAPHS: TestGraph[] = [...Array.from({ length: 200 }, (_, i) => randomGraph(i)), ...REAL_GRAPHS]
+const measure = (l: FlowLayout) => measureFlow(Object.values(l.routes).map((r) => r.points), Object.values(l.nodes))
+const clean = (m: FlowMetrics) => ({ throughCards: m.throughCards, overlaps: m.overlaps, cardOverlaps: m.cardOverlaps })
+const CLEAN = { throughCards: 0, overlaps: 0, cardOverlaps: 0 }
+const card = (id: string): FlowNode => ({ id, w: 156, h: 72 })
+
+/** Ends on the cards' faces, and only horizontal and vertical segments. */
+function attached(l: FlowLayout) {
+  const flat = l.orientation === 'horizontal'
+  for (const r of Object.values(l.routes)) {
+    const a = l.nodes[r.from]
+    const b = l.nodes[r.to]
+    const p = r.points[0]
+    const q = r.points[r.points.length - 1]
+    if (flat) {
+      expect(p.x).toBeCloseTo(a.x + a.w, 1)
+      expect(q.x).toBeCloseTo(b.x, 1)
+      expect(p.y > a.y && p.y < a.y + a.h && q.y > b.y && q.y < b.y + b.h).toBe(true)
+    } else {
+      expect(p.y).toBeCloseTo(a.y + a.h, 1)
+      expect(q.y).toBeCloseTo(b.y, 1)
+      expect(p.x > a.x && p.x < a.x + a.w && q.x > b.x && q.x < b.x + b.w).toBe(true)
+    }
+    for (let i = 1; i < r.points.length; i++) {
+      const d = Math.min(Math.abs(r.points[i].x - r.points[i - 1].x), Math.abs(r.points[i].y - r.points[i - 1].y))
+      expect(d).toBeLessThan(0.03)
+    }
+    expect(r.radii.length).toBe(r.points.length - 2)
+  }
+}
+
+describe('layoutFlow on 205 graphs', () => {
+  for (const orientation of ['horizontal', 'vertical'] as const) {
+    for (const cable of ['auto', 'off'] as const) {
+      it(`keeps wires off cards and off each other (${orientation}, cable ${cable})`, () => {
+        for (const g of GRAPHS) {
+          const l = layoutFlow({ ...g, orientation, cable })
+          expect(Object.keys(l.routes).length).toBe(g.edges.length)
+          expect({ name: g.name, ...clean(measure(l)) }).toEqual({ name: g.name, ...CLEAN })
+          attached(l)
+        }
+      })
+    }
+  }
+
+  it('crosses less than the stacked layout did', () => {
+    const now = { crossings: 0, bends: 0, length: 0 }
+    const old = { ...now, throughCards: 0, overlaps: 0 }
+    let worse = 0
+    for (const g of GRAPHS) {
+      const a = measure(layoutFlow(g))
+      const s = stackedGraph(g)
+      const b = measureFlow(s.lines, Object.values(s.rects))
+      now.crossings += a.crossings; now.bends += a.bends; now.length += a.length
+      old.crossings += b.crossings; old.bends += b.bends; old.length += b.length
+      old.throughCards += b.throughCards; old.overlaps += b.overlaps
+      if (a.crossings > b.crossings) worse++
+    }
+    console.info('stacked', old, '\nflow   ', now, `\nmore crossings in ${worse} of ${GRAPHS.length} graphs`)
+    expect(now.crossings).toBeLessThan(old.crossings / 2)
+    expect(now.bends).toBeLessThan(old.bends)
+    // The old count leaves out wires that lie on top of each other.
+    expect(worse).toBeLessThan(GRAPHS.length * 0.08)
+  })
+
+  it('lays out 120 cards and 250 edges in under 50 ms', () => {
+    const rnd = seeded(9)
+    const nodes = Array.from({ length: 120 }, (_, i) => card(`n${i}`))
+    const edges = Array.from({ length: 250 }, (_, i) => {
+      const a = Math.floor(rnd() * 119)
+      return { id: `e${i}`, from: `n${a}`, to: `n${Math.min(119, a + 1 + Math.floor(rnd() * 12))}` }
+    })
+    const times = Array.from({ length: 9 }, () => {
+      const t = performance.now()
+      layoutFlow({ nodes, edges })
+      return performance.now() - t
+    }).sort((a, b) => a - b)
+    console.info(`120 cards, 250 edges: ${times[4].toFixed(1)} ms`)
+    expect(times[4]).toBeLessThan(50)
+  })
+
+  it('gives the same picture for the same input', () => {
+    for (const g of GRAPHS.slice(0, 20)) expect(layoutFlow(g)).toEqual(layoutFlow(g))
+  })
+})
+
+describe('a growing graph', () => {
+  it('keeps the order and moves the cards on screen little', () => {
+    const mean: number[] = []
+    let turned = 0
+    for (const g of [...GRAPHS.slice(0, 40), ...REAL_GRAPHS]) {
+      let prev: FlowLayout | null = null
+      for (let k = Math.floor(g.nodes.length * 0.6); k <= g.nodes.length; k++) {
+        const nodes = g.nodes.slice(0, k)
+        const ids = new Set(nodes.map((n) => n.id))
+        const l = layoutFlow({ nodes, edges: g.edges.filter((e) => ids.has(e.from) && ids.has(e.to)), previous: prev })
+        expect(clean(measure(l))).toEqual(CLEAN)
+        if (prev) {
+          const old = Object.entries(prev.nodes)
+          mean.push(old.reduce((s, [id, r]) => s + Math.hypot(l.nodes[id].x - r.x, l.nodes[id].y - r.y), 0) / old.length)
+          for (const [i, a] of old) for (const [j, b] of old) {
+            if (i < j && a.x === b.x && l.nodes[i].x === l.nodes[j].x && (a.y - b.y) * (l.nodes[i].y - l.nodes[j].y) < 0) turned++
+          }
+        }
+        prev = l
+      }
+    }
+    mean.sort((a, b) => a - b)
+    console.info(`mean move per new card: median ${mean[mean.length >> 1].toFixed(0)} px, 90 % under ${mean[Math.floor(mean.length * 0.9)].toFixed(0)} px`)
+    expect(mean[mean.length >> 1]).toBeLessThan(20)
+    expect(mean[Math.floor(mean.length * 0.9)]).toBeLessThan(80)
+    expect(turned / mean.length).toBeLessThan(0.02)
+  })
+
+  it('does not move at all when nothing changed', () => {
+    for (const g of [...GRAPHS.slice(0, 30), ...REAL_GRAPHS]) {
+      const a = layoutFlow(g)
+      const b = layoutFlow({ ...g, previous: a })
+      for (const id of Object.keys(a.nodes)) {
+        expect(Math.hypot(a.nodes[id].x - b.nodes[id].x, a.nodes[id].y - b.nodes[id].y)).toBeLessThan(1)
+      }
+    }
+  })
+
+  it('holds every wire on its cards in each frame between two layouts', () => {
+    for (const g of REAL_GRAPHS) {
+      const half = g.nodes.slice(0, g.nodes.length - 3)
+      const ids = new Set(half.map((n) => n.id))
+      const a = layoutFlow({ nodes: half, edges: g.edges.filter((e) => ids.has(e.from) && ids.has(e.to)) })
+      const b = layoutFlow({ ...g, previous: a })
+      for (const t of [0, 0.2, 0.5, 0.9]) attached(mixLayouts(a, b, t))
+      expect(mixLayouts(a, b, 1)).toBe(b)
+      const pushed = Object.fromEntries(Object.entries(b.nodes).map(([id, r], i) => [id, { ...r, x: r.x + i, y: r.y - 2 * i }]))
+      attached(attachRoutes(b, pushed))
+    }
+  })
+})
+
+describe('cables', () => {
+  const fan = {
+    nodes: ['a', 'b', 'c', 'd', 'e', 'f', 'z'].map(card),
+    edges: ['b', 'c', 'd', 'e', 'f'].flatMap((x) => [{ id: `a${x}`, from: 'a', to: x }, { id: `${x}z`, from: x, to: 'z', cable: 'out' }]),
+  }
+  it('groups by name, by shared card, or not at all', () => {
+    const auto = layoutFlow(fan)
+    expect(auto.cables.map((c) => [c.kind, c.edges.length]).sort()).toEqual([['named', 5], ['source', 5]])
+    const named = layoutFlow({ ...fan, cable: 'named' })
+    expect(named.cables.map((c) => c.name)).toEqual(['out'])
+    expect(layoutFlow({ ...fan, cable: 'off' }).cables).toEqual([])
+  })
+
+  it('keeps the wire order inside a ribbon', () => {
+    let cables = 0
+    let twisted = 0
+    for (const g of GRAPHS) {
+      const l = layoutFlow(g)
+      for (const c of l.cables) {
+        cables++
+        if (!measureFlow(c.edges.map((id) => l.routes[id].points), []).crossings) continue
+        twisted++
+        expect(g.name).toMatch(/^random/)
+      }
+    }
+    console.info(`${twisted} of ${cables} cables cross themselves`)
+    // In a very dense gap a wire of another cable can force one wire out of its order.
+    expect(twisted / cables).toBeLessThan(0.01)
+  })
+
+  it('turns a ribbon around one centre', () => {
+    const l = layoutFlow({
+      nodes: [card('s'), card('t'), ...['p', 'q', 'r', 'u'].map(card)],
+      edges: [
+        ...['1', '2', '3'].map((i) => ({ id: i, from: 's', to: 't' })),
+        { id: 'x', from: 's', to: 'p' }, { id: 'y', from: 'p', to: 'q' }, { id: 'w', from: 'q', to: 't' }, { id: 'v', from: 'p', to: 'u' },
+      ],
+    })
+    const c = l.cables.find((k) => k.edges.includes('1'))!
+    const routes = ['1', '2', '3'].map((id) => l.routes[id]).filter((r) => r.radii.length)
+    expect(c.edges).toEqual(expect.arrayContaining(['1', '2', '3']))
+    for (const r of routes) {
+      const p = r.points[1]
+      const dy = Math.sign(r.points[2].y - p.y)
+      expect(Math.abs((p.x - r.radii[0]) - (routes[0].points[1].x - routes[0].radii[0]))).toBeLessThan(0.6)
+      expect(Math.abs((p.y + dy * r.radii[0]) - (routes[0].points[1].y + dy * routes[0].radii[0]))).toBeLessThan(0.6)
+    }
+  })
+
+  it('widens an expanded cable', () => {
+    const id = layoutFlow(fan).cables.find((c) => c.kind === 'source')!.id
+    const wide = layoutFlow({ ...fan, expanded: [id] }).cables.find((c) => c.id === id)!
+    expect(wide.expanded).toBe(true)
+    expect(wide.gap).toBe(12)
+  })
+})
+
+describe('special input', () => {
+  it('takes empty, single, self-linked, doubled and broken graphs', () => {
+    expect(layoutFlow({ nodes: [], edges: [] }).bounds).toEqual({ x: 0, y: 0, w: 0, h: 0 })
+    const l = layoutFlow({
+      nodes: [card('a'), card('b'), card('a')],
+      edges: [
+        { id: '1', from: 'a', to: 'b' }, { id: '2', from: 'a', to: 'b' }, { id: '3', from: 'b', to: 'a' },
+        { id: '4', from: 'a', to: 'a' }, { id: '5', from: 'a', to: 'nowhere' },
+      ],
+    })
+    expect(Object.keys(l.routes)).toEqual(['1', '2', '3', '4'])
+    expect(l.routes['3'].back && l.routes['4'].back).toBe(true)
+    expect(clean(measure(l))).toEqual(CLEAN)
+  })
+
+  it('keeps the space under a card free', () => {
+    const g = REAL_GRAPHS[0]
+    const nodes = g.nodes.map((n) => ({ ...n, reserve: { bottom: 60 } }))
+    const l = layoutFlow({ nodes, edges: g.edges })
+    const tall = Object.values(l.nodes).map((r) => ({ ...r, h: r.h + 60 }))
+    expect(clean(measureFlow(Object.values(l.routes).map((r) => r.points), tall))).toEqual(CLEAN)
+  })
+
+  it('stands lower bands before higher ones and holds fixed ports', () => {
+    const nodes = ['a', 'b', 'c'].map((id, i) => ({ ...card(id), band: 2 - i, ports: { out: [{ id: 'yes', at: 20 }, { id: 'no', at: 52 }] } }))
+    const l = layoutFlow({ nodes, edges: [{ id: 'e', from: 'c', to: 'a', fromPort: 'no' }] })
+    expect(l.nodes.c.x < l.nodes.b.x && l.nodes.b.x < l.nodes.a.x).toBe(true)
+    expect(l.routes.e.points[0].y - l.nodes.c.y).toBe(52)
+  })
+})
+
+describe('cards that a person moved', () => {
+  it('routes around all cards again', () => {
+    let drops = 0
+    GRAPHS.slice(0, 50).forEach((g, i) => {
+      const l = layoutFlow(g)
+      const rnd = seeded(i)
+      for (let k = 0; k < 3; k++) {
+        const id = g.nodes[Math.floor(rnd() * g.nodes.length)].id
+        const r = { ...l.nodes[id], x: l.nodes[id].x + (rnd() - 0.5) * 700, y: l.nodes[id].y + (rnd() - 0.5) * 500 }
+        const free = Object.entries(l.nodes).every(([o, q]) => o === id ||
+          q.x > r.x + r.w + 30 || r.x > q.x + q.w + 30 || q.y > r.y + r.h + 30 || r.y > q.y + q.h + 30)
+        if (!free) continue
+        drops++
+        const m = moveCards(l, { [id]: r })
+        expect(clean(measure(m))).toEqual(CLEAN)
+        attached(m)
+      }
+    })
+    expect(drops).toBeGreaterThan(50)
+  })
+
+  it('routes cards placed by a host', () => {
+    for (const g of REAL_GRAPHS) {
+      const l = routeCards(layoutFlow(g).nodes, g.edges)
+      attached(l)
+      expect(measure(l).throughCards).toBe(0)
+    }
+  })
+
+  it('moves one jog and stops it before a card', () => {
+    const l = layoutFlow(REAL_GRAPHS[0])
+    const at = bendOf(l, 'ingest-shard_a')!
+    expect(at).toBeGreaterThan(0)
+    const b = bendRoutes(l, { 'ingest-shard_a': at + 0.2 })
+    expect(bendOf(b, 'ingest-shard_a')).toBeCloseTo(at + 0.2, 1)
+    for (const id of Object.keys(l.routes)) for (const f of [0.05, 0.95]) {
+      expect(measure(bendRoutes(l, { [id]: f })).throughCards).toBe(0)
+    }
+  })
+})
+
+it('writes SVG paths without broken numbers', () => {
+  for (const g of REAL_GRAPHS) for (const r of Object.values(layoutFlow(g).routes)) {
+    expect(flowPath(r)).toMatch(/^M [-\d. LA]+$/)
+    for (const [a, b] of r.shared ?? []) expect(flowPath(r, a, b)).not.toContain('NaN')
+  }
+})

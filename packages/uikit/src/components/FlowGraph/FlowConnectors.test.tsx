@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import * as React from 'react'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { FlowConnectors, FlowLegend } from './FlowConnectors'
+import { REAL_GRAPHS } from './graphs.testkit'
+import { layoutFlow } from './layout'
+import { FLOW_STATES, WIRE_STYLE } from './states'
+import type { FlowState } from './types'
+
+const layout = layoutFlow(REAL_GRAPHS[0])
+let host: HTMLDivElement
+beforeEach(() => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  host = document.createElement('div')
+  document.body.append(host)
+})
+afterEach(() => { host.remove(); vi.useRealTimers() })
+
+it('draws every connector on the server', () => {
+  const html = renderToString(<svg><FlowConnectors layout={layout} /></svg>)
+  expect(html.match(/data-wire-id/g)).toHaveLength(REAL_GRAPHS[0].edges.length)
+  expect(html).not.toContain('NaN')
+  expect(html).not.toContain('<mask')
+})
+
+it('tells the states apart without colour', () => {
+  const looks = FLOW_STATES.map((s) => {
+    const { dash, width, end, track } = WIRE_STYLE[s]
+    return JSON.stringify([dash, width, end, track])
+  })
+  expect(new Set(looks).size).toBe(FLOW_STATES.length)
+  for (const s of FLOW_STATES) expect(WIRE_STYLE[s].color).toMatch(/^var\(--color-uikit-/)
+  expect(renderToString(<FlowLegend />)).toContain('stalled')
+})
+
+it('sweeps a new state along its wire, draws a new wire in, and opens a cable', () => {
+  vi.useFakeTimers()
+  const root = createRoot(host)
+  const open = vi.fn()
+  const id = REAL_GRAPHS[0].edges[0].id
+  const show = (l: typeof layout, states: Record<string, FlowState>) =>
+    act(() => root.render(<svg><FlowConnectors layout={l} states={states} onCableClick={open} /></svg>))
+  const fewer = { ...layout, routes: Object.fromEntries(Object.entries(layout.routes).slice(0, -1)) }
+  show(fewer, {})
+  expect(host.querySelectorAll('mask')).toHaveLength(0)
+  show(fewer, { [id]: 'running' })
+  expect(host.querySelectorAll('mask')).toHaveLength(1)
+  expect(host.querySelector(`[data-wire-id="${id}"]`)!.getAttribute('data-wire-state')).toBe('running')
+  act(() => { vi.advanceTimersByTime(600) })
+  expect(host.querySelectorAll('mask')).toHaveLength(0)
+  show(layout, { [id]: 'running' })
+  expect(host.querySelectorAll('mask')).toHaveLength(1)
+  act(() => { host.querySelector('[role=button]')!.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+  expect(open).toHaveBeenCalledWith(layout.cables[0].id)
+  act(() => root.unmount())
+})

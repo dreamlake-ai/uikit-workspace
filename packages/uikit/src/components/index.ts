@@ -33,6 +33,7 @@ export * from "./Menu";
 export * from "./Modal";
 export { NumberPair, NumberPairHead, type NumberPairProps, type NumberPairHeadProps } from "./NumberPair";
 export * from "./PanelLayout";
+export * from "./FlowGraph";
 export * from "./PipelineGraph";
 export * from "./PillSelect";
 export * from "./Popover";
