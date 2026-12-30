@@ -54,7 +54,7 @@ export const borderColorClasses: Record<string, string> = {
   "gray-light": "border-uikit-faint",
   "gray-medium": "border-uikit-tone-warm-gray",
   waiting: "border-[var(--status-waiting)]",
-  working: "border-[var(--status-working)]",
+  working: "border-uikit-accent",
   blocked: "border-[var(--status-blocked)]",
   done: "border-[var(--status-waiting)]",
   failed: "border-[var(--status-failed)]",
@@ -69,9 +69,10 @@ export const colorClasses: Record<string, string> = {
   "gray-light": "bg-uikit-ink-12",
   "gray-medium": "bg-uikit-tone-warm-gray",
   waiting: "bg-uikit-ink-12",
-  working: "bg-[var(--status-working)]",
+  // The brand colour, as on a primary button. `--status-working` is its darker shade for text.
+  working: "bg-uikit-accent",
   blocked: "bg-[var(--status-blocked)]",
-  done: "bg-[color-mix(in_srgb,var(--status-waiting)_26%,var(--bg))] ring-1 ring-inset ring-[var(--status-waiting)]",
+  done: "bg-[color-mix(in_srgb,var(--status-waiting)_14%,var(--bg))] ring-1 ring-inset ring-[var(--status-waiting)]",
   failed: "bg-[var(--status-failed)]",
 };
 

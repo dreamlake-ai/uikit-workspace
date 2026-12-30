@@ -552,8 +552,9 @@ export function TreeEntryItem<T extends TreeDataItem>({
                 )}
                 style={{ maxWidth: "100%" }}
               >
-                <span className="min-w-0 truncate">{firstPart}</span>
-                <span className="shrink-0">{lastPart}</span>
+                {/* `pre` keeps a space that falls on the cut between the two parts. */}
+                <span className="min-w-0 truncate whitespace-pre">{firstPart}</span>
+                <span className="shrink-0 whitespace-pre">{lastPart}</span>
               </span>
             );
           })()}
