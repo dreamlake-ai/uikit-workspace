@@ -25,13 +25,15 @@ export interface FlowClip {
   width: number
 }
 
-/** A wire bends here: at `s` along its segment it stands `c` times as far from `mid` as before. */
-export interface WireBend { segment: number; s: number; mid: number; c: number; reach: number; tension: number }
+/** A wire bends here: from `s` to `e` along its segment it stands `c` times as far from `mid` as before. */
+export interface WireBend { segment: number; s: number; e: number; mid: number; c: number; reach: number; tension: number }
 
 /** A clip needs this many wires more than its width. With fewer, nothing would bend. */
 const SPARE = 2
 const STROKE = 1.7
 const SHORT = 64
+/** A stretch with this much room between its two clips gets two. The wires stay together from one to the other. */
+const TWO = 90
 
 /** How far a wire stands from the middle, 0…1 from the clip outwards. It starts and ends flat. */
 export function bendAt(u: number, c: number, tension: number): number {
@@ -92,10 +94,13 @@ export function pinchLayout(layout: FlowLayout, { lines = 3, tension = 0.5, reac
         const full = high - low
         const held = Math.min(full, (lines - 1) * cable.gap)
         const mid = (low + high) / 2
-        const s = (best.lo + best.hi) / 2
         const half = Math.min(reach, (best.hi - best.lo) / 2)
-        if (full > held) for (const r of best.runs) (bends[r.id] ??= []).push({ segment: r.segment, s, mid, c: held / full, reach: half, tension })
-        clips.push({ cable: cable.id, edges: best.runs.map((r) => r.id), x: flat ? s : mid, y: flat ? mid : s, flat, width: held + STROKE })
+        const two = best.hi - best.lo - 2 * half >= TWO
+        const middle = (best.lo + best.hi) / 2
+        const [s, e] = two ? [best.lo + half, best.hi - half] : [middle, middle]
+        if (full > held) for (const r of best.runs) (bends[r.id] ??= []).push({ segment: r.segment, s, e, mid, c: held / full, reach: half, tension })
+        for (const c of two ? [s, e] : [s])
+          clips.push({ cable: cable.id, edges: best.runs.map((r) => r.id), x: flat ? c : mid, y: flat ? mid : c, flat, width: held + STROKE })
       }
       for (const r of runs) {
         if (group.length && r.at - group[group.length - 1].at > cable.gap * 1.6) close()
@@ -117,8 +122,10 @@ export function bendPoints(from: FlowPoint, to: FlowPoint, bends: WireBend[]): F
   const point = (s: number, a: number) => (flat ? { x: s, y: a } : { x: a, y: s })
   const out: FlowPoint[] = []
   for (const b of [...bends].sort((p, q) => (p.s - q.s) * way)) {
+    const [near, far] = way > 0 ? [b.s, b.e] : [b.e, b.s]
     for (let k = -20; k <= 20; k++) {
-      const s = b.s + (way * k * b.reach) / 20
+      const s = (k < 0 ? near : far) + (way * k * b.reach) / 20
+      if (!k && near !== far) out.push(point(near, b.mid + (at - b.mid) * b.c))
       if ((s - u) * way <= 0 || (v - s) * way <= 0) continue
       out.push(point(s, b.mid + (at - b.mid) * bendAt(Math.abs(k) / 20, b.c, b.tension)))
     }
