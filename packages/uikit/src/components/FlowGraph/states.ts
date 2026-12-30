@@ -11,9 +11,9 @@ export interface WireStyle {
   width: number
   /** SVG dash pattern; none is a solid line. */
   dash?: string
-  /** CSS class of the motion. */
-  motion?: string
-  /** A quiet solid line under the moving dashes. */
+  /** Strokes travel along the wire. With motion turned off the wire shows `dash` instead. */
+  moves?: boolean
+  /** A quiet solid line under the moving strokes or the dashes. */
   track?: boolean
   end: 'arrow' | 'cross' | 'pause'
 }
@@ -35,7 +35,7 @@ const REST = 'var(--status-wire)'
 export const WIRE_STYLE: Record<FlowState, WireStyle> = {
   idle: { label: 'idle', color: REST, width: 1.1, end: 'arrow' },
   queued: { label: 'waiting', color: REST, width: 1.5, dash: '3 5', end: 'arrow' },
-  running: { label: 'flowing', color: STATUS_STYLE.working.color, width: 2.1, dash: '9 7', motion: 'flow-wire-running', track: true, end: 'arrow' },
+  running: { label: 'flowing', color: STATUS_STYLE.working.color, width: 2.1, dash: '9 7', moves: true, track: true, end: 'arrow' },
   stalled: { label: STATUS_STYLE.blocked.label, color: STATUS_STYLE.blocked.color, width: 1.8, dash: '6 5', end: 'pause' },
   error: { label: STATUS_STYLE.failed.label, color: STATUS_STYLE.failed.color, width: 1.8, dash: '2.5 4', end: 'cross' },
   ok: { label: 'delivered', color: REST, width: 1.7, end: 'arrow' },
@@ -48,23 +48,23 @@ export const FLOW_STATES: FlowState[] = ['idle', 'queued', 'running', 'stalled',
 export const DRAW_MS = 460
 
 export const FLOW_CSS = `
-@keyframes flowWireRunning{to{stroke-dashoffset:-16}}
 @keyframes flowWireDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes flowWireBack{from{stroke-dashoffset:0}to{stroke-dashoffset:1}}
 @keyframes flowWireOn{from{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
 @keyframes flowMarkIn{from{opacity:0}}
-.flow-wire-running{animation:flowWireRunning .8s linear infinite}
 .flow-wire-draw{stroke-dasharray:1;animation:flowWireDraw ${DRAW_MS}ms cubic-bezier(.4,0,.2,1) both}
 .flow-wire-undraw{stroke-dasharray:1;animation:flowWireBack ${DRAW_MS}ms cubic-bezier(.4,0,.2,1) both}
 .flow-wire-undraw-on{animation-name:flowWireOn}
 .flow-mark{animation:flowMarkIn 160ms ease both}
+/* The strokes on a new or changed wire wait until its line is there. */
+.flow-packets-late{animation:flowMarkIn 200ms ease ${DRAW_MS}ms backwards}
 /* The jacket of a new ribbon closes after its wires are there. */
 .flow-sleeve-in{animation:flowMarkIn 240ms ease 320ms backwards}
 .flow-sleeve{transition:stroke 140ms ease}
 .flow-cable[role=button]{cursor:pointer;outline:none}
 .flow-cable[role=button]:hover .flow-sleeve,.flow-cable[role=button]:focus-visible .flow-sleeve{stroke:var(--flow-sleeve-on)}
 @media (prefers-reduced-motion:reduce){
-.flow-wire-running,.flow-mark,.flow-sleeve-in{animation:none}
+.flow-mark,.flow-sleeve-in{animation:none}
 .flow-wire-draw{animation-duration:1ms}
 }
 `

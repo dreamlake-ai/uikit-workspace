@@ -1,5 +1,7 @@
 import {
+  memo,
   type ReactNode,
+  useCallback,
   useEffect,
   useState,
   useRef,
@@ -30,6 +32,7 @@ import {
   SyncScrollSlave,
 } from "../SyncScroll";
 import { TreeSearchBar, TreeView } from "../TreeView";
+import { useSameRows } from "../TreeView/rows";
 import { useWaterfallTree } from "./hooks/useWaterfallTree";
 
 import { WaterfallPlayer, type WaterfallPlayerProps } from "./WaterfallPlayer";
@@ -158,11 +161,45 @@ export interface WaterfallProps {
  * Ported from the legacy `@vuer-ai/vuer-uikit` Waterfall; restyled to DreamLake
  * panel/tone tokens.
  */
-export function Waterfall(props: WaterfallProps | WaterfallPlayerProps) {
+export const Waterfall = memo(function Waterfall(
+  props: WaterfallProps | WaterfallPlayerProps,
+) {
   return "playback" in props ? (
     <WaterfallPlayer {...props} />
   ) : (
     <EventWaterfall {...props} />
+  );
+});
+
+/** A function that never changes and calls the newest one it was given. */
+function useLatest<A extends unknown[]>(fn: (...args: A) => void) {
+  const latest = useRef(fn);
+  latest.current = fn;
+  return useCallback((...args: A) => latest.current(...args), []);
+}
+
+/** Give the row callbacks a context that says if they read the time. If they do not, a move of
+ *  the cursor asks them nothing. */
+function useRowContext(
+  panelWidth: number,
+  prefix: string,
+  time: number | null,
+) {
+  const reads = useRef(false);
+  const newest = useRef(time);
+  newest.current = time;
+  const now = reads.current ? time : null;
+  return useMemo<WaterfallRowContext>(
+    () => ({
+      panelWidth,
+      prefix,
+      get time() {
+        reads.current = true;
+        return newest.current;
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [panelWidth, prefix, now],
   );
 }
 
@@ -233,17 +270,19 @@ function EventWaterfall({
 
   const [hover, setHover] = useState<string | null>(null);
   const hoveredId = externalHoveredId === undefined ? hover : externalHoveredId;
-  const setHoveredId = externalOnItemHover ?? setHover;
+  const setHoveredId = useLatest(externalOnItemHover ?? setHover);
 
   const {
-    visibleData: visibleLogData,
+    visibleData,
     expandedItems,
-    toggleItem,
+    toggleItem: toggle,
     hasDescendants,
     renderLabel,
     hasActiveSearch,
     searchProps,
   } = useWaterfallTree({ data: logData });
+  const visibleLogData = useSameRows(visibleData);
+  const toggleItem = useLatest(toggle);
   const { isRegexValid, searchResultsCount } = searchProps;
   const prefix = useMemo(
     () => sharedPrefix(logData, labelPrefix),
@@ -326,47 +365,93 @@ function EventWaterfall({
       : undefined,
   );
   const showCount = hasActiveSearch && isRegexValid;
-  const entries = renderRowInsert
-    ? visibleLogData.map((item) => {
-        const insert = renderRowInsert(item, context);
-        return insert == null || insert === false
-          ? item
-          : {
-              ...item,
-              actions: (
-                <>
-                  {item.actions}
-                  <span
-                    data-waterfall-insert=""
-                    className="inline-flex shrink-0 items-center"
-                  >
-                    {insert}
-                  </span>
-                </>
-              ),
-            };
-      })
-    : visibleLogData;
-  const rowLabel = (label: string, id: string) => {
+  const insertContext = useRowContext(effectiveWidth, prefix, context.time);
+  // An unchanged row keeps its entry, so that the list can skip it.
+  const made = useMemo(
+    () => new WeakMap<LogItemWithMeta, (typeof visibleLogData)[number]>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [renderRowInsert, insertContext],
+  );
+  const entries = useMemo(
+    () =>
+      renderRowInsert
+        ? visibleLogData.map((item) => {
+            const known = made.get(item);
+            if (known) return known;
+            const insert = renderRowInsert(item, insertContext);
+            const entry =
+              insert == null || insert === false
+                ? item
+                : {
+                    ...item,
+                    actions: (
+                      <>
+                        {item.actions}
+                        <span
+                          data-waterfall-insert=""
+                          className="inline-flex shrink-0 items-center"
+                        >
+                          {insert}
+                        </span>
+                      </>
+                    ),
+                  };
+            made.set(item, entry);
+            return entry;
+          })
+        : visibleLogData,
+    [visibleLogData, renderRowInsert, insertContext, made],
+  );
+  // The words of all labels in one key: a host may pass a new `formatRowLabel` each time.
+  const words = visibleLogData.map(({ label }) => {
     const name = label.slice(prefix.length);
-    const text = formatRowLabel?.(name, context) ?? name;
-    return (
-      <span title={label} data-waterfall-label={label}>
-        {text !== label && <span className="sr-only">{label}</span>}
-        <span aria-hidden={text !== label || undefined}>
-          {renderLabel(text, id)}
+    return [label, formatRowLabel?.(name, context) ?? name];
+  });
+  const wordsKey = JSON.stringify(words);
+  // Its identity changes with the data. Without a search it does nothing, so it does not count.
+  const highlight = hasActiveSearch ? renderLabel : undefined;
+  const rowLabel = useMemo(() => {
+    const texts = new Map(JSON.parse(wordsKey) as [string, string][]);
+    return (label: string, id: string) => {
+      const text = texts.get(label) ?? label.slice(prefix.length);
+      return (
+        <span title={label} data-waterfall-label={label}>
+          {text !== label && <span className="sr-only">{label}</span>}
+          <span aria-hidden={text !== label || undefined}>
+            {highlight ? highlight(text, id) : text}
+          </span>
         </span>
-      </span>
-    );
-  };
+      );
+    };
+  }, [wordsKey, prefix, highlight]);
   const cursorInView = Math.max(
     viewStart,
     Math.min(viewStart + viewDuration, playhead ?? viewStart),
   );
-  const mark = (time: number) => {
+  const countInBar = !showHeader && showCount;
+  const searchBar = useMemo(
+    () => (
+      <TreeSearchBar
+        className="p-1"
+        showResultCount={countInBar}
+        {...searchProps}
+      />
+    ),
+    // Its setters only set state, so an old one does the same as a new one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      countInBar,
+      searchProps.searchQuery,
+      searchProps.isCaseSensitive,
+      searchProps.isRegex,
+      isRegexValid,
+      searchResultsCount,
+    ],
+  );
+  const mark = useLatest((time: number) => {
     if (onTemporalCursorChange) onTemporalCursorChange(time);
     else setTemporalMarkers((prev) => [...prev, time]);
-  };
+  });
 
   return (
     <TooltipProvider>
@@ -432,11 +517,7 @@ function EventWaterfall({
                 container: "waterfall-panel / inline-size",
               }}
             >
-              <TreeSearchBar
-                className="p-1"
-                showResultCount={!showHeader && showCount}
-                {...searchProps}
-              />
+              {searchBar}
               <SyncScroll
                 data-waterfall-list=""
                 className="flex-1 overflow-y-auto"
@@ -689,13 +770,11 @@ function EventWaterfall({
                       // Render TimelineProcessBar for duration events
                       <TimelineProcessBar
                         track={renderRowTrack?.(item)}
-                        index={index}
                         key={item.id}
                         item={item}
                         isHovered={hov}
                         hoverRadiusClass={hoverRadiusClass}
-                        onMouseEnter={() => setHoveredId(item.id)}
-                        onMouseLeave={() => setHoveredId(null)}
+                        onHover={setHoveredId}
                         onClick={mark}
                         viewStart={viewStart}
                         viewWindow={viewDuration}
@@ -708,11 +787,9 @@ function EventWaterfall({
                         item={item}
                         isHovered={hov}
                         hoverRadiusClass={hoverRadiusClass}
-                        onMouseEnter={() => setHoveredId(item.id)}
-                        onMouseLeave={() => setHoveredId(null)}
+                        onHover={setHoveredId}
                         onClick={mark}
                         timeToPercent={timeToPercent}
-                        index={index}
                       />
                     );
                   })}

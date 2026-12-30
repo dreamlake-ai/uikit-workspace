@@ -1,3 +1,4 @@
+import { memo } from "react";
 export interface TimeRuleEventDotProps {
   /** Position as percentage (0-100) */
   percent: number;
@@ -7,7 +8,9 @@ export interface TimeRuleEventDotProps {
  * Small dot indicator for key events on the timeline ruler. Marks where
  * significant events occur, for visual reference and cursor snapping.
  */
-export function TimeRuleEventDot({ percent }: TimeRuleEventDotProps) {
+export const TimeRuleEventDot = memo(function TimeRuleEventDot({
+  percent,
+}: TimeRuleEventDotProps) {
   if (percent < 0 || percent > 100) return null;
 
   return (
@@ -16,4 +19,4 @@ export function TimeRuleEventDot({ percent }: TimeRuleEventDotProps) {
       style={{ left: `${percent}%` }}
     />
   );
-}
+});

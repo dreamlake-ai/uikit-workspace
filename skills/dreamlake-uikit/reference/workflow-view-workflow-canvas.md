@@ -105,6 +105,11 @@ It has a colour only while something happens on it: `running` is blue and moves,
 state also has its own dash, width or end mark. A new state runs along the wire from
 source to target. Click a wire to see it.
 
+On a `running` wire short strokes travel from source to target. The browser moves
+them on its own, so a graph that works costs no style or paint work at rest. With
+reduced motion the wire shows still dashes. `FlowConnectors` renders again only when
+a prop changes: keep `states` and `emphasis` stable while your canvas pans.
+
 ### Before and after
 
 ### Use the connectors with your own cards

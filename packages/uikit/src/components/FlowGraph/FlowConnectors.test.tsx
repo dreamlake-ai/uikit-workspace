@@ -5,8 +5,10 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { FlowConnectors, FlowLegend } from './FlowConnectors'
 import { REAL_GRAPHS } from './graphs.testkit'
+import { flowPath } from './geometry'
 import { layoutFlow } from './layout'
-import { FLOW_STATES, WIRE_STYLE } from './states'
+import { trailOf } from './Packets'
+import { FLOW_CSS, FLOW_STATES, WIRE_STYLE } from './states'
 import type { FlowState } from './types'
 
 const layout = layoutFlow(REAL_GRAPHS[0])
@@ -70,4 +72,41 @@ it('keeps a wire on screen when it joins or leaves a cable', () => {
     expect(wires().every((w, i) => w === before[i])).toBe(true)
   }
   act(() => root.unmount())
+})
+
+it('stays quiet: what repeats is moved by the compositor, and a host that renders draws nothing again', () => {
+  // A repeated CSS animation sends an event through the page each time, and a moving dash paints each frame.
+  expect(FLOW_CSS).not.toContain('infinite')
+  const animate = vi.fn((_frames: Keyframe[], _options: KeyframeAnimationOptions) => ({ cancel() {}, effect: null }))
+  ;(Element.prototype as unknown as { animate: unknown }).animate = animate
+  const root = createRoot(host)
+  const states: Record<string, FlowState> = Object.fromEntries(REAL_GRAPHS[0].edges.map((e) => [e.id, 'running']))
+  const emphasis = vi.fn(() => undefined)
+  const show = () => act(() => root.render(<svg><FlowConnectors layout={layout} states={states} emphasis={emphasis} /></svg>))
+  show()
+  expect(animate).toHaveBeenCalled()
+  for (const [frames] of animate.mock.calls)
+    for (const frame of frames) expect(Object.keys(frame).sort()).toEqual(['offset', 'opacity', 'transform'])
+  animate.mockClear()
+  emphasis.mockClear()
+  show()
+  expect(emphasis).not.toHaveBeenCalled()
+  expect(animate).not.toHaveBeenCalled()
+  act(() => root.unmount())
+  delete (Element.prototype as unknown as { animate?: unknown }).animate
+})
+
+it('follows each wire from its start to its end', () => {
+  for (const route of Object.values(layout.routes)) {
+    const trail = trailOf(flowPath(route))
+    const [first, last] = [route.points[0], route.points[route.points.length - 1]]
+    expect(trail[0].x).toBeCloseTo(first.x, 1)
+    expect(trail[0].y).toBeCloseTo(first.y, 1)
+    expect(trail[trail.length - 1].x).toBeCloseTo(last.x, 1)
+    expect(trail[trail.length - 1].y).toBeCloseTo(last.y, 1)
+    for (let i = 1; i < trail.length; i++) {
+      expect(trail[i].at).toBeGreaterThanOrEqual(trail[i - 1].at)
+      expect(Math.abs(trail[i].turn - trail[i - 1].turn)).toBeLessThanOrEqual(90)
+    }
+  }
 })

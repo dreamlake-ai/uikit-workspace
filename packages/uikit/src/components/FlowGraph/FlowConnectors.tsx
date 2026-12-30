@@ -3,10 +3,11 @@
  * `<g>`: put it in an `<svg>` under your own cards, in the same coordinates.
  */
 import {
-  memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent,
+  memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent,
 } from 'react'
 import { attachRoutes, flowPath } from './geometry'
 import { DRAW_MS, FLOW_CSS, FLOW_STATES, WIRE_STYLE } from './states'
+import { Packets } from './Packets'
 import type { FlowCable, FlowLayout, FlowRoute, FlowState } from './types'
 import { useStillMotion } from './useFlowTransition'
 
@@ -50,7 +51,8 @@ const ARROW_ROOM = 8
 
 interface End { x: number; y: number; dx: number; dy: number }
 
-export function FlowConnectors({
+/** Renders again only when one of its props changes, so a host that pans by itself keeps them stable. */
+export const FlowConnectors = memo(function FlowConnectors({
   layout, states, emphasis, hotColor, surface = 'var(--color-uikit-canvas-bg, var(--color-uikit-panel))',
   animate = true, endGap, dataId = (id) => id, onWireClick, onCableClick,
 }: FlowConnectorsProps) {
@@ -59,22 +61,28 @@ export function FlowConnectors({
   const mounted = useRef(false)
   useEffect(() => { mounted.current = true }, [])
 
-  const routes = Object.values(layout.routes)
+  const still = useStillMotion()
+  const routes = useMemo(() => Object.values(layout.routes), [layout])
   const stateOf = (r: FlowRoute): FlowState => states?.[r.id] ?? r.state ?? 'idle'
+  // One function for the life of the graph: a host may pass a new one each time.
+  const press = useLatest(onWireClick)
+  const pressCable = useLatest(onCableClick)
   const flat = layout.orientation === 'horizontal'
   const gone = useLeaving(layout, stateOf, animate)
-  const plugs = useMemo(() => findPlugs(routes, flat), [layout, flat])
-  const plugged = new Set(plugs.flatMap((p) => p.ids))
+  const plugs = useMemo(() => findPlugs(routes, flat), [routes, flat])
+  const plugged = useMemo(() => new Set(plugs.flatMap((p) => p.ids)), [plugs])
+  const shapes = useMemo(() => new Map(routes.map((r) => [r.id, { d: flowPath(r), box: boxOf(r) }])), [routes])
 
   const wire = (r: FlowRoute) => {
     const state = stateOf(r)
     const e = emphasis?.(r.id)
     return (
       <Wire
-        key={`w:${r.id}`} id={r.id} tag={dataId(r.id)} d={flowPath(r)} state={state} emphasis={e}
+        key={`w:${r.id}`} id={r.id} tag={dataId(r.id)} d={shapes.get(r.id)!.d} state={state} emphasis={e}
         color={e === 'hot' ? hotColor?.(r.id) : undefined} surface={surface}
-        box={boxOf(r)} end={endOf(r, endGap?.(r.id) ?? (plugged.has(r.id) ? 3 : 0))}
-        arrow={!plugged.has(r.id)} enter={animate && mounted.current} animate={animate} onClick={onWireClick}
+        box={shapes.get(r.id)!.box} end={markOf(r, endGap?.(r.id) ?? (plugged.has(r.id) ? 3 : 0), state)}
+        arrow={!plugged.has(r.id)} enter={animate && mounted.current} animate={animate} still={still}
+        onClick={onWireClick && press}
       />
     )
   }
@@ -85,12 +93,12 @@ export function FlowConnectors({
       const list = c.edges.map((id) => layout.routes[id]).filter(Boolean)
       return {
         hot: list.some((r) => emphasis?.(r.id) === 'hot'),
-        el: [<Ribbon key={`c:${c.id}`} cable={c} routes={list} surface={surface} enter={animate && mounted.current} onClick={onCableClick} />, ...list.map(wire)],
+        el: [<Ribbon key={`c:${c.id}`} cable={c} routes={list} surface={surface} enter={animate && mounted.current} onClick={onCableClick && pressCable} />, ...list.map(wire)],
       }
     }),
     ...routes.filter((r) => !cabled.has(r.id)).map((r) => ({
       hot: emphasis?.(r.id) === 'hot',
-      el: [<path key={`h:${r.id}`} d={flowPath(r)} stroke={surface} strokeWidth={5} />, wire(r)],
+      el: [<path key={`h:${r.id}`} d={shapes.get(r.id)!.d} stroke={surface} strokeWidth={5} />, wire(r)],
     })),
   ]
   // A raised wire must not run under a dimmed one.
@@ -109,8 +117,23 @@ export function FlowConnectors({
           />
         )
       })}
+      {/* Above all wires: what moves by itself must not split the lines into many layers. */}
+      {!still && routes.map((r) => {
+        const { moves, color, width } = WIRE_STYLE[stateOf(r)]
+        const e = emphasis?.(r.id)
+        return moves && e !== 'dim' && (
+          <Packets key={r.id} d={shapes.get(r.id)!.d} color={(e === 'hot' && hotColor?.(r.id)) || color} width={width} late={animate && mounted.current} />
+        )
+      })}
     </g>
   )
+})
+
+/** A function that never changes and calls the newest one it was given. */
+function useLatest<A extends unknown[]>(fn: ((...args: A) => void) | undefined) {
+  const latest = useRef(fn)
+  latest.current = fn
+  return useCallback((...args: A) => latest.current?.(...args), [])
 }
 
 interface Leaving { route: FlowRoute; state: FlowState; from: FlowLayout }
@@ -164,8 +187,8 @@ function LeavingWire({ route, state, from, layout, surface }: Leaving & { layout
       </mask>
       <g mask={`url(#${mask})`}>
         <Line
-          id={route.id} d={d} state={state} emphasis={undefined} surface={surface} box="" end={endOf(r, 0)}
-          arrow={false} enter={false} animate={false} mark={false}
+          id={route.id} d={d} state={state} emphasis={undefined} surface={surface} box="" end=""
+          arrow={false} enter={false} animate={false} still={false} mark={false}
         />
       </g>
     </g>
@@ -216,10 +239,12 @@ interface WireProps {
   color?: string
   surface: string
   box: string
-  end: End
+  /** The path of the mark at the end. */
+  end: string
   arrow: boolean
   enter: boolean
   animate: boolean
+  still: boolean
   onClick?: (id: string, event: MouseEvent) => void
 }
 
@@ -249,7 +274,7 @@ const Wire = memo(function Wire(p: WireProps) {
         />
       )}
       <g pointerEvents="none">
-        {sweeping && old && <Line {...p} state={old} mark />}
+        {sweeping && old && <Line {...p} state={old} mark={false} />}
         {sweeping && (
           <mask id={mask} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
             <path
@@ -267,7 +292,7 @@ const Wire = memo(function Wire(p: WireProps) {
   )
 })
 
-function Line({ d, state, emphasis, color, surface, end, arrow, mark }: WireProps & { mark: boolean }) {
+function Line({ d, state, emphasis, color, surface, end, arrow, mark, still }: WireProps & { mark: boolean }) {
   const s = WIRE_STYLE[state]
   const tone = color ?? s.color
   const stroke = emphasis === 'dim' ? `color-mix(in srgb, ${tone} 38%, ${surface})` : tone
@@ -275,12 +300,9 @@ function Line({ d, state, emphasis, color, surface, end, arrow, mark }: WireProp
   return (
     <>
       {s.track && <path d={d} stroke={`color-mix(in srgb, ${tone} 32%, ${surface})`} strokeWidth={width} />}
-      <path
-        d={d} stroke={stroke} strokeWidth={width} strokeDasharray={s.dash}
-        className={emphasis === 'dim' ? undefined : s.motion}
-      />
+      {(!s.moves || still || emphasis === 'dim') && <path d={d} stroke={stroke} strokeWidth={width} strokeDasharray={s.dash} />}
       {mark && (s.end !== 'arrow' || arrow) && (
-        <path className="flow-mark" d={MARKS[s.end](end)} stroke={stroke} strokeWidth={s.end === 'arrow' ? Math.max(1.4, width - 0.3) : 1.8} />
+        <path className="flow-mark" d={end} stroke={stroke} strokeWidth={s.end === 'arrow' ? Math.max(1.4, width - 0.3) : 1.8} />
       )}
     </>
   )
@@ -304,6 +326,9 @@ function pause({ x, y, dx, dy }: End): string {
 }
 
 const MARKS = { arrow: head, cross, pause }
+
+/** One string, so that `memo` can compare it. */
+const markOf = (r: FlowRoute, gap: number, state: FlowState) => MARKS[WIRE_STYLE[state].end](endOf(r, gap))
 
 function endOf(r: FlowRoute, gap: number): End {
   const n = r.points.length - 1
@@ -348,12 +373,16 @@ function findPlugs(routes: FlowRoute[], flat: boolean) {
 
 /** A short wire in one state, for legends. */
 export function FlowSample({ state, width = 46 }: { state: FlowState; width?: number }) {
+  const still = useStillMotion()
+  const { moves, color, width: thick } = WIRE_STYLE[state]
+  const d = `M 2 6 H ${width - 2}`
   return (
     <svg width={width} height="12" viewBox={`0 0 ${width} 12`} fill="none" strokeLinecap="round" aria-hidden>
       <Line
-        id={state} d={`M 2 6 H ${width - 2}`} state={state} emphasis={undefined} surface="var(--color-uikit-canvas-bg)" box=""
-        end={{ x: width - 2, y: 6, dx: 1, dy: 0 }} arrow enter={false} animate={false} mark
+        id={state} d={d} state={state} emphasis={undefined} surface="var(--color-uikit-canvas-bg)" box=""
+        end={MARKS[WIRE_STYLE[state].end]({ x: width - 2, y: 6, dx: 1, dy: 0 })} arrow enter={false} animate={false} still={still} mark
       />
+      {moves && !still && <Packets d={d} color={color} width={thick} />}
     </svg>
   )
 }

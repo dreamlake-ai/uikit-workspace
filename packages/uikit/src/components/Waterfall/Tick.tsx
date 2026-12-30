@@ -1,3 +1,4 @@
+import { memo } from "react";
 export interface TimelineTickProps {
   /** Time value for this tick */
   time: number;
@@ -12,7 +13,7 @@ export interface TimelineTickProps {
 /**
  * Timeline tick mark with label. Shows time divisions on the timeline ruler.
  */
-export function Tick({
+export const Tick = memo(function Tick({
   time,
   label,
   timeToPercent,
@@ -39,7 +40,7 @@ export function Tick({
       {label && (
         <div
           data-slot="waterfall-tick-label"
-          className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 px-1 backdrop-blur-sm"
+          className="bg-uikit-panel text-uikit-muted rounded-uikit-badge text-uikit-11 pointer-events-none absolute top-1/2 px-1"
           style={{
             left: `clamp(${half}px, ${naturalCenterPercent}%, 100% - ${half}px)`,
             transform: "translate(-50%, -50%)",
@@ -51,4 +52,4 @@ export function Tick({
       )}
     </>
   );
-}
+});

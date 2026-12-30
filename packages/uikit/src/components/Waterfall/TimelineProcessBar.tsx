@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { type LogItemWithMeta } from "./types";
 import { borderColorClasses, colorClasses, formatDuration, labelClasses } from "./utils";
 import { cn } from "../../lib/utils";
@@ -11,13 +11,12 @@ export interface TimelineEventBarProps {
   isHovered: boolean;
   /** Outer-corner rounding class so a hovered subtree reads as one block. */
   hoverRadiusClass?: string;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  /** Called with the id of the row, or null. Keep it stable. */
+  onHover: (id: string | null) => void;
   onClick?: (time: number) => void;
   viewStart: number;
   viewWindow: number;
   timeToPercent: (time: number) => number;
-  index?: number;
   track?: ReactNode;
 }
 
@@ -25,12 +24,11 @@ export interface TimelineEventBarProps {
  * Individual timeline event bar — renders a single event with its launch-wait
  * line and execution bar.
  */
-export function TimelineProcessBar({
+export const TimelineProcessBar = memo(function TimelineProcessBar({
   item,
   isHovered,
   hoverRadiusClass,
-  onMouseEnter,
-  onMouseLeave,
+  onHover,
   onClick,
   viewStart,
   viewWindow,
@@ -53,8 +51,8 @@ export function TimelineProcessBar({
         isHovered && "bg-uikit-tree-hover",
         hoverRadiusClass,
       )}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      onMouseEnter={() => onHover(item.id)}
+      onMouseLeave={() => onHover(null)}
     >
       {/* Launch Wait Line */}
       {item.createTime !== undefined &&
@@ -231,4 +229,4 @@ export function TimelineProcessBar({
         })()}
     </div>
   );
-}
+});

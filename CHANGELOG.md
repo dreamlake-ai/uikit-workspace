@@ -5,6 +5,8 @@
 - `--status-*` tokens and `STATUS_STYLE` give every state one colour and one word. `--identity-*` and `--series-*` are for people and for data.
 - A connector is neutral at rest, also when its data has arrived. It has a colour only while it flows, fails or needs a person. No connector is green.
 - Waterfall bars accept a status as `color`. A finished bar is then neutral. The other colours do not change.
+- A running connector shows short strokes that travel along a quiet line. The browser moves them without style or paint work. `WIRE_STYLE` has `moves` in place of `motion`.
+- Waterfall and TreeView render only the rows that a hover, the cursor or a live log changes.
 - WorkflowCanvas places all cards and routes all connectors together. Connectors no longer pass behind cards or lie on each other.
 - Connectors that travel together run as one ribbon. Click a ribbon to spread its wires. Use `cable` and `cableByEdgeId` to choose what runs together.
 - Cards and connectors move together when a spec grows. New connectors draw in from their source and removed ones go back to it.
