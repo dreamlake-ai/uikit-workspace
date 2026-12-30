@@ -222,7 +222,7 @@ function Ribbon({ cable, routes, surface, enter, onClick }: {
       <g className="flow-cable" style={style} {...button} pointerEvents={onClick ? 'stroke' : 'none'}>
         {onClick && <title>{name}</title>}
         <path
-          className={late ? 'flow-sleeve flow-sleeve-in' : 'flow-sleeve'} d={band} strokeWidth={cable.gap + 4} strokeLinecap="butt"
+          className={late ? 'flow-sleeve flow-sleeve-in' : 'flow-sleeve'} d={band} strokeWidth={cable.gap + 4}
           stroke={`color-mix(in srgb, var(--color-uikit-ink) 8%, ${surface})`}
         />
       </g>
