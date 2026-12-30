@@ -201,7 +201,7 @@ are forwarded.
 | --------------- | ---------------- | ---------------------------------------------- |
 | `id`            | `string`         | Unique node identifier.                        |
 | `parentId`      | `string \| null` | Parent id, or `null` for roots.                |
-| `label`         | `string`         | Display text (also the search target).         |
+| `label`         | `string`         | Display text and search target. The default renderer preserves spaces where it splits a long label to keep the ending visible.         |
 | `isCollapsible` | `boolean`        | Marks a node as an expandable folder.          |
 | `actions`       | `ReactNode`      | Trailing action content shown on the row.      |
 | `disable`       | `boolean`        | Dim and disable interaction for the row.       |
