@@ -4,6 +4,8 @@ A toolbar keeps the actions you need close to the thing you’re working on.
 Use `ToolbarGroup` to keep related buttons together. A `ToolbarSeparator`
 marks the start of another group.
 
+Keyboard focus on scene tools uses a neutral outline. A selected canvas slot retains its tinted background.
+
 ## Dock controls on a canvas
 
 Keep the subject in view while you arrange the controls. Drag a grip to a

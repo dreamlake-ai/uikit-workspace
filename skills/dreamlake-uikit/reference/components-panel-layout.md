@@ -25,6 +25,8 @@ Three layers ship separately, and the lower two are useful on their own:
 | `panel-box`   | Panel geometry as CSS math, published as `--panel-x` / `--panel-w`. |
 | `PanelLayout` | The renderer plus the pointer and keyboard wiring.                  |
 
+The divider shows an inset neutral focus ring during keyboard navigation. Drop targets retain a tinted background.
+
 ## Declarative requests and agent control
 
 Use the [layout controller](reference/components-layout-controller.md) to address named destinations,

@@ -108,7 +108,7 @@ segment drops out on its own.
 
 ### Keyboard focus
 
-Every theme toggle shows the kit's focus ring — a 2px `--uikit-accent`
+Every theme toggle shows the kit's focus ring — a 2px `--ink`
 outline — on **keyboard** focus only (`:focus-visible`): inset on the
 `ThemeModeToggle` segments and `LiquidToggle`, 2px outside
 `ThemeCycleToggle`.
