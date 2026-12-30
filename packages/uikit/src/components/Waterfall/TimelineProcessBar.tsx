@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type LogItemWithMeta } from "./types";
-import { borderColorClasses, colorClasses, formatDuration } from "./utils";
+import { borderColorClasses, colorClasses, formatDuration, labelClasses } from "./utils";
 import { cn } from "../../lib/utils";
 
 const clamp = (value: number, min: number, max: number) =>
@@ -151,9 +151,7 @@ export function TimelineProcessBar({
               <span
                 className={cn(
                   "text-uikit-11 font-medium whitespace-nowrap",
-                  item.color === "gray-light" || item.color === "gray-medium"
-                    ? "text-uikit-ink"
-                    : "text-white",
+                  (item.color && labelClasses[item.color]) || "text-white",
                 )}
               >
                 {formatDuration(item.duration)}

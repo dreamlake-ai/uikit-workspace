@@ -15,16 +15,30 @@ export interface WireStyle {
   motion?: string
   /** A quiet solid line under the moving dashes. */
   track?: boolean
-  end: 'arrow' | 'cross'
+  end: 'arrow' | 'cross' | 'pause'
 }
 
+/** The words and marks of a status, for every place that shows one. The colours
+ *  are the `--status-*` tokens of styles.css. */
+export const STATUS_STYLE = {
+  waiting: { label: 'waiting', color: 'var(--status-waiting)' },
+  working: { label: 'working', color: 'var(--status-working)' },
+  blocked: { label: 'needs a person', color: 'var(--status-blocked)' },
+  done: { label: 'done', color: 'var(--status-done)' },
+  failed: { label: 'failed', color: 'var(--status-failed)' },
+} as const
+
+/** The cards carry the state. A wire is neutral at rest, also when its data has
+ *  arrived, and has a colour only while something happens on it. */
+const REST = 'var(--status-wire)'
+
 export const WIRE_STYLE: Record<FlowState, WireStyle> = {
-  idle: { label: 'idle', color: 'var(--color-uikit-edge-idle)', width: 1.2, end: 'arrow' },
-  queued: { label: 'queued', color: 'var(--color-uikit-tone-warm-gray)', width: 1.9, dash: '0.1 5.4', motion: 'flow-wire-queued', end: 'arrow' },
-  running: { label: 'running', color: 'var(--color-uikit-tone-blue)', width: 2.1, dash: '9 7', motion: 'flow-wire-running', track: true, end: 'arrow' },
-  stalled: { label: 'stalled', color: 'var(--color-uikit-tone-amber)', width: 1.7, dash: '6 5', motion: 'flow-wire-stalled', end: 'arrow' },
-  error: { label: 'error', color: 'var(--color-uikit-tone-red)', width: 1.8, dash: '2.5 4', end: 'cross' },
-  ok: { label: 'ok', color: 'var(--color-uikit-tone-green)', width: 1.7, end: 'arrow' },
+  idle: { label: 'idle', color: REST, width: 1.1, end: 'arrow' },
+  queued: { label: 'waiting', color: REST, width: 1.5, dash: '3 5', end: 'arrow' },
+  running: { label: 'flowing', color: STATUS_STYLE.working.color, width: 2.1, dash: '9 7', motion: 'flow-wire-running', track: true, end: 'arrow' },
+  stalled: { label: STATUS_STYLE.blocked.label, color: STATUS_STYLE.blocked.color, width: 1.8, dash: '6 5', end: 'pause' },
+  error: { label: STATUS_STYLE.failed.label, color: STATUS_STYLE.failed.color, width: 1.8, dash: '2.5 4', end: 'cross' },
+  ok: { label: 'delivered', color: REST, width: 1.7, end: 'arrow' },
 }
 
 /** Reading order for legends. */
@@ -35,15 +49,11 @@ export const DRAW_MS = 460
 
 export const FLOW_CSS = `
 @keyframes flowWireRunning{to{stroke-dashoffset:-16}}
-@keyframes flowWireQueued{to{stroke-dashoffset:-5.5}}
-@keyframes flowWireStalled{0%,60%,100%{opacity:1}80%{opacity:.35}}
 @keyframes flowWireDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes flowWireBack{from{stroke-dashoffset:0}to{stroke-dashoffset:1}}
 @keyframes flowWireOn{from{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
 @keyframes flowMarkIn{from{opacity:0}}
 .flow-wire-running{animation:flowWireRunning .8s linear infinite}
-.flow-wire-queued{animation:flowWireQueued 1.6s linear infinite}
-.flow-wire-stalled{animation:flowWireStalled 2.4s ease-in-out infinite}
 .flow-wire-draw{stroke-dasharray:1;animation:flowWireDraw ${DRAW_MS}ms cubic-bezier(.4,0,.2,1) both}
 .flow-wire-undraw{stroke-dasharray:1;animation:flowWireBack ${DRAW_MS}ms cubic-bezier(.4,0,.2,1) both}
 .flow-wire-undraw-on{animation-name:flowWireOn}
@@ -54,7 +64,7 @@ export const FLOW_CSS = `
 .flow-cable[role=button]{cursor:pointer;outline:none}
 .flow-cable[role=button]:hover .flow-sleeve,.flow-cable[role=button]:focus-visible .flow-sleeve{stroke:var(--flow-sleeve-on)}
 @media (prefers-reduced-motion:reduce){
-.flow-wire-running,.flow-wire-queued,.flow-wire-stalled,.flow-mark,.flow-sleeve-in{animation:none}
+.flow-wire-running,.flow-mark,.flow-sleeve-in{animation:none}
 .flow-wire-draw{animation-duration:1ms}
 }
 `

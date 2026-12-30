@@ -9,7 +9,7 @@ export { flowCost, settleLayout } from './settle'
 export { SETTLE_MS, useFlowLayout } from './useFlowLayout'
 export type { FlowLayoutOptions } from './useFlowLayout'
 export { useFlowTransition } from './useFlowTransition'
-export { FLOW_STATES, WIRE_STYLE } from './states'
+export { FLOW_STATES, STATUS_STYLE, WIRE_STYLE } from './states'
 export type { WireStyle } from './states'
 export type {
   CableMode, FlowCable, FlowEdge, FlowLayout, FlowLayoutInput, FlowNode, FlowOrientation, FlowPoint,

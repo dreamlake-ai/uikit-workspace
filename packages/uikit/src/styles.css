@@ -116,6 +116,33 @@
   --tone-purple-text: var(--tone-purple); /* 4.66:1 */
   --tone-warm-gray-text: #7d725d; /* 4.57:1 */
 
+  /* ── Status (Style Guide §Color · Status) ─────────────────────
+     What a run, an agent, a step or a connector is doing. Aliases of the
+     tones above, no new hue. They use the -text step, because a card border,
+     an icon or a thin line needs 3:1 on the beige canvas and the plain blue
+     has 2.2:1 there. A status hue is used for nothing else. */
+  --status-waiting: var(--uikit-muted);
+  --status-working: var(--tone-blue-text);
+  --status-blocked: var(--tone-amber-text); /* needs a person */
+  --status-done: var(--tone-green-text); /* a small mark, never a large fill */
+  --status-failed: var(--tone-red-text);
+  /* Words on a bar that is filled with one of these. */
+  --status-on: var(--bg);
+  /* A connector on which nothing happens now. */
+  --status-wire: color-mix(in srgb, var(--ink) 55%, var(--canvas-bg));
+
+  /* Who: avatar, cursor, message. And data: curves, marks on a picture.
+     The four status hues leave only violet to magenta and the neutrals, so
+     each of these goes with initials, a name, a label or a line pattern. */
+  --identity-1: var(--tone-purple-text);
+  --identity-2: color-mix(in srgb, var(--tone-purple-text), var(--tone-red-text));
+  --identity-3: color-mix(in srgb, var(--tone-purple-text) 60%, var(--ink));
+  --identity-4: color-mix(in srgb, var(--uikit-muted) 60%, var(--ink));
+  --series-1: var(--identity-4);
+  --series-2: var(--identity-1);
+  --series-3: var(--identity-2);
+  --series-4: var(--identity-3);
+
   /* ── Zebra-list row bands (doc Style Guide only) ──────────────
      Four-band model used by docs/components/specimens/ZebraSpecimen and
      ZebraRunSpecimen. Light/dark hex values are inlined here as the

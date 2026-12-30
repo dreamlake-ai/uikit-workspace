@@ -8,6 +8,7 @@
  */
 import type { CSSProperties } from 'react'
 import { Bot, Cpu, GitBranch, Layers, Shuffle, type LucideIcon } from 'lucide-react'
+import { STATUS_STYLE } from '../../FlowGraph/states'
 import type { WorkflowNodeKind, WorkflowNodeRunStateValue } from '../spec'
 
 export const WF_NODE_W = 156
@@ -49,13 +50,13 @@ export const WF_KIND_LABEL: Record<WorkflowNodeKind | 'stage', string> = {
   control: 'control',
 }
 
-/** Run state → status color (mirrors PipelineGraph STATUS colors). */
+/** Run state → status color, the same as on the connectors. */
 export const WF_STATE_COLOR: Record<WorkflowNodeRunStateValue, string> = {
   idle: 'var(--color-uikit-muted)',
-  queued: 'var(--color-uikit-tone-warm-gray)',
-  progress: 'var(--color-uikit-tone-blue)',
-  done: 'var(--color-uikit-tone-green)',
-  error: 'var(--color-uikit-tone-red)',
+  queued: STATUS_STYLE.waiting.color,
+  progress: STATUS_STYLE.working.color,
+  done: STATUS_STYLE.done.color,
+  error: STATUS_STYLE.failed.color,
   skipped: 'var(--color-uikit-muted)',
 }
 

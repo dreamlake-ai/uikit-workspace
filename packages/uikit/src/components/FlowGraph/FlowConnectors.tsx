@@ -101,7 +101,7 @@ export function FlowConnectors({
       {groups.flatMap((g) => g.el)}
       {plugs.map((p) => {
         const set = new Set(p.ids.map((id) => stateOf(layout.routes[id])))
-        const tone = set.size === 1 ? WIRE_STYLE[[...set][0]].color : 'var(--color-uikit-edge-idle)'
+        const tone = set.size === 1 ? WIRE_STYLE[[...set][0]].color : WIRE_STYLE.ok.color
         return (
           <path
             key={`p:${p.ids[0]}`} pointerEvents="none" stroke={tone} strokeWidth={4}
@@ -279,8 +279,8 @@ function Line({ d, state, emphasis, color, surface, end, arrow, mark }: WireProp
         d={d} stroke={stroke} strokeWidth={width} strokeDasharray={s.dash}
         className={emphasis === 'dim' ? undefined : s.motion}
       />
-      {mark && (s.end === 'cross' || arrow) && (
-        <path className="flow-mark" d={s.end === 'cross' ? cross(end) : head(end)} stroke={stroke} strokeWidth={s.end === 'cross' ? 1.8 : Math.max(1.4, width - 0.3)} />
+      {mark && (s.end !== 'arrow' || arrow) && (
+        <path className="flow-mark" d={MARKS[s.end](end)} stroke={stroke} strokeWidth={s.end === 'arrow' ? Math.max(1.4, width - 0.3) : 1.8} />
       )}
     </>
   )
@@ -297,6 +297,13 @@ function cross({ x, y, dx, dy }: End): string {
   const cy = y - dy * 9
   return `M ${cx - 3} ${cy - 3} L ${cx + 3} ${cy + 3} M ${cx - 3} ${cy + 3} L ${cx + 3} ${cy - 3}`
 }
+
+/** Two bars across the wire. */
+function pause({ x, y, dx, dy }: End): string {
+  return [7, 11].map((d) => `M ${x - dx * d - dy * 4} ${y - dy * d - dx * 4} L ${x - dx * d + dy * 4} ${y - dy * d + dx * 4}`).join(' ')
+}
+
+const MARKS = { arrow: head, cross, pause }
 
 function endOf(r: FlowRoute, gap: number): End {
   const n = r.points.length - 1
