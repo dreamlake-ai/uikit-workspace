@@ -1,3 +1,4 @@
+import { memo } from "react";
 export interface TimelineTickProps {
   /** Time value for this tick */
   time: number;
@@ -12,7 +13,7 @@ export interface TimelineTickProps {
 /**
  * Timeline tick mark with label. Shows time divisions on the timeline ruler.
  */
-export function Tick({
+export const Tick = memo(function Tick({
   time,
   label,
   timeToPercent,
@@ -51,4 +52,4 @@ export function Tick({
       )}
     </>
   );
-}
+});

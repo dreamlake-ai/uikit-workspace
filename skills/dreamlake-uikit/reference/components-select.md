@@ -56,7 +56,7 @@ fold is a 100ms fade.
 
 ### Keyboard focus
 
-The trigger shows the kit's focus ring — a 2px `--uikit-accent` outline, 2px
+The trigger shows the kit's focus ring — a 2px `--ink` outline, 2px
 outside the label — on **keyboard** focus only (`:focus-visible`); a click
 never paints it. Outside, like Button's padless `link`: the trigger has no
 padding, so an inset ring would cut the glyphs.

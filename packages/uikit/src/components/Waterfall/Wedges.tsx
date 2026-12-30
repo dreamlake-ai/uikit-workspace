@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { type LogItemWithMeta } from "./types";
 import { cn } from "../../lib/utils";
 
@@ -15,51 +16,67 @@ interface RightWedgeProps {
   index: number;
 }
 
-export function LeftWedge({ item, classes, viewStart }: LeftWedgeProps) {
-  const barEnd =
-    item.startTime !== undefined && item.duration !== undefined
-      ? item.startTime + item.duration
-      : undefined;
-  const isOffscreenLeft =
-    (barEnd !== undefined && barEnd < viewStart) ||
-    (item.time !== undefined && item.time < viewStart);
+const isLeft = (item: LogItemWithMeta, viewStart: number) =>
+  (item.startTime !== undefined &&
+    item.duration !== undefined &&
+    item.startTime + item.duration < viewStart) ||
+  (item.time !== undefined && item.time < viewStart);
+const isRight = (item: LogItemWithMeta, viewEnd: number) =>
+  (item.startTime !== undefined && item.startTime > viewEnd) ||
+  (item.time !== undefined && item.time > viewEnd);
 
-  return (
-    <div
-      key={`left-wedge=${item.id}`}
-      className={cn("relative flex h-[32px] w-0 flex-row justify-items-center")}
-    >
-      {isOffscreenLeft && item.color ? (
-        <div
-          className={cn(
-            "my-auto border-y-[6px] border-r-[5px] border-y-transparent",
-            classes[item.color],
-          )}
-        />
-      ) : null}
-    </div>
-  );
-}
+export const LeftWedge = memo(
+  function LeftWedge({ item, classes, viewStart }: LeftWedgeProps) {
+    const isOffscreenLeft = isLeft(item, viewStart);
 
-export function RightWedge({ item, classes, viewEnd }: RightWedgeProps) {
-  const barStart = item.startTime;
-  const isOffscreenRight =
-    (barStart !== undefined && barStart > viewEnd) ||
-    (item.time !== undefined && item.time > viewEnd);
+    return (
+      <div
+        key={`left-wedge=${item.id}`}
+        className={cn(
+          "relative flex h-[32px] w-0 flex-row justify-items-center",
+        )}
+      >
+        {isOffscreenLeft && item.color ? (
+          <div
+            className={cn(
+              "my-auto border-y-[6px] border-r-[5px] border-y-transparent",
+              classes[item.color],
+            )}
+          />
+        ) : null}
+      </div>
+    );
+  },
+  (a, b) =>
+    a.item.color === b.item.color &&
+    a.classes === b.classes &&
+    isLeft(a.item, a.viewStart) === isLeft(b.item, b.viewStart),
+);
 
-  return (
-    <div
-      key={`right-wedge=${item.id}`}
-      className={cn("relative flex h-[32px] w-0 flex-row justify-items-center")}
-    >
-      {isOffscreenRight && item.color ? (
-        <div
-          className={cn(
-            "my-auto border-y-[6px] border-l-[5px] border-y-transparent",
-            classes[item.color],
-          )}
-        />
-      ) : null}
-    </div>
-  );
-}
+export const RightWedge = memo(
+  function RightWedge({ item, classes, viewEnd }: RightWedgeProps) {
+    const isOffscreenRight = isRight(item, viewEnd);
+
+    return (
+      <div
+        key={`right-wedge=${item.id}`}
+        className={cn(
+          "relative flex h-[32px] w-0 flex-row justify-items-center",
+        )}
+      >
+        {isOffscreenRight && item.color ? (
+          <div
+            className={cn(
+              "my-auto border-y-[6px] border-l-[5px] border-y-transparent",
+              classes[item.color],
+            )}
+          />
+        ) : null}
+      </div>
+    );
+  },
+  (a, b) =>
+    a.item.color === b.item.color &&
+    a.classes === b.classes &&
+    isRight(a.item, a.viewEnd) === isRight(b.item, b.viewEnd),
+);

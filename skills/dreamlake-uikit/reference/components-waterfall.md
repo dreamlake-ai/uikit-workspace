@@ -401,7 +401,7 @@ times or a start time and duration.
 | `eventTimes` | `readonly number[]` | Instants in seconds. Pass a new array when the stream changes. |
 | `time`          | `number`                                                                     | Instant-event time, in seconds. Renders a dot instead of a bar. |
 | `createTime`    | `number`                                                                     | Optional creation timestamp metadata.                           |
-| `color`         | `'blue' \| 'green' \| 'orange' \| 'gray-light' \| 'gray-medium' \| 'purple'` | Bar / dot tone.                                                 |
+| `color`         | `'blue' \| 'green' \| 'orange' \| 'gray-light' \| 'gray-medium' \| 'purple' \| 'waiting' \| 'working' \| 'blocked' \| 'done' \| 'failed'` | Bar / dot tone. The last five are a [status](reference/style-guide-color.md#status): a finished bar is neutral, not green. |
 | `isCollapsible` | `boolean`                                                                    | Whether the row can be collapsed in the tree.                   |
 | `hasStripes`    | `boolean`                                                                    | Render the bar with a striped fill.                             |
 | `isHaltedStep`  | `boolean`                                                                    | Mark a row as a halted step (e.g. error / rate-limit stop).     |

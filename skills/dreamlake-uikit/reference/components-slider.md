@@ -5,6 +5,8 @@ so a single-thumb slider holds one entry and a range holds two. Pointer drag
 and arrow-key stepping are built in. Click the track to focus the nearest thumb.
 Use Home and End to reach the limits, even when the final step is shorter.
 
+The thumb keeps its accent fill. Keyboard focus adds a translucent ink ring.
+
 ## Basic
 
 A single-thumb controlled slider. Pass `value` and `onValueChange` to drive it

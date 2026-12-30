@@ -53,6 +53,11 @@ export const borderColorClasses: Record<string, string> = {
   purple: "border-uikit-tone-purple",
   "gray-light": "border-uikit-faint",
   "gray-medium": "border-uikit-tone-warm-gray",
+  waiting: "border-[var(--status-waiting)]",
+  working: "border-[var(--status-working)]",
+  blocked: "border-[var(--status-blocked)]",
+  done: "border-[var(--status-waiting)]",
+  failed: "border-[var(--status-failed)]",
 };
 
 export const colorClasses: Record<string, string> = {
@@ -63,6 +68,11 @@ export const colorClasses: Record<string, string> = {
   purple: "bg-uikit-tone-purple",
   "gray-light": "bg-uikit-ink-12",
   "gray-medium": "bg-uikit-tone-warm-gray",
+  waiting: "bg-uikit-ink-12",
+  working: "bg-[var(--status-working)]",
+  blocked: "bg-[var(--status-blocked)]",
+  done: "bg-[color-mix(in_srgb,var(--status-waiting)_26%,var(--bg))] ring-1 ring-inset ring-[var(--status-waiting)]",
+  failed: "bg-[var(--status-failed)]",
 };
 
 export const leftWedgeClasses: Record<string, string> = {
@@ -73,6 +83,11 @@ export const leftWedgeClasses: Record<string, string> = {
   purple: "border-l-uikit-tone-purple",
   "gray-light": "border-l-uikit-tone-warm-gray",
   "gray-medium": "border-l-uikit-tone-warm-gray",
+  waiting: "border-l-[var(--status-waiting)]",
+  working: "border-l-[var(--status-working)]",
+  blocked: "border-l-[var(--status-blocked)]",
+  done: "border-l-[var(--status-waiting)]",
+  failed: "border-l-[var(--status-failed)]",
 };
 
 export const rightWedgeClasses: Record<string, string> = {
@@ -83,4 +98,20 @@ export const rightWedgeClasses: Record<string, string> = {
   purple: "border-r-uikit-tone-purple",
   "gray-light": "border-r-uikit-tone-warm-gray",
   "gray-medium": "border-r-uikit-tone-warm-gray",
+  waiting: "border-r-[var(--status-waiting)]",
+  working: "border-r-[var(--status-working)]",
+  blocked: "border-r-[var(--status-blocked)]",
+  done: "border-r-[var(--status-waiting)]",
+  failed: "border-r-[var(--status-failed)]",
+};
+
+/** Words on a bar. Without an entry they are white. */
+export const labelClasses: Record<string, string> = {
+  "gray-light": "text-uikit-ink",
+  "gray-medium": "text-uikit-ink",
+  waiting: "text-uikit-ink",
+  working: "text-[var(--status-on)]",
+  blocked: "text-[var(--status-on)]",
+  done: "text-uikit-ink",
+  failed: "text-[var(--status-on)]",
 };

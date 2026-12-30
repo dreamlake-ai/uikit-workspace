@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { type LogItemWithMeta } from "./types";
 import { colorClasses } from "./utils";
 import { cn } from "../../lib/utils";
@@ -7,23 +8,21 @@ export interface TimelineEventProps {
   isHovered: boolean;
   /** Outer-corner rounding class so a hovered subtree reads as one block. */
   hoverRadiusClass?: string;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  /** Called with the id of the row, or null. Keep it stable. */
+  onHover: (id: string | null) => void;
   onClick?: (time: number) => void;
   timeToPercent: (time: number) => number;
-  index?: number;
 }
 
 /**
  * Instant-event marker — an event that occurs at a single point in time (no
  * duration). Rendered as a diamond on the timeline.
  */
-export function TimelineEvent({
+export const TimelineEvent = memo(function TimelineEvent({
   item,
   isHovered,
   hoverRadiusClass,
-  onMouseEnter,
-  onMouseLeave,
+  onHover,
   onClick,
   timeToPercent,
 }: TimelineEventProps) {
@@ -37,8 +36,8 @@ export function TimelineEvent({
         isHovered && "bg-uikit-tree-hover",
         hoverRadiusClass,
       )}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      onMouseEnter={() => onHover(item.id)}
+      onMouseLeave={() => onHover(null)}
     >
       {/* Diamond shape for instant event */}
       <div
@@ -61,4 +60,4 @@ export function TimelineEvent({
       />
     </div>
   );
-}
+});

@@ -40,8 +40,9 @@ fold a 100ms fade. Submenus fold the same way.
 ### Items
 
 `DropdownMenuItem` takes `onSelect` (fired on activation; the menu then closes),
-`disabled`, and `asChild` (render through to a single child element instead of a
-`<div>`). `DropdownMenuRadioGroup` takes `value` + `onValueChange`;
+`disabled` (dims the item and removes it from pointer interaction), and
+`asChild` (render through to a single child element instead of a `<div>`).
+`DropdownMenuRadioGroup` takes `value` + `onValueChange`;
 `DropdownMenuRadioItem` takes `value`. `DropdownMenuTrigger` accepts `asChild`.
 `DropdownMenuShortcut` renders a right-aligned keyboard hint (e.g. ⌘C) inside an
 item.

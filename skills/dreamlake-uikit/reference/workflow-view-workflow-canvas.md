@@ -18,11 +18,10 @@ run states — see [Node Types](reference/workflow-view-node-types.md).
 
 This is the same canvas language as `PipelineGraph`, reused rather than
 re-implemented: the beige dot-grid plane, the `156 × 72` status-tinted cards, the
-orthogonal rounded edges that detour around cards, the connector-tag pills
-(drag one to rebend its edge), and pan / zoom / drag. `WorkflowCanvas` imports
-PipelineGraph's edge router
-(`buildEdgePath`) and its edge-flow vocabulary (`FLOW`), and the cards share the
-same chrome. What's new is the **data model** (a typed, authored spec instead of
+orthogonal rounded edges that run around cards, the connector-tag pills
+(drag one to rebend its edge), and pan / zoom / drag. The edge states use the
+same six words, and the cards share the same chrome. Layout and routing come
+from the [flow engine](#connectors) below. What's new is the **data model** (a typed, authored spec instead of
 a traced pipeline) and one structural idea: **stages are hubs.**
 
 ## Stages are hubs
@@ -71,11 +70,92 @@ spec node id — exactly the `PipelineGraph` pattern:
 Here is a smaller two-stage blueprint with the same overlay (legend off; the
 orientation switcher stays). Toggle the layout to see one spec re-laid-out:
 
+## Connectors
+
+The canvas places all cards and routes all connectors together. A connector
+never passes behind a card and never lies on another connector. Connectors that
+travel together form a **cable**: a ribbon with even spacing, corners around one
+centre, and one wire order from end to end. Each wire keeps its own state.
+
+Click a ribbon to spread its wires. Click it again to close it.
+
+### Graphs that grow
+
+Give the canvas a spec with more nodes and it makes room. Cards on screen keep
+their order and move little, connectors stay on their cards in every frame, and
+new connectors draw in from their source. With reduced motion the new layout
+appears at once. A new `layoutKey` starts with a fresh layout.
+
+A removed connector goes back to its source. When the graph rests, and a fresh
+layout is clearly easier to read, all cards move there once, slowly. Cards that
+a person placed prevent this move, and `settle={false}` turns it off.
+
+### Cable modes
+
+- `auto` groups edges with the same cable name, then edges that share a source
+  or a target, then edges that share a route.
+- `named` groups only edges with the same cable name.
+- `off` gives each connector its own full spacing.
+
+### Connector states
+
+A connector is neutral at rest, also when its data has arrived (`ok`, "delivered").
+It has a colour only while something happens on it: `running` is blue and moves,
+`stalled` is amber and needs a person, `error` is red. No connector is green. Each
+state also has its own dash, width or end mark. A new state runs along the wire from
+source to target. Click a wire to see it.
+
+On a `running` wire short strokes travel from source to target. The browser moves
+them on its own, so a graph that works costs no style or paint work at rest. With
+reduced motion the wire shows still dashes. `FlowConnectors` renders again only when
+a prop changes: keep `states` and `emphasis` stable while your canvas pans.
+
+### Before and after
+
+### Use the connectors with your own cards
+
+`layoutFlow` is a pure function: sizes in, places and routes out.
+`FlowConnectors` draws only the wires, in an `<svg>` under your cards.
+`useFlowLayout` keeps the layout of a graph that changes, and
+`useFlowTransition` moves cards and wires in one motion.
+
+A node's `w` and `h` are the card alone: cards line up by it and wires arrive at its
+middle. Give what hangs below the card, such as a caption or a progress bar, as
+`reserve: { bottom: 40 }`. Other cards and wires stay out of that space.
+
+```tsx
+import {
+  FlowConnectors, SETTLE_MS, layoutFlow, useFlowLayout, useFlowTransition,
+} from '@dreamlake/uikit/flow-graph'
+
+function Graph({ cards, edges, states }) {
+  // The key holds all that the layout depends on.
+  const { layout: target, calm } = useFlowLayout(
+    (previous) => layoutFlow({ nodes: cards, edges, previous }),
+    JSON.stringify([cards, edges]),
+  )
+  const layout = useFlowTransition(target, { duration: calm ? SETTLE_MS : undefined })
+  return (
+    <div style={{ position: 'relative' }}>
+      <svg style={{ position: 'absolute', overflow: 'visible' }}>
+        <FlowConnectors layout={layout} states={states} />
+      </svg>
+      {cards.map((c) => <MyCard key={c.id} card={c} rect={layout.nodes[c.id]} />)}
+    </div>
+  )
+}
+```
+
+Set `reserve` on a node to keep the space beside its card free, for example for a
+log line. In a vertical layout with space reserved under a card, its wires leave
+from the side. For cards that a person placed, `moveCards` and
+`routeCards` route the wires again without moving the cards.
+
 ## Real-world shapes
 
 The same four families compose the standard data-production programs.
 `WorkflowThumb` renders each as a faithful, non-interactive shrink of the canvas
-(same layout engine, no ports or pills) — the card-sized twin for galleries and
+(same layout and routes, no ports or pills) — the card-sized twin for galleries and
 list rows:
 
 ## Props
@@ -93,6 +173,10 @@ list rows:
 | `onSelect` | `(id: string \| null) => void` | — | Selection change (also fires on background click). |
 | `showControls` | `boolean` | `true` | Show the canvas controls — the legend and the orientation switcher. |
 | `showLegend` | `boolean` | `true` | The node-kind / edge-state legend specifically — turn off for small embeds while keeping the switcher. |
+| `cable` | `'auto' \| 'named' \| 'off'` | `'auto'` | Which connectors run together as a ribbon. |
+| `cableByEdgeId` | `Record<string, string>` | — | Cable name per edge id. Edges with one name run in one ribbon. |
+| `stateByEdgeId` | `Record<string, FlowState>` | — | Connector state per edge id, where the states of its two nodes do not tell it. |
+| `settle` | `boolean` | `true` | Let a graph that grew arrange its cards again, once, when it rests. |
 | `className` | `string` | — | Extra classes on the canvas. |
 
 ### `WorkflowThumb`
@@ -115,6 +199,6 @@ sibling component this canvas shares its visual language with.
 
 ## Cable clips
 
-A clip groups two or more data edges along a common route. Each wire keeps its ports, lane order and run-state color. Select a clip to inspect its constituent edges. In an editable canvas, use **Cable clips** to select wires and add a clip. Drag its numbered handle, or use the arrow keys while it has focus. **Expand** increases lane spacing. Adjust the checked wires and choose **Update wires** to change membership.
+The canvas forms cables by itself. A clip is the manual way: it groups two or more data edges along a route that you choose. Each wire keeps its ports, lane order and run-state color. Select a clip to inspect its constituent edges. In an editable canvas, use **Cable clips** to select wires and add a clip. Drag its numbered handle, or use the arrow keys while it has focus. **Expand** increases lane spacing. Adjust the checked wires and choose **Update wires** to change membership.
 
 The host supplies `spec.presentation.clips` alongside the graph. Each clip has an ID, ordered `edgeIds`, horizontal-layout coordinates `x` and `y`, and optional `expanded`. Vertical layout swaps the axes. A wire can pass through several clips in declaration order. Pass `onClipsChange` to edit this metadata and save it with the workflow definition. Node dependencies and execution inputs are unchanged by routing edits.

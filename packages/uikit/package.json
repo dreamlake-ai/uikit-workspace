@@ -1,6 +1,6 @@
 {
   "name": "@dreamlake/uikit",
-  "version": "0.3.101",
+  "version": "0.3.102",
   "description": "DreamLake UI kit — primitives + tokens",
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,8 @@
     "./chat-sources": "./src/chat-sources.ts",
     "./outline": "./src/outline.ts",
     "./chat": "./src/chat.ts",
-    "./terminal": "./src/terminal.ts"
+    "./terminal": "./src/terminal.ts",
+    "./flow-graph": "./src/flow-graph.ts"
   },
   "files": [
     "dist",
@@ -54,6 +55,10 @@
       "./terminal": {
         "types": "./dist/terminal.d.ts",
         "import": "./dist/terminal.js"
+      },
+      "./flow-graph": {
+        "types": "./dist/flow-graph.d.ts",
+        "import": "./dist/flow-graph.js"
       }
     }
   },

@@ -18,7 +18,13 @@ export type LogItemType = TreeDataItem & {
     | "yellow"
     | "gray-light"
     | "gray-medium"
-    | "purple";
+    | "purple"
+    /** A status: the same colours as cards and connectors. A finished bar is neutral. */
+    | "waiting"
+    | "working"
+    | "blocked"
+    | "done"
+    | "failed";
   isCollapsible?: boolean;
   hasStripes?: boolean;
   isHaltedStep?: boolean;

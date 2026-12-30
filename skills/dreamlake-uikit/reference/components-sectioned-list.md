@@ -4,6 +4,8 @@ Group compact rows with `ListSection`, then place `ListShowMore` at the bottom. 
 
 The host owns data, filtering, expansion and navigation. Keep the composer outside the changing list contents; expanding sections must not replace it. Pass `aria-expanded` and a local callback to the footer. Use the same button for Show more and Show less to retain keyboard focus.
 
+Tabbing to a section control shows an inset outline in the theme’s ink color.
+
 ## Props
 
 | Component / prop | Type | Default | Purpose |

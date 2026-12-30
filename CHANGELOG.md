@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.3.102 — 2026-12-29
+
+- `--status-*` tokens and `STATUS_STYLE` give every state one colour and one word. `--identity-*` and `--series-*` are for people and for data.
+- A connector is neutral at rest, also when its data has arrived. It has a colour only while it flows, fails or needs a person. No connector is green.
+- Waterfall bars accept a status as `color`. A finished bar is then neutral. The other colours do not change.
+- A running connector shows short strokes that travel along a quiet line. The browser moves them without style or paint work. `WIRE_STYLE` has `moves` in place of `motion`.
+- Waterfall and TreeView render only the rows that a hover, the cursor or a live log changes.
+- Text or a bar under a card belongs in `reserve: { bottom }` of its `FlowNode`. Cards line up and wires arrive at the card alone. Wires and neighbours stay out of that space, now also after a person moved a card.
+- WorkflowCanvas places all cards and routes all connectors together. Connectors no longer pass behind cards or lie on each other.
+- Connectors that travel together run as one ribbon. Click a ribbon to spread its wires. Use `cable` and `cableByEdgeId` to choose what runs together.
+- Cards and connectors move together when a spec grows. New connectors draw in from their source and removed ones go back to it.
+- A graph that grew arranges its cards again, once, when it rests and is clearly easier to read afterwards. `settle={false}` turns this off.
+- Connector states differ in dash, width and motion as well as colour. `stateByEdgeId` sets a state directly.
+- `@dreamlake/uikit/flow-graph` exports the layout (`layoutFlow`) and the connectors (`FlowConnectors`, `useFlowLayout`, `useFlowTransition`) for canvases with their own cards.
+- The default arrangement of a workflow differs from 0.3.101. Card positions and clip coordinates that were saved before may need an adjustment.
+
 ## 0.3.52 — 2026-12-15
 
 - ChatActivity displays a shared summary once when the host also renders rich tool results. If a summary has its own drill-down, supply `detail` or `onSelect` alongside `renderSummary`.

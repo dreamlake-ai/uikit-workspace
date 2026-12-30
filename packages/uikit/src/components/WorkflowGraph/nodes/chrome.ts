@@ -8,6 +8,7 @@
  */
 import type { CSSProperties } from 'react'
 import { Bot, Cpu, GitBranch, Layers, Shuffle, type LucideIcon } from 'lucide-react'
+import { STATUS_STYLE } from '../../FlowGraph/states'
 import type { WorkflowNodeKind, WorkflowNodeRunStateValue } from '../spec'
 
 export const WF_NODE_W = 156
@@ -49,13 +50,13 @@ export const WF_KIND_LABEL: Record<WorkflowNodeKind | 'stage', string> = {
   control: 'control',
 }
 
-/** Run state → status color (mirrors PipelineGraph STATUS colors). */
+/** Run state → status color, the same as on the connectors. */
 export const WF_STATE_COLOR: Record<WorkflowNodeRunStateValue, string> = {
   idle: 'var(--color-uikit-muted)',
-  queued: 'var(--color-uikit-tone-warm-gray)',
-  progress: 'var(--color-uikit-tone-blue)',
-  done: 'var(--color-uikit-tone-green)',
-  error: 'var(--color-uikit-tone-red)',
+  queued: STATUS_STYLE.waiting.color,
+  progress: STATUS_STYLE.working.color,
+  done: STATUS_STYLE.done.color,
+  error: STATUS_STYLE.failed.color,
   skipped: 'var(--color-uikit-muted)',
 }
 
@@ -64,6 +65,8 @@ export interface CardChromeOpts {
   width?: number
   height?: number
   state?: WorkflowNodeRunStateValue
+  /** Tints the card in place of the colour of `state`, for a state that a spec does not have. */
+  color?: string
   selected?: boolean
   dimmed?: boolean
   /** Subordinate sub-card chrome (agent instances fanned under a uda node):
@@ -74,10 +77,10 @@ export interface CardChromeOpts {
 
 /** Base card style — panel surface tinted by run state, PipeNode-identical. */
 export function cardStyle(opts: CardChromeOpts): CSSProperties {
-  const { pos, width = WF_NODE_W, height = WF_NODE_H, state, selected, dimmed, recessed } = opts
+  const { pos, width = WF_NODE_W, height = WF_NODE_H, state, color, selected, dimmed, recessed } = opts
   const panel = 'var(--color-uikit-panel)'
-  const active = state && state !== 'idle' && state !== 'skipped'
-  const stateColor = state ? WF_STATE_COLOR[state] : undefined
+  const active = color || (state && state !== 'idle' && state !== 'skipped')
+  const stateColor = color ?? (state ? WF_STATE_COLOR[state] : undefined)
   // The colour that carries a selection. A running / done / failed node keeps its
   // status colour; an idle / not-yet-run node (or a stage) uses NEUTRAL grey
   // (muted) — never a status colour like the accent blue, which would read as

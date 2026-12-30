@@ -9,8 +9,8 @@ selection is handled per-item via `onSelect`.
 
 Right-click the area below to open the menu. Items run their `onSelect`
 callback and close the menu; a `ContextMenuSeparator` divides routine actions
-from the destructive `danger` item, and `disabled` items are skipped by
-keyboard navigation.
+from the destructive `danger` item, and `disabled` items are dimmed, ignore the
+pointer and are skipped by keyboard navigation.
 
 ## Labels, groups & shortcuts
 

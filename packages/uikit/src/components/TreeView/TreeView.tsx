@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import React, { type ReactNode, useMemo, useState } from "react";
+import React, { memo, type ReactNode, useMemo, useState } from "react";
 
 import {
   cleanIndirectSelectedNodes,
@@ -8,6 +8,7 @@ import {
   getRangeIds,
 } from "./hooks";
 import { type TreeDataItem, type TreeDataItemWithMeta } from "./types";
+import { sameRow } from "./rows";
 import { cn } from "../../lib/utils";
 import { TreeDisclosure } from "./TreeDisclosure";
 import { TreeBranchGuides } from "./TreeBranchGuides";
@@ -133,7 +134,7 @@ export function TreeView<T extends TreeDataItem>({
   return (
     <div className={cn("flex-1 overflow-y-auto font-uikit-ui", className)}>
       {data.map((item) => (
-        <TreeEntryItem
+        <Entry
           key={item.id}
           item={item}
           hoveredId={effectiveHoveredId}
@@ -594,3 +595,59 @@ export function TreeEntryItem<T extends TreeDataItem>({
 
   return treeItemContent;
 }
+
+type EntryProps = React.ComponentProps<typeof TreeEntryItem>;
+
+/** What the hover changes on a row: its own colour and which corners are round. */
+function hoverOf({
+  item,
+  hoveredId,
+  dataWithMeta = [],
+  hoverSubtree = true,
+}: EntryProps) {
+  if (hoveredId == null) return "";
+  const lit = (row?: TreeDataItemWithMeta<TreeDataItem>) =>
+    !!row &&
+    (row.id === hoveredId ||
+      (hoverSubtree && (row.ancestors ?? []).some((a) => a.id === hoveredId)));
+  if (!lit(item)) return "";
+  const index = dataWithMeta.findIndex((row) => row.id === item.id);
+  return `on ${lit(dataWithMeta[index - 1])} ${lit(dataWithMeta[index + 1])}`;
+}
+
+const guidesOf = ({ item, dataWithMeta = [] }: EntryProps) =>
+  (item.ancestors ?? [])
+    .map((a) => (dataWithMeta.find((row) => row.id === a.id)?.isLast ? 1 : 0))
+    .join("");
+
+/**
+ * The pointer goes over one row, and a live log changes one row: the others must not render.
+ * A selectable tree also reads its neighbours on a click, so there every prop counts.
+ */
+function sameEntry(a: EntryProps, b: EntryProps): boolean {
+  const own = new Set([
+    "item",
+    "hoveredId",
+    "dataWithMeta",
+    "hasDescendants",
+    "expandedItems",
+  ]);
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
+    keyof EntryProps
+  >) {
+    if ((b.isSelectable && key !== "hoveredId") || !own.has(key)) {
+      if (!Object.is(a[key], b[key])) return false;
+    }
+  }
+  if (b.isSelectable) return hoverOf(a) === hoverOf(b);
+  const id = b.item.id;
+  return (
+    sameRow(a.item, b.item) &&
+    a.hasDescendants?.(id) === b.hasDescendants?.(id) &&
+    (a.expandedItems?.has(id) ?? true) === (b.expandedItems?.has(id) ?? true) &&
+    hoverOf(a) === hoverOf(b) &&
+    (a.dataWithMeta === b.dataWithMeta || guidesOf(a) === guidesOf(b))
+  );
+}
+
+const Entry = memo(TreeEntryItem, sameEntry) as typeof TreeEntryItem;
