@@ -71,7 +71,7 @@ export const colorClasses: Record<string, string> = {
   waiting: "bg-uikit-ink-12",
   working: "bg-[var(--status-working)]",
   blocked: "bg-[var(--status-blocked)]",
-  done: "bg-[var(--status-waiting)]",
+  done: "bg-[color-mix(in_srgb,var(--status-waiting)_26%,var(--bg))] ring-1 ring-inset ring-[var(--status-waiting)]",
   failed: "bg-[var(--status-failed)]",
 };
 
@@ -112,6 +112,6 @@ export const labelClasses: Record<string, string> = {
   waiting: "text-uikit-ink",
   working: "text-[var(--status-on)]",
   blocked: "text-[var(--status-on)]",
-  done: "text-[var(--status-on)]",
+  done: "text-uikit-ink",
   failed: "text-[var(--status-on)]",
 };
