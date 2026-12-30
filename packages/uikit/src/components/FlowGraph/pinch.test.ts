@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { flowPath, layoutFlow, measureFlow, pinchLayout } from '.'
-import { bendAt } from './pinch'
+import { flowPath, layoutFlow, measureFlow, pinchLayout, type FlowClip } from '.'
+import { pullAt } from './pinch'
 
 const nodes = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, w: 150, h: 40 }))
 const edges = ['b', 'c', 'd', 'e', 'f'].map((to) => ({ id: `a-${to}`, from: 'a', to }))
@@ -8,10 +8,10 @@ const plain = layoutFlow({ nodes, edges, layerGap: 200, wireGap: 4 })
 
 describe('pinchLayout', () => {
   it('starts in the clip, swings out under tension, and ends on the straight line', () => {
-    expect(bendAt(0, 0.4, 1)).toBeCloseTo(0.4)
-    expect(bendAt(1, 0.4, 1)).toBe(1)
-    expect(Math.max(...Array.from({ length: 50 }, (_, i) => bendAt(i / 50, 0.4, 1)))).toBeGreaterThan(1.02)
-    expect(bendAt(0.999, 0.4, 0.5)).toBeCloseTo(1, 1)
+    expect(pullAt(0, 1)).toBeCloseTo(1)
+    expect(pullAt(1, 1)).toBe(0)
+    expect(Math.min(...Array.from({ length: 50 }, (_, i) => pullAt(i / 50, 1)))).toBeLessThan(-0.02)
+    expect(pullAt(0.999, 0.5)).toBeCloseTo(0, 1)
   })
 
   it('holds five wires in the width of three', () => {
@@ -47,5 +47,47 @@ describe('pinchLayout', () => {
 
   it('leaves a bundle alone that would hardly bend', () => {
     expect(pinchLayout(layoutFlow({ nodes: nodes.slice(0, 5), edges: edges.slice(0, 4), layerGap: 200 })).clips).toEqual([])
+  })
+
+  const long = layoutFlow({ nodes, edges, layerGap: 460, wireGap: 4 })
+  const right = long.nodes.a!.x + long.nodes.a!.w
+  /** Where the wires are at `x`. */
+  const across = (layout: typeof plain, x: number) => Object.values(layout.routes).flatMap((r) =>
+    [...flowPath(r).matchAll(/L (-?[\d.]+) (-?[\d.]+)/g)].filter((m) => Math.abs(Number(m[1]) - x) < 0.02).map((m) => Number(m[2])))
+
+  it('has its first clip next to the source, and keeps gaps between the lines in it', () => {
+    const { layout, clips } = pinchLayout(long, { lines: 3 })
+    expect(clips[0]!.x - right).toBeCloseTo(26, 1)
+    const lanes = [...new Set(across(layout, clips[0]!.x))].sort((a, b) => a - b)
+    expect(lanes).toHaveLength(3)
+    expect(lanes[1]! - lanes[0]!).toBeCloseTo(4)
+  })
+
+  it('puts a clip where a person left it, with its wires', () => {
+    const key = pinchLayout(long).clips[0]!.key
+    const { layout, clips } = pinchLayout(long, { places: { [key]: 80 } })
+    expect(clips[0]!.x - right).toBeCloseTo(80, 1)
+    expect(clips[0]!.home).toBeCloseTo(26, 1)
+    expect(across(layout, clips[0]!.x)).toHaveLength(5)
+  })
+
+  it('stops a clip at the card, at the corners and at the other clip', () => {
+    const [a, b] = pinchLayout(long).clips as [FlowClip, FlowClip]
+    const first = (place: number) => pinchLayout(long, { places: { [a.key]: place } }).clips[0]!.x
+    expect(first(-500)).toBeCloseTo(right + 12, 1)
+    expect(first(5000)).toBeCloseTo(b.x - 20, 1)
+    const both = pinchLayout(long, { places: { [a.key]: 5000, [b.key]: 5000 } }).clips
+    expect(both[1]!.x - both[0]!.x).toBeGreaterThanOrEqual(19.9)
+  })
+
+  it('measures each clip from its own end, so that a longer ribbon keeps both', () => {
+    const [a, b] = pinchLayout(long).clips as [FlowClip, FlowClip]
+    const places = { [a.key]: 50, [b.key]: 60 }
+    const far = (gap: number) => {
+      const { clips } = pinchLayout(layoutFlow({ nodes, edges, layerGap: gap, wireGap: 4 }), { places })
+      return clips.map((c) => (c.x - c.origin) * c.way)
+    }
+    expect(far(460)).toEqual([expect.closeTo(50, 1), expect.closeTo(60, 1)])
+    expect(far(700)).toEqual([expect.closeTo(50, 1), expect.closeTo(60, 1)])
   })
 })

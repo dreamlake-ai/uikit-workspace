@@ -63,7 +63,18 @@ export const FLOW_CSS = `
 .flow-sleeve{transition:stroke 140ms ease}
 .flow-cable[role=button]{cursor:pointer;outline:none}
 .flow-cable[role=button]:hover .flow-sleeve,.flow-cable[role=button]:focus-visible .flow-sleeve{stroke:var(--flow-sleeve-on)}
+/* The place to take a clip keeps its size on the screen when the host sets --flow-px, the length of one screen px. */
+.flow-clip{outline:none;touch-action:none}
+.flow-clip-x{cursor:ew-resize}
+.flow-clip-y{cursor:ns-resize}
+.flow-clip-hit{stroke:transparent;stroke-width:calc(24px * var(--flow-px,1));stroke-linecap:square;pointer-events:stroke}
+.flow-clip-body{transition:transform 260ms cubic-bezier(.3,1.9,.5,1),fill 120ms ease}
+.flow-clip:hover .flow-clip-body,.flow-clip:focus-visible .flow-clip-body{transform:scale(1.25);fill:var(--color-uikit-ink)}
+.flow-clip[data-moving] .flow-clip-body{transform:scale(1.4);fill:var(--color-uikit-ink)}
+.flow-clip:focus-visible .flow-clip-body{stroke:var(--color-uikit-accent);stroke-width:1.5px}
+@media (pointer:coarse){.flow-clip-hit{stroke-width:calc(36px * var(--flow-px,1))}}
 @media (prefers-reduced-motion:reduce){
+.flow-clip-body{transition:none}
 .flow-mark,.flow-sleeve-in{animation:none}
 .flow-wire-draw{animation-duration:1ms}
 }
