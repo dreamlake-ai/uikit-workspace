@@ -45,6 +45,27 @@ export function trailOf(d: string): { x: number; y: number; at: number; turn: nu
   return stops
 }
 
+/** What moves the packets of a wire to a new path, by their element. For a hand that moves the wire without a render. */
+export const packetMovers = new WeakMap<Element, (d: string) => void>()
+
+function framesOf(d: string): Keyframe[] {
+  const trail = trailOf(d)
+  const length = trail[trail.length - 1]?.at ?? 0
+  const fade = Math.min(FADE, length / 3)
+  const at = (s: number) => {
+    const i = Math.max(1, trail.findIndex((p) => p.at >= s))
+    const [a, b] = [trail[i - 1], trail[i]]
+    const t = b.at > a.at ? (s - a.at) / (b.at - a.at) : 1
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, turn: a.turn + (b.turn - a.turn) * t, at: s }
+  }
+  const stops = [trail[0], at(fade), ...trail.filter((p) => p.at > fade && p.at < length - fade), at(length - fade), trail[trail.length - 1]]
+  return stops.map((p) => ({
+    transform: `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.turn.toFixed(1)}deg)`,
+    opacity: p.at > 0 && p.at < length ? 1 : 0,
+    offset: p.at / length,
+  }))
+}
+
 const useCommit = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /**
@@ -54,7 +75,7 @@ const useCommit = typeof window === 'undefined' ? useEffect : useLayoutEffect
  * They are Web Animations and not CSS ones, because a CSS animation sends an `animationiteration`
  * event through the whole page each time it starts again.
  */
-export const Packets = memo(function Packets({ d, color, width, late: isLate }: { d: string; color: string; width: number; late?: boolean }) {
+export const Packets = memo(function Packets({ id, d, color, width, late: isLate }: { id?: string; d: string; color: string; width: number; late?: boolean }) {
   // Only how it came in counts. Later renders must not hide what already runs.
   const [late] = useState(isLate)
   const box = useRef<SVGGElement>(null)
@@ -65,30 +86,22 @@ export const Packets = memo(function Packets({ d, color, width, late: isLate }: 
   useCommit(() => {
     const items = [...(box.current?.children ?? [])] as SVGPathElement[]
     if (!items.length || typeof items[0].animate !== 'function') return
-    const fade = Math.min(FADE, length / 3)
-    const at = (s: number) => {
-      const i = Math.max(1, trail.findIndex((p) => p.at >= s))
-      const [a, b] = [trail[i - 1], trail[i]]
-      const t = b.at > a.at ? (s - a.at) / (b.at - a.at) : 1
-      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, turn: a.turn + (b.turn - a.turn) * t, at: s }
-    }
-    const stops = [trail[0], at(fade), ...trail.filter((p) => p.at > fade && p.at < length - fade), at(length - fade), trail[trail.length - 1]]
-    const frames = stops.map((p) => ({
-      transform: `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) rotate(${p.turn.toFixed(1)}deg)`,
-      opacity: p.at > 0 && p.at < length ? 1 : 0,
-      offset: p.at / length,
-    }))
+    const frames = framesOf(d)
     const duration = (length / SPEED) * 1000
     // A wire that moves with its card keeps its packets where they are on it.
     const before = runs.current[0]?.effect?.getComputedTiming().progress ?? 0
     runs.current.forEach((run) => run.cancel())
     runs.current = items.map((el, i) => el.animate(frames, { duration, iterations: Infinity, iterationStart: (before + i / items.length) % 1 }))
+    packetMovers.set(box.current!, (to) => {
+      const next = framesOf(to)
+      for (const run of runs.current) (run.effect as KeyframeEffect).setKeyframes(next)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, count])
   useEffect(() => () => runs.current.forEach((run) => run.cancel()), [])
   if (!count) return null
   return (
-    <g ref={box} pointerEvents="none" stroke={color} strokeWidth={width} className={late ? 'flow-packets-late' : undefined}>
+    <g ref={box} data-flow-packets={id} pointerEvents="none" stroke={color} strokeWidth={width} className={late ? 'flow-packets-late' : undefined}>
       {Array.from({ length: count }, (_, i) => (
         <path key={i} d="M -4 0 H 4" opacity={0} />
       ))}

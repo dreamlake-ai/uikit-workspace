@@ -119,6 +119,13 @@ a prop changes: keep `states` and `emphasis` stable while your canvas pans.
 `useFlowLayout` keeps the layout of a graph that changes, and
 `useFlowTransition` moves cards and wires in one motion.
 
+With `pinch`, a clip holds each wide ribbon together in the width of three wires. It stands next to
+the source, and a long ribbon has a second clip where the wires part. Give `onClipPlace` to let a
+person slide the clips: drag, or focus one and use the arrow keys. **Home** or a double click puts it
+back. Keep the place that you get for a clip's key, and give it back in `pinch.places`. In a canvas
+that zooms, set the CSS variable `--flow-px` to the length of one screen px, so that a clip stays easy
+to take.
+
 Pass the last layout as `previous` to keep cards in their current order.
 When several positions tie for the fewest crossings, a new sibling follows
 the order of `nodes`. In a horizontal graph, later siblings appear below earlier ones.

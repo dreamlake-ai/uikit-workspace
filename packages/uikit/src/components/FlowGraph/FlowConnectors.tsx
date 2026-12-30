@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { attachRoutes, flowPath } from './geometry'
 import { DRAW_MS, FLOW_CSS, FLOW_STATES, WIRE_STYLE } from './states'
+import { Clips } from './Clips'
 import { Packets } from './Packets'
 import { pinchLayout, type FlowPinchOptions } from './pinch'
 import type { FlowCable, FlowLayout, FlowRoute, FlowState } from './types'
@@ -44,6 +45,9 @@ export interface FlowConnectorsProps {
   dataId?: (edgeId: string) => string | undefined
   /** Clip the ribbons together, in place of the jacket around them. */
   pinch?: FlowPinchOptions
+  /** Lets a person slide the clips along their wires. Keep the place, and give it back in `pinch.places`;
+   *  `null` puts the clip back to where it is by itself. */
+  onClipPlace?: (key: string, place: number | null) => void
   /** Each wire of a ribbon covers a little of the one below it, so the ribbon can be tighter. */
   layered?: boolean
   onWireClick?: (edgeId: string, event: MouseEvent) => void
@@ -53,15 +57,13 @@ export interface FlowConnectorsProps {
 
 /** Closer than this, arrowheads would run into each other: one plug ends them all. */
 const ARROW_ROOM = 8
-/** Length of a clip along the wires. */
-const CLIP = 6
 
 interface End { x: number; y: number; dx: number; dy: number }
 
 /** Renders again only when one of its props changes, so a host that pans by itself keeps them stable. */
 export const FlowConnectors = memo(function FlowConnectors({
   layout: plain, pinch, layered = false, states, emphasis, hotColor, surface = 'var(--color-uikit-canvas-bg, var(--color-uikit-panel))',
-  animate = true, endGap, dataId = (id) => id, onWireClick, onCableClick,
+  animate = true, endGap, dataId = (id) => id, onWireClick, onCableClick, onClipPlace,
 }: FlowConnectorsProps) {
   useFlowStyles()
   // Wires of the first picture are simply there; later ones draw in.
@@ -69,11 +71,12 @@ export const FlowConnectors = memo(function FlowConnectors({
   useEffect(() => { mounted.current = true }, [])
 
   const still = useStillMotion()
-  const { lines, tension, reach } = pinch ?? {}
+  const root = useRef<SVGGElement>(null)
+  const { lines, tension, reach, places } = pinch ?? {}
   const held = !!pinch
   const { layout, clips } = useMemo(
-    () => (held ? pinchLayout(plain, { lines, tension, reach }) : { layout: plain, clips: [] }),
-    [plain, held, lines, tension, reach]
+    () => (held ? pinchLayout(plain, { lines, tension, reach, places }) : { layout: plain, clips: [] }),
+    [plain, held, lines, tension, reach, places]
   )
   const routes = useMemo(() => Object.values(layout.routes), [layout])
   const stateOf = (r: FlowRoute): FlowState => states?.[r.id] ?? r.state ?? 'idle'
@@ -104,22 +107,24 @@ export const FlowConnectors = memo(function FlowConnectors({
   const groups: { hot: boolean; el: React.ReactNode[] }[] = [
     ...layout.cables.map((c) => {
       const list = c.edges.map((id) => layout.routes[id]).filter(Boolean)
+      // In a clip the wires share a few lanes. The one that counts lies on top.
+      if (held) list.sort((a, b) => Number(emphasis?.(a.id) === 'hot') - Number(emphasis?.(b.id) === 'hot'))
       return {
         hot: list.some((r) => emphasis?.(r.id) === 'hot'),
         el: [<Ribbon key={`c:${c.id}`} cable={c} routes={list} surface={surface} bare={held} enter={animate && mounted.current} onClick={onCableClick && pressCable} />, ...list.flatMap((r) => [
-          layered && <path key={`h:${r.id}`} d={shapes.get(r.id)!.d} stroke={surface} strokeWidth={3.6} />, wire(r),
+          layered && <path key={`h:${r.id}`} data-flow-line={r.id} d={shapes.get(r.id)!.d} stroke={surface} strokeWidth={3.6} />, wire(r),
         ])],
       }
     }),
     ...routes.filter((r) => !cabled.has(r.id)).map((r) => ({
       hot: emphasis?.(r.id) === 'hot',
-      el: [<path key={`h:${r.id}`} d={shapes.get(r.id)!.d} stroke={surface} strokeWidth={5} />, wire(r)],
+      el: [<path key={`h:${r.id}`} data-flow-line={r.id} d={shapes.get(r.id)!.d} stroke={surface} strokeWidth={5} />, wire(r)],
     })),
   ]
   // A raised wire must not run under a dimmed one.
   groups.sort((a, b) => Number(a.hot) - Number(b.hot))
   return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <g ref={root} fill="none" strokeLinecap="round" strokeLinejoin="round">
       {gone.map((w) => <LeavingWire key={`x:${w.route.id}`} {...w} layout={layout} surface={surface} />)}
       {groups.flatMap((g) => g.el)}
       {plugs.map((p) => {
@@ -137,21 +142,16 @@ export const FlowConnectors = memo(function FlowConnectors({
         const { moves, color, width } = WIRE_STYLE[stateOf(r)]
         const e = emphasis?.(r.id)
         return moves && e !== 'dim' && (
-          <Packets key={r.id} d={shapes.get(r.id)!.d} color={(e === 'hot' && hotColor?.(r.id)) || color} width={width} late={animate && mounted.current} />
+          <Packets key={r.id} id={r.id} d={shapes.get(r.id)!.d} color={(e === 'hot' && hotColor?.(r.id)) || color} width={width} late={animate && mounted.current} />
         )
       })}
-      {/* Solid, and above the wires: what crosses in the clip is not visible. */}
-      {clips.map((c, i) => {
-        const [w, h] = c.flat ? [CLIP, c.width + 5] : [c.width + 5, CLIP]
-        const dim = c.edges.every((id) => emphasis?.(id) === 'dim')
-        return (
-          <rect
-            key={`${c.cable}:${c.flat ? 'h' : 'v'}:${c.edges[0]}:${i}`} data-flow-clip={c.cable} pointerEvents="none"
-            x={c.x - w / 2} y={c.y - h / 2} width={w} height={h} rx={2.5}
-            fill={dim ? `color-mix(in srgb, var(--color-uikit-ink) 34%, ${surface})` : `color-mix(in srgb, var(--color-uikit-ink) 78%, ${surface})`}
-          />
-        )
-      })}
+      {held && (
+        <Clips
+          root={root} plain={plain} pinch={{ lines, tension, reach, places }} clips={clips} still={still} onPlace={onClipPlace}
+          nameOf={(id) => layout.cables.find((c) => c.id === id)?.name ?? 'cable'}
+          colorOf={(c) => `color-mix(in srgb, var(--color-uikit-ink) ${c.edges.every((id) => emphasis?.(id) === 'dim') ? 34 : 78}%, ${surface})`}
+        />
+      )}
     </g>
   )
 })
@@ -247,7 +247,7 @@ function Ribbon({ cable, routes, surface, bare, enter, onClick }: {
   const style = { '--flow-sleeve-on': `color-mix(in srgb, var(--color-uikit-ink) 17%, ${surface})` } as React.CSSProperties
   return (
     <g data-cable-id={cable.id}>
-      <path d={routes.map((r) => flowPath(r)).join(' ')} stroke={surface} strokeWidth={5} />
+      <path data-flow-ground={cable.id} d={routes.map((r) => flowPath(r)).join(' ')} stroke={surface} strokeWidth={5} />
       <g className="flow-cable" style={style} {...button} pointerEvents={onClick ? 'stroke' : 'none'}>
         {onClick && <title>{name}</title>}
         <path
@@ -298,7 +298,7 @@ const Wire = memo(function Wire(p: WireProps) {
     <g data-wire-id={p.tag} data-wire-state={p.state}>
       {p.onClick && (
         <path
-          data-node="" d={p.d} stroke="transparent" strokeWidth={9} pointerEvents="stroke" style={{ cursor: 'pointer' }}
+          data-node="" data-flow-line={p.id} d={p.d} stroke="transparent" strokeWidth={9} pointerEvents="stroke" style={{ cursor: 'pointer' }}
           onClick={(e) => { e.stopPropagation(); p.onClick!(p.id, e) }}
         />
       )}
@@ -307,13 +307,13 @@ const Wire = memo(function Wire(p: WireProps) {
         {sweeping && (
           <mask id={mask} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
             <path
-              className="flow-wire-draw" d={p.d} pathLength={1} stroke="white" strokeWidth={16} strokeLinecap="butt"
+              className="flow-wire-draw" data-flow-line={p.id} d={p.d} pathLength={1} stroke="white" strokeWidth={16} strokeLinecap="butt"
             />
           </mask>
         )}
         {/* The old line goes away under the new one. */}
         <g mask={sweeping ? `url(#${mask})` : undefined}>
-          {sweeping && old && <path d={p.d} stroke={p.surface} strokeWidth={3.4} />}
+          {sweeping && old && <path data-flow-line={p.id} d={p.d} stroke={p.surface} strokeWidth={3.4} />}
           <Line {...p} state={p.state} mark={!sweeping} />
         </g>
       </g>
@@ -321,15 +321,15 @@ const Wire = memo(function Wire(p: WireProps) {
   )
 })
 
-function Line({ d, state, emphasis, color, surface, end, arrow, mark, still }: WireProps & { mark: boolean }) {
+function Line({ id, d, state, emphasis, color, surface, end, arrow, mark, still }: WireProps & { mark: boolean }) {
   const s = WIRE_STYLE[state]
   const tone = color ?? s.color
   const stroke = emphasis === 'dim' ? `color-mix(in srgb, ${tone} 38%, ${surface})` : tone
   const width = s.width + (emphasis === 'hot' ? 0.6 : 0)
   return (
     <>
-      {s.track && <path d={d} stroke={`color-mix(in srgb, ${tone} 32%, ${surface})`} strokeWidth={width} />}
-      {(!s.moves || still || emphasis === 'dim') && <path d={d} stroke={stroke} strokeWidth={width} strokeDasharray={s.dash} />}
+      {s.track && <path data-flow-line={id} d={d} stroke={`color-mix(in srgb, ${tone} 32%, ${surface})`} strokeWidth={width} />}
+      {(!s.moves || still || emphasis === 'dim') && <path data-flow-line={id} d={d} stroke={stroke} strokeWidth={width} strokeDasharray={s.dash} />}
       {mark && (s.end !== 'arrow' || arrow) && (
         <path className="flow-mark" d={end} stroke={stroke} strokeWidth={s.end === 'arrow' ? Math.max(1.4, width - 0.3) : 1.8} />
       )}
