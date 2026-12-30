@@ -290,18 +290,24 @@ function insertNew(rows: Item[][]) {
       costs.push(cost)
     })
     const least = Math.min(...costs)
-    // Of equal places: nearest to the linked cards, by where those stand on screen.
+    // Among the cheapest slots, prefer input order within this layer.
+    // Passing an earlier card removes an inversion, passing a later one adds one.
+    let inversions = 0 // relative to slot zero
+    let fewest = Infinity
+    // Break remaining ties by proximity to the linked cards on screen.
     const links = [...up, ...down].filter((l) => l.item.prev !== undefined)
     const want = links.length ? links.reduce((s, l) => s + l.item.prev!, 0) / links.length : Infinity
     let at = -1
     let far = Infinity
     costs.forEach((c, p) => {
-      if (c > least) return
-      const before = row[p - 1]?.prev
+      const passed = row[p - 1]
+      if (it.node >= 0 && passed?.node >= 0) inversions += Math.sign(passed.node - it.node)
+      if (c > least || inversions > fewest) return
+      const before = passed?.prev
       const after = row[p]?.prev
       const d = before !== undefined && before > want ? before - want
         : after !== undefined && after <= want ? want - after + 0.5 : 0
-      if (d <= far) { far = d; at = p }
+      if (inversions < fewest || d <= far) { fewest = inversions; far = d; at = p }
     })
     row.splice(at, 0, it)
     placed.add(it)

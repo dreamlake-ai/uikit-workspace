@@ -105,8 +105,13 @@ export function layoutFlow(input: FlowLayoutInput): FlowLayout {
     else partEdges.set(r, [e])
   }
 
+  const connected = new Set<string>()
+  if (previous) for (const route of Object.values(previous.routes)) {
+    connected.add(route.from)
+    connected.add(route.to)
+  }
   const opts: PartOptions = {
-    flat, nodeGap, previous,
+    flat, nodeGap, previous, connected,
     layerGap: input.layerGap ?? 72, wireGap: input.wireGap ?? 5,
     mode: input.cable ?? 'auto', cap: input.maxPerLayer, expanded: new Set(input.expanded ?? []),
   }
@@ -172,6 +177,7 @@ interface PartOptions {
   mode: 'auto' | 'named' | 'off'
   cap?: number
   previous: FlowLayout | null
+  connected: Set<string>
   expanded: Set<string>
 }
 
@@ -238,7 +244,11 @@ function layoutPart(cards: Card[], edges: FlowEdge[], o: PartOptions): Part {
     if (cardItem[i]) return
     const it = item('card', layer[i], i)
     it.hi = cards[i].s + cards[i].rs
-    if (keep && old[i] && prevLayer[i] !== undefined) it.prev = old[i]!.s + cards[i].s / 2
+    // A card can appear before its first edge. When it joins another layer,
+    // it has no previous position among those siblings.
+    if (keep && old[i] && (prevLayer[i] === layer[i] || o.connected.has(cards[i].node.id))) {
+      it.prev = old[i]!.s + cards[i].s / 2
+    }
     cardItem[i] = it
   }
   const lane = (w: number, kind: 'lane' | 'turn', l: number, tag = ''): Item => {

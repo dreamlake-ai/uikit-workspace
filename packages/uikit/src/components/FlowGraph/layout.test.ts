@@ -102,8 +102,41 @@ describe('layoutFlow on 205 graphs', () => {
 })
 
 describe('a growing graph', () => {
+  it('keeps six agents and their outputs in input order as they join a planner and composer', () => {
+    const agents = Array.from({ length: 6 }, (_, i) => `Object ${i + 1}`)
+    const outputs = agents.map((id) => `${id} image`)
+    const nodes = ['planner', ...agents, ...outputs, 'composer'].map(card)
+    const edges = agents.flatMap((id, i) => [
+      { id: `spawn ${id}`, from: 'planner', to: id },
+      { id: `make ${id}`, from: id, to: outputs[i] },
+      { id: `use ${id}`, from: outputs[i], to: 'composer' },
+    ])
+    const fresh = layoutFlow({ nodes, edges })
+    const order = (l: FlowLayout, ids: string[]) =>
+      ids.filter((id) => l.nodes[id]).sort((a, b) => l.nodes[a].y - l.nodes[b].y)
+    for (const separate of [false, true]) {
+      let previous: FlowLayout | null = null
+      for (let k = 1; k <= nodes.length; k++) {
+        const prefix = nodes.slice(0, k)
+        if (separate) {
+          // The card can arrive one event before the edge that gives it a column.
+          const known = edges.filter((e) => e.to !== prefix[k - 1].id)
+          previous = layoutFlow({ nodes: prefix, edges: known, previous })
+        }
+        const grown: FlowLayout = layoutFlow({ nodes: prefix, edges, previous })
+        for (const column of [agents, outputs]) {
+          const visible = column.filter((id) => grown.nodes[id])
+          expect(order(grown, column)).toEqual(visible)
+          expect(order(grown, column)).toEqual(order(fresh, visible))
+        }
+        previous = grown
+      }
+    }
+  })
+
   it('keeps the order and moves the cards on screen little', () => {
     const mean: number[] = []
+    let crossings = 0
     let turned = 0
     for (const g of [...GRAPHS.slice(0, 40), ...REAL_GRAPHS]) {
       let prev: FlowLayout | null = null
@@ -111,7 +144,9 @@ describe('a growing graph', () => {
         const nodes = g.nodes.slice(0, k)
         const ids = new Set(nodes.map((n) => n.id))
         const l = layoutFlow({ nodes, edges: g.edges.filter((e) => ids.has(e.from) && ids.has(e.to)), previous: prev })
-        expect(clean(measure(l))).toEqual(CLEAN)
+        const metrics = measure(l)
+        crossings += metrics.crossings
+        expect(clean(metrics)).toEqual(CLEAN)
         if (prev) {
           const old = Object.entries(prev.nodes)
           mean.push(old.reduce((s, [id, r]) => s + Math.hypot(l.nodes[id].x - r.x, l.nodes[id].y - r.y), 0) / old.length)
@@ -122,6 +157,8 @@ describe('a growing graph', () => {
         prev = l
       }
     }
+    // Total across these growing graphs before breaking insertion ties by input order.
+    expect(crossings).toBeLessThanOrEqual(32345)
     mean.sort((a, b) => a - b)
     console.info(`mean move per new card: median ${mean[mean.length >> 1].toFixed(0)} px, 90 % under ${mean[Math.floor(mean.length * 0.9)].toFixed(0)} px`)
     expect(mean[mean.length >> 1]).toBeLessThan(20)

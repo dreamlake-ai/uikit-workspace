@@ -1,5 +1,9 @@
 # Release notes
 
+## Unreleased
+
+- Growing workflows place new siblings in input order when that adds no wire crossings. Replaying a fan-out now keeps the same order as opening the finished run.
+
 ## 0.3.102 — 2026-12-29
 
 - `--status-*` tokens and `STATUS_STYLE` give every state one colour and one word. `--identity-*` and `--series-*` are for people and for data.
