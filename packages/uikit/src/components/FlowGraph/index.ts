@@ -1,6 +1,8 @@
 export { layoutFlow } from './layout'
 export { bendOf, bendRoutes, moveCards, routeCards } from './detour'
 export { attachRoutes, flowPath, mixLayouts } from './geometry'
+export { pinchLayout } from './pinch'
+export type { FlowClip, FlowPinchOptions } from './pinch'
 export { measureFlow } from './metrics'
 export type { FlowMetrics } from './metrics'
 export { FlowConnectors, FlowLegend, FlowSample } from './FlowConnectors'
