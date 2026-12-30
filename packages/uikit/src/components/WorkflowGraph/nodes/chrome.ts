@@ -65,6 +65,8 @@ export interface CardChromeOpts {
   width?: number
   height?: number
   state?: WorkflowNodeRunStateValue
+  /** Tints the card in place of the colour of `state`, for a state that a spec does not have. */
+  color?: string
   selected?: boolean
   dimmed?: boolean
   /** Subordinate sub-card chrome (agent instances fanned under a uda node):
@@ -75,10 +77,10 @@ export interface CardChromeOpts {
 
 /** Base card style — panel surface tinted by run state, PipeNode-identical. */
 export function cardStyle(opts: CardChromeOpts): CSSProperties {
-  const { pos, width = WF_NODE_W, height = WF_NODE_H, state, selected, dimmed, recessed } = opts
+  const { pos, width = WF_NODE_W, height = WF_NODE_H, state, color, selected, dimmed, recessed } = opts
   const panel = 'var(--color-uikit-panel)'
-  const active = state && state !== 'idle' && state !== 'skipped'
-  const stateColor = state ? WF_STATE_COLOR[state] : undefined
+  const active = color || (state && state !== 'idle' && state !== 'skipped')
+  const stateColor = color ?? (state ? WF_STATE_COLOR[state] : undefined)
   // The colour that carries a selection. A running / done / failed node keeps its
   // status colour; an idle / not-yet-run node (or a stage) uses NEUTRAL grey
   // (muted) — never a status colour like the accent blue, which would read as
