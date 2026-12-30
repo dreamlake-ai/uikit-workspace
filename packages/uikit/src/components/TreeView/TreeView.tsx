@@ -71,9 +71,9 @@ export type TreeViewProps<T extends TreeDataItem> = {
    *  same accent ring as group selections, with the row background left
    *  transparent. Group / multi-row selections always use the ring. */
   loneSelectionStyle?: "fill" | "ring";
-  /** Where the expand chevron renders: 'leading' (default) — before the row
-   *  icon; 'trailing' — a smaller, dimmed chevron right after the label text
-   *  (right when closed and down when open). */
+  /** Where the expand chevron renders: 'trailing' (default) — a small, dimmed
+   *  chevron to the right of the label text (right when closed and down when
+   *  open); 'leading' — before the row icon. */
   chevronPosition?: "leading" | "trailing";
   /** What selecting a GROUP row means: 'subtree' (default) marks the group
    *  plus all descendants as one selected block; 'row' marks only the
@@ -107,7 +107,7 @@ export function TreeView<T extends TreeDataItem>({
   selectionMode = "multi",
   hoverSubtree = true,
   loneSelectionStyle = "fill",
-  chevronPosition = "leading",
+  chevronPosition = "trailing",
   groupSelection = "subtree",
 }: TreeViewProps<T>) {
   const [lastSelectedId, setLastSelectedId] = useState<string | null>(null);
@@ -185,7 +185,7 @@ export function TreeEntryItem<T extends TreeDataItem>({
   selectionMode = "multi",
   hoverSubtree = true,
   loneSelectionStyle = "fill",
-  chevronPosition = "leading",
+  chevronPosition = "trailing",
   groupSelection = "subtree",
 }: {
   item: TreeDataItemWithMeta<T>;
@@ -486,7 +486,7 @@ export function TreeEntryItem<T extends TreeDataItem>({
             </div>
           ) : (
             <div className="relative flex size-4 items-center justify-center">
-              {item.isCollapsible && (
+              {item.isCollapsible && chevronPosition === "leading" && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -514,7 +514,9 @@ export function TreeEntryItem<T extends TreeDataItem>({
               <div
                 className={cn(
                   "cursor-pointer transition-opacity",
-                  item.isCollapsible && "group-hover:opacity-0",
+                  item.isCollapsible &&
+                    chevronPosition === "leading" &&
+                    "group-hover:opacity-0",
                   item.disable && "text-uikit-muted",
                 )}
               >
@@ -559,13 +561,18 @@ export function TreeEntryItem<T extends TreeDataItem>({
             );
           })()}
           {!hideExpand &&
-            hasDescendants(item.id) &&
+            (hasDescendants(item.id) || item.isCollapsible) &&
             chevronPosition === "trailing" && (
               <TreeDisclosure
                 label={item.label}
                 expanded={expandedItems?.has(item.id) ?? true}
                 onToggle={() => toggleItem(item.id)}
-                className="flex size-4 shrink-0 cursor-pointer items-center justify-center"
+                className={cn(
+                  "flex size-4 shrink-0 cursor-pointer items-center justify-center",
+                  // An empty group keeps its quiet row until hover or focus.
+                  !hasDescendants(item.id) &&
+                    "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+                )}
                 iconClassName={cn(
                   "size-3 opacity-50 transition-transform",
                   item.disable && "text-uikit-muted",

@@ -15,7 +15,13 @@ Pass the `visibleData` from `useTreeState` to `data`, and wire `expandedItems`,
 `getIcon` returns whatever node icon you want, with the expanded flag for
 folder-open states.
 
-The expand chevrons are lucide `ChevronRight` / `ChevronDown` at lucide's default stroke (2), the same weight as every other 11–17px icon in the kit.
+The chevron sits to the right of the label, so a folder and a file at the
+same depth start at the same position. It points right when the branch is
+closed and down when it is open. With the chevron in focus, press Right to
+open a branch or Left to close it. Clicking the chevron does not select the row.
+An empty group shows its chevron on hover or focus.
+
+The expand chevrons are lucide `ChevronRight` / `ChevronDown` at lucide's default stroke (2), the same weight as every other 11–17px icon in the kit. To put a larger chevron before the row icon, set `chevronPosition="leading"`.
 
 ## Connectors
 
@@ -77,13 +83,8 @@ both arms, even with the joint list closed.
 
 ## Quiet rows
 
-For a dense list of topics, set `chevronPosition="trailing"`. The label
-starts at the same position as a leaf at that depth. The chevron follows
-the text, as in [Waterfall](/components/waterfall/). With the chevron in
-focus, press Right to open a branch or Left to close it.
-
-You can also control how much of the tree lights up when you point to a row
-or select it.
+For a dense list of topics, control how much of the tree lights up when you
+point to a row or select it.
 
 - `hoverSubtree={false}` highlights only the row under the pointer.
 - `loneSelectionStyle="ring"` outlines a single selection and leaves the background visible.
@@ -144,7 +145,7 @@ are forwarded.
 | `renderContextMenu`  | `(item: T) => ReactNode`                       | —             | Right-click menu content for a row.                                                              |
 | `hoverSubtree`       | `boolean`                                      | `true`        | Hovering a group also highlights its whole subtree as one block. Set `false` for row-only hover. |
 | `loneSelectionStyle` | `'fill' \| 'ring'`                             | `'fill'`      | Lone selected row: solid fill, or the accent ring group selections use (transparent background). |
-| `chevronPosition`    | `'leading' \| 'trailing'`                      | `'leading'`   | `trailing` puts a smaller chevron after the label. It points right when closed.        |
+| `chevronPosition`    | `'leading' \| 'trailing'`                      | `'trailing'`  | `trailing` puts a small chevron to the right of the label. `leading` puts it before the row icon. |
 | `groupSelection`     | `'subtree' \| 'row'`                           | `'subtree'`   | `'row'` = selecting a group marks only that row; descendants stay unmarked.                      |
 | `className`          | `string`                                       | —             | Extra classes on the container.                                                                  |
 | `height`             | `number \| string`                             | `'100%'`      | **`VirtualTreeView` only** — container height for virtualization.                                |

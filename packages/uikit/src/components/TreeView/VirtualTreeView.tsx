@@ -59,7 +59,7 @@ export function VirtualTreeView<T extends TreeDataItem>({
   selectionMode = "multi",
   hoverSubtree = true,
   loneSelectionStyle = "fill",
-  chevronPosition = "leading",
+  chevronPosition = "trailing",
   groupSelection = "subtree",
   height = "100%",
   overscan = 5,

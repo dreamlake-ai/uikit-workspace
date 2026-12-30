@@ -38,7 +38,6 @@ export const QuietSpec = () => {
         onSelectionChange={setSelectedItemIds}
         hoverSubtree={false}
         loneSelectionStyle="ring"
-        chevronPosition="trailing"
         groupSelection="row"
       />
     </div>
