@@ -99,8 +99,11 @@ a person placed prevent this move, and `settle={false}` turns it off.
 
 ### Connector states
 
-Each state has its own dash, width and motion as well as its colour. A new state
-runs along the wire from source to target. Click a wire to see it.
+A connector is neutral at rest, also when its data has arrived (`ok`, "delivered").
+It has a colour only while something happens on it: `running` is blue and moves,
+`stalled` is amber and needs a person, `error` is red. No connector is green. Each
+state also has its own dash, width or end mark. A new state runs along the wire from
+source to target. Click a wire to see it.
 
 ### Before and after
 

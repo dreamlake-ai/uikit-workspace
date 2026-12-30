@@ -31,8 +31,8 @@ it('tells the states apart without colour', () => {
     return JSON.stringify([dash, width, end, track])
   })
   expect(new Set(looks).size).toBe(FLOW_STATES.length)
-  for (const s of FLOW_STATES) expect(WIRE_STYLE[s].color).toMatch(/^var\(--color-uikit-/)
-  expect(renderToString(<FlowLegend />)).toContain('stalled')
+  for (const s of FLOW_STATES) expect(WIRE_STYLE[s].color).toMatch(/^var\(--status-/)
+  expect(renderToString(<FlowLegend />)).toContain('needs a person')
 })
 
 it('sweeps a new state along its wire, draws a new wire in, and opens a cable', () => {

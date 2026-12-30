@@ -148,6 +148,39 @@ Anything that colours **words** with a tone reads the `-text` twin (`Tag` does);
 anything that colours a **mark** keeps `--tone-*`. Several dark values clear the
 line by only a few hundredths — if the palette moves, re-measure these.
 
+## Status
+
+What a run, an agent, a step or a connector is doing has five colors. They are aliases of
+the tones, so there is no new hue. `STATUS_STYLE` from `@dreamlake/uikit/flow-graph` has
+the word for each.
+
+| Token              | Tone          | Word           | Where                                               |
+| ------------------ | ------------- | -------------- | --------------------------------------------------- |
+| `--status-waiting` | muted ink     | waiting        | Icon, bar outline                                   |
+| `--status-working` | blue          | working        | Card border and tint, icon, bar, connector that flows |
+| `--status-blocked` | amber         | needs a person | Card border and tint, icon, bar, connector          |
+| `--status-done`    | green         | done           | A small check mark only                             |
+| `--status-failed`  | red           | failed         | Card border and tint, icon, bar, connector          |
+| `--status-on`      | page          |                | Words on a bar that is filled with a status         |
+| `--status-wire`    | 55% ink       |                | A connector on which nothing happens now            |
+
+- **A status hue has one meaning.** Selection and focus on a graph are ink.
+- **Cards carry the state.** A connector has a color only while something happens on it,
+  and never a color that neither of its two ends has.
+- **Green is a small mark.** It is not an area, a bar, a border or a connector. A finished
+  run is neutral.
+- **Color is never the only sign.** An icon, a word, a dash or motion goes with it.
+
+They use the `-text` step of each tone. A border, an icon or a thin line needs 3:1, and
+plain blue has 2.2:1 on the beige canvas. `status.test.ts` computes the contrast of all of
+them in both themes.
+
+`--identity-1` to `--identity-4` say who it is: an avatar, a cursor, a message. Initials or
+a name go with them. `--series-1` to `--series-4` are for data: curves and marks on a
+picture. The first one is neutral, because most charts have one curve. Use a different dash
+for each more curve. The status hues leave only violet to magenta and the neutrals, so
+these colors are close to each other and never the only sign.
+
 ## When adding a new concept
 
 1. **Open `pipelines-canvas.jsx`.** `PIPE_KIND_COLOR`, `PIPE_STATUS`, and
@@ -161,7 +194,8 @@ line by only a few hundredths — if the palette moves, re-measure these.
    earlier timetravel work — they tried to be "a slightly different blue/amber" and just
    looked broken next to pipelines. Distinguish two same-bucket concepts via **glyph +
    label**, not a third color.
-4. **`tokens.css` is for surface chrome, not domain coloring.** `--accent` happens to
+4. **`tokens.css` is for surface chrome, not domain coloring.** The `--status-*` tokens above are
+   the one exception, because several components show the same run. `--accent` happens to
    equal `#23aaff` because the active/running color is also the UI accent. Don't add
    `--ok` / `--error` to `tokens.css`; keep the six hex values inline at use sites so
    `grep` tells the truth.
