@@ -28,8 +28,8 @@ export interface FlowClip {
 /** A wire bends here: at `s` along its segment it stands `c` times as far from `mid` as before. */
 export interface WireBend { segment: number; s: number; mid: number; c: number; reach: number; tension: number }
 
-/** Fewer wires than this need no clip. */
-const FEW = 3
+/** A clip needs this many wires more than its width. With fewer, nothing would bend. */
+const SPARE = 2
 const STROKE = 1.7
 const SHORT = 64
 
@@ -48,12 +48,12 @@ export function bendAt(u: number, c: number, tension: number): number {
 interface Run { id: string; segment: number; at: number; lo: number; hi: number }
 
 /** The stretch where most wires of a run lie side by side, the longest one of these. */
-function widest(runs: Run[], reach: number) {
+function widest(runs: Run[], reach: number, few: number) {
   const cuts = [...new Set(runs.flatMap((r) => [r.lo, r.hi]))].sort((a, b) => a - b)
   let best: { runs: Run[]; lo: number; hi: number } | undefined
   for (let i = 0; i + 1 < cuts.length; i++) {
     const inside = runs.filter((r) => r.lo <= cuts[i] && r.hi > cuts[i])
-    if (inside.length < FEW) continue
+    if (inside.length < few) continue
     let j = i + 1
     while (j + 1 < cuts.length && inside.every((r) => r.hi > cuts[j])) j++
     const found = { runs: inside, lo: cuts[i], hi: Math.min(...inside.map((r) => r.hi)) }
@@ -84,7 +84,7 @@ export function pinchLayout(layout: FlowLayout, { lines = 3, tension = 0.5, reac
       }).sort((a, b) => a.at - b.at)
       let group: Run[] = []
       const close = () => {
-        const best = widest(group, reach)
+        const best = widest(group, reach, lines + SPARE)
         group = []
         if (!best) return
         const at = best.runs.map((r) => r.at)

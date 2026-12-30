@@ -34,7 +34,7 @@ describe('pinchLayout', () => {
     expect(measureFlow(Object.values(layout.routes).map((r) => r.points), []).crossings).toBe(0)
   })
 
-  it('needs three wires', () => {
-    expect(pinchLayout(layoutFlow({ nodes: nodes.slice(0, 3), edges: edges.slice(0, 2), layerGap: 200 })).clips).toEqual([])
+  it('leaves a bundle alone that would hardly bend', () => {
+    expect(pinchLayout(layoutFlow({ nodes: nodes.slice(0, 5), edges: edges.slice(0, 4), layerGap: 200 })).clips).toEqual([])
   })
 })
