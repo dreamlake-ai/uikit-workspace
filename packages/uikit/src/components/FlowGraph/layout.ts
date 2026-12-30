@@ -14,10 +14,10 @@
  */
 import { routeChannel, type Net } from './channel'
 import { markRibbons, setRadii, straighten } from './geometry'
-import { layerGraph, orderRows, type Item, type Link } from './order'
+import { layerGraph, orderRows, type Item } from './order'
 import { placeRows, separateRows, straightenRows } from './place'
 import type {
-  FlowCable, FlowEdge, FlowLayout, FlowLayoutInput, FlowNode, FlowOrientation, FlowPoint, FlowRect, FlowRoute,
+  FlowCable, FlowEdge, FlowLayout, FlowLayoutInput, FlowNode, FlowPoint, FlowRect, FlowRoute,
 } from './types'
 
 /** Between wires that are not in one cable: at a card, in a layer, in a gap. */

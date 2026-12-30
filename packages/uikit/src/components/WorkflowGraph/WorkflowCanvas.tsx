@@ -169,7 +169,6 @@ export function WorkflowCanvas({
   }, [onOrientationChange])
 
   const clips = spec.presentation?.clips ?? []
-  const wireIds = useMemo(() => new Set(spec.edges.map(e => e.id)), [spec.edges])
   const [activeClip, setActiveClip] = useState<string | null>(null)
   const [selectedWire, setSelectedWire] = useState<string | null>(null)
   useEffect(() => { setSelectedWire(null); setActiveClip(null) }, [layoutKey])
