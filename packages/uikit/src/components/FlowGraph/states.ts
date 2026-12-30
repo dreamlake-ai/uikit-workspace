@@ -44,11 +44,13 @@ export const FLOW_CSS = `
 .flow-wire-stalled{animation:flowWireStalled 2.4s ease-in-out infinite}
 .flow-wire-draw{stroke-dasharray:1;animation:flowWireDraw ${DRAW_MS}ms cubic-bezier(.4,0,.2,1) both}
 .flow-mark{animation:flowMarkIn 160ms ease both}
+/* The jacket of a new ribbon closes after its wires are there. */
+.flow-sleeve-in{animation:flowMarkIn 240ms ease 320ms backwards}
 .flow-sleeve{transition:stroke 140ms ease}
 .flow-cable[role=button]{cursor:pointer;outline:none}
 .flow-cable[role=button]:hover .flow-sleeve,.flow-cable[role=button]:focus-visible .flow-sleeve{stroke:var(--flow-sleeve-on)}
 @media (prefers-reduced-motion:reduce){
-.flow-wire-running,.flow-wire-queued,.flow-wire-stalled,.flow-mark{animation:none}
+.flow-wire-running,.flow-wire-queued,.flow-wire-stalled,.flow-mark,.flow-sleeve-in{animation:none}
 .flow-wire-draw{animation-duration:1ms}
 }
 `

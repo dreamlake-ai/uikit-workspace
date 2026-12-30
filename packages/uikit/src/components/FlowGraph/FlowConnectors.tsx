@@ -68,7 +68,7 @@ export function FlowConnectors({
     const e = emphasis?.(r.id)
     return (
       <Wire
-        key={r.id} id={r.id} tag={dataId(r.id)} d={flowPath(r)} state={state} emphasis={e}
+        key={`w:${r.id}`} id={r.id} tag={dataId(r.id)} d={flowPath(r)} state={state} emphasis={e}
         color={e === 'hot' ? hotColor?.(r.id) : undefined} surface={surface}
         box={boxOf(r)} end={endOf(r, endGap?.(r.id) ?? (plugged.has(r.id) ? 3 : 0))}
         arrow={!plugged.has(r.id)} enter={animate && mounted.current} animate={animate} onClick={onWireClick}
@@ -76,29 +76,25 @@ export function FlowConnectors({
     )
   }
   const cabled = new Set(layout.cables.flatMap((c) => c.edges))
-  const groups: { hot: boolean; el: React.ReactNode }[] = [
+  // All wires are siblings: a wire that joins or leaves a cable stays the same element.
+  const groups: { hot: boolean; el: React.ReactNode[] }[] = [
     ...layout.cables.map((c) => {
       const list = c.edges.map((id) => layout.routes[id]).filter(Boolean)
       return {
         hot: list.some((r) => emphasis?.(r.id) === 'hot'),
-        el: <Ribbon key={c.id} cable={c} routes={list} surface={surface} onClick={onCableClick}>{list.map(wire)}</Ribbon>,
+        el: [<Ribbon key={`c:${c.id}`} cable={c} routes={list} surface={surface} enter={animate && mounted.current} onClick={onCableClick} />, ...list.map(wire)],
       }
     }),
     ...routes.filter((r) => !cabled.has(r.id)).map((r) => ({
       hot: emphasis?.(r.id) === 'hot',
-      el: (
-        <g key={`w:${r.id}`}>
-          <path d={flowPath(r)} fill="none" stroke={surface} strokeWidth={5} />
-          {wire(r)}
-        </g>
-      ),
+      el: [<path key={`h:${r.id}`} d={flowPath(r)} stroke={surface} strokeWidth={5} />, wire(r)],
     })),
   ]
   // A raised wire must not run under a dimmed one.
   groups.sort((a, b) => Number(a.hot) - Number(b.hot))
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {groups.map((g) => g.el)}
+      {groups.flatMap((g) => g.el)}
       {plugs.map((p) => {
         const set = new Set(p.ids.map((id) => stateOf(layout.routes[id])))
         const tone = set.size === 1 ? WIRE_STYLE[[...set][0]].color : 'var(--color-uikit-edge-idle)'
@@ -114,12 +110,12 @@ export function FlowConnectors({
 }
 
 /** The jacket of a ribbon: one wide stroke per wire, which together make a band. */
-function Ribbon({ cable, routes, surface, onClick, children }: {
+function Ribbon({ cable, routes, surface, enter, onClick }: {
   cable: FlowCable
   routes: FlowRoute[]
   surface: string
+  enter: boolean
   onClick?: (id: string) => void
-  children: React.ReactNode
 }) {
   const band = routes.flatMap((r) => (r.shared ?? []).map(([a, b]) => flowPath(r, a, b))).filter(Boolean).join(' ')
   const name = `${cable.name ?? 'Cable'}, ${cable.edges.length} connectors`
@@ -132,6 +128,7 @@ function Ribbon({ cable, routes, surface, onClick, children }: {
       onClick(cable.id)
     },
   }
+  const [late] = useState(enter)
   const style = { '--flow-sleeve-on': `color-mix(in srgb, var(--color-uikit-ink) 17%, ${surface})` } as React.CSSProperties
   return (
     <g data-cable-id={cable.id}>
@@ -139,11 +136,10 @@ function Ribbon({ cable, routes, surface, onClick, children }: {
       <g className="flow-cable" style={style} {...button} pointerEvents={onClick ? 'stroke' : 'none'}>
         {onClick && <title>{name}</title>}
         <path
-          className="flow-sleeve" d={band} strokeWidth={cable.gap + 4} strokeLinecap="butt"
+          className={late ? 'flow-sleeve flow-sleeve-in' : 'flow-sleeve'} d={band} strokeWidth={cable.gap + 4} strokeLinecap="butt"
           stroke={`color-mix(in srgb, var(--color-uikit-ink) 8%, ${surface})`}
         />
       </g>
-      {children}
     </g>
   )
 }

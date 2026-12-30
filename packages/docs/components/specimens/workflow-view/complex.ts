@@ -114,13 +114,13 @@ const TOPICS = ['grasping', 'locomotion', 'datasets', 'sim_to_real']
 const SOURCES: Record<string, string[]> = {
   grasping: ['paper_a', 'paper_b', 'video_1'],
   locomotion: ['paper_c', 'repo_1'],
-  datasets: ['table_1', 'table_2', 'table_3'],
+  datasets: ['table_1', 'table_2'],
   sim_to_real: ['paper_d', 'repo_2'],
 }
 /** Each step adds nodes; an edge appears with the later one of its two nodes. */
 const STEPS: string[][] = [
   ['question'], ['plan'], ['grasping'], ['locomotion', 'datasets'], ['paper_a'], ['sim_to_real', 'paper_b'],
-  ['paper_c', 'table_1'], ['video_1', 'table_2'], ['paper_d'], ['repo_1', 'table_3'], ['repo_2'],
+  ['paper_c', 'table_1'], ['video_1', 'table_2'], ['paper_d'], ['repo_1'], ['repo_2'],
   ['collect'], ['fact_check', 'draft'], ['figures'], ['edit'], ['answer'],
 ]
 const GROWN: WorkflowSpec = {

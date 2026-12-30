@@ -897,10 +897,10 @@ export function WorkflowCanvas({
             )
           }
           return (
-            <span key={`ports-${n.id}`}>
+            <Enter key={`ports-${n.id}`} on={shown}>
               {ins.map((p, i) => marker(p, i, ins.length, 'in'))}
               {outs.map((p, i) => marker(p, i, outs.length, 'out'))}
-            </span>
+            </Enter>
           )
         })}
 

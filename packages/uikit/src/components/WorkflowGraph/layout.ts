@@ -85,7 +85,7 @@ const AGENT_GAP = 6
 const AGENT_INDENT = 10
 const AGENT_SIDE_GAP = 24   // uda card → its agent column (vertical layout)
 /** A wide stage breaks into several lines. The wires to the later lines run in one ribbon. */
-const MAX_PER_LINE = { vertical: 6, horizontal: 8 }
+const MAX_PER_LINE = { vertical: 6, horizontal: 10 }
 
 export function layoutWorkflow(
   spec: WorkflowSpec,

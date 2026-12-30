@@ -57,3 +57,18 @@ it('sweeps a new state along its wire, draws a new wire in, and opens a cable', 
   expect(open).toHaveBeenCalledWith(layout.cables[0].id)
   act(() => root.unmount())
 })
+
+it('keeps a wire on screen when it joins or leaves a cable', () => {
+  const root = createRoot(host)
+  const show = (cable: 'auto' | 'off') =>
+    act(() => root.render(<svg><FlowConnectors layout={layoutFlow({ ...REAL_GRAPHS[0], cable })} /></svg>))
+  const wires = () => REAL_GRAPHS[0].edges.map((e) => host.querySelector(`[data-wire-id="${e.id}"]`))
+  show('auto')
+  const before = wires()
+  for (const cable of ['off', 'auto'] as const) {
+    show(cable)
+    expect(host.querySelectorAll('mask')).toHaveLength(0)
+    expect(wires().every((w, i) => w === before[i])).toBe(true)
+  }
+  act(() => root.unmount())
+})
