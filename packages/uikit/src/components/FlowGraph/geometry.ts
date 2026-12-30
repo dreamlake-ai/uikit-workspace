@@ -1,4 +1,5 @@
 /** Shapes of routed connectors: corners, ribbons, SVG paths, in-between frames. */
+import { bendPoints } from './pinch'
 import type { FlowCable, FlowLayout, FlowPoint, FlowRect, FlowRoute } from './types'
 
 export const CORNER = 8
@@ -205,7 +206,7 @@ function centreAnchor(cable: FlowCable, routes: Record<string, FlowRoute>, reach
 const f = (v: number) => String(round(v))
 
 /** SVG path data of a route, or of the stretch between two segment positions. */
-export function flowPath(route: Pick<FlowRoute, 'points' | 'radii'>, from = 0, to = Infinity): string {
+export function flowPath(route: Pick<FlowRoute, 'points' | 'radii' | 'bends'>, from = 0, to = Infinity): string {
   const { points, radii } = route
   if (points.length < 2) return ''
   const last = points.length - 1
@@ -221,20 +222,25 @@ export function flowPath(route: Pick<FlowRoute, 'points' | 'radii'>, from = 0, t
   const a = at(start)
   let d = `M ${f(a.x)} ${f(a.y)}`
   let here = a
+  const go = (i: number, from: FlowPoint, to: FlowPoint) => {
+    const bends = route.bends?.filter((b) => b.segment === i)
+    return (bends?.length ? bendPoints(from, to, bends) : [to]).map((p) => ` L ${f(p.x)} ${f(p.y)}`).join('')
+  }
   for (let i = Math.floor(start) + 1; i < end; i++) {
     const p = points[i]
     const q = points[i + 1]
     const stop = i + 1 > end ? at(end) : q
     const r = Math.min(radii[i - 1] ?? 0, len(here, p), len(p, stop))
-    if (r < 0.1) { d += ` L ${f(p.x)} ${f(p.y)}`; here = p; continue }
+    if (r < 0.1) { d += go(i - 1, here, p); here = p; continue }
     const inX = p.x - Math.sign(p.x - points[i - 1].x) * r
     const inY = p.y - Math.sign(p.y - points[i - 1].y) * r
+    d += go(i - 1, here, { x: inX, y: inY })
     here = { x: p.x + Math.sign(q.x - p.x) * r, y: p.y + Math.sign(q.y - p.y) * r }
     const turn = (p.x - points[i - 1].x) * (q.y - p.y) - (p.y - points[i - 1].y) * (q.x - p.x)
-    d += ` L ${f(inX)} ${f(inY)} A ${f(r)} ${f(r)} 0 0 ${turn > 0 ? 1 : 0} ${f(here.x)} ${f(here.y)}`
+    d += ` A ${f(r)} ${f(r)} 0 0 ${turn > 0 ? 1 : 0} ${f(here.x)} ${f(here.y)}`
   }
   const z = at(end)
-  return `${d} L ${f(z.x)} ${f(z.y)}`
+  return d + go(Math.min(last - 1, Math.ceil(end) - 1), here, z)
 }
 
 /** Give a route `count` points without changing its line. Pairs go into its last segment. */
