@@ -1,7 +1,8 @@
 # Release notes
 
-## Unreleased
+## 0.3.103 — 2026-12-30
 
+- `TreeView` and `VirtualTreeView` put the expand chevron to the right of the label by default. The chevron has a name, an expanded state and arrow-key control. Set `chevronPosition="leading"` to keep it before the row icon.
 - Growing workflows place new siblings in input order when that adds no wire crossings. Replaying a fan-out now keeps the same order as opening the finished run.
 
 ## 0.3.102 — 2026-12-29
