@@ -119,6 +119,10 @@ a prop changes: keep `states` and `emphasis` stable while your canvas pans.
 `useFlowLayout` keeps the layout of a graph that changes, and
 `useFlowTransition` moves cards and wires in one motion.
 
+Pass the last layout as `previous` to keep cards in their current order.
+When several positions tie for the fewest crossings, a new sibling follows
+the order of `nodes`. In a horizontal graph, later siblings appear below earlier ones.
+
 A node's `w` and `h` are the card alone: cards line up by it and wires arrive at its
 middle. Give what hangs below the card, such as a caption or a progress bar, as
 `reserve: { bottom: 40 }`. Other cards and wires stay out of that space.
