@@ -679,7 +679,8 @@ function setPorts(cards: Card[], items: Item[], wires: Wire[], outAt: number[], 
       for (const [p, g] of groups) {
         const i = places.indexOf(p)
         const near = Math.min(places[i + 1] - p || Infinity, p - places[i - 1] || Infinity)
-        spread(g, p, Math.min(2 * (Math.min(p, card.s - p) - 6), near - 6))
+        // Close ports leave no room. A negative room would divide by zero for a single wire.
+        spread(g, p, Math.max(0, Math.min(2 * (Math.min(p, card.s - p) - 6), near - 6)))
       }
     }
   })
