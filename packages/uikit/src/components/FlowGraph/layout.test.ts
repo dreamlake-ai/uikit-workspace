@@ -323,6 +323,20 @@ describe('special input', () => {
     }
   })
 
+  it('places cards whose fixed ports are close together or at a corner', () => {
+    const ids = Array.from({ length: 10 }, (_, i) => `n${i}`)
+    // Ten ports on a card 52 px high: 5 px apart, the first 3 px from the corner.
+    const from: FlowNode = { id: 'from', w: 136, h: 52, ports: { out: ids.map((id, i) => ({ id, at: 3 + 5 * i })) } }
+    const nodes = [from, ...ids.map((id): FlowNode => ({ id, w: 136, h: 52 }))]
+    const edges = ids.map((id) => ({ id: `e-${id}`, from: 'from', to: id, fromPort: id }))
+    for (const orientation of ['horizontal', 'vertical'] as const) {
+      const l = layoutFlow({ nodes, edges, orientation })
+      for (const n of Object.values(l.nodes)) expect(Number.isFinite(n.x) && Number.isFinite(n.y)).toBe(true)
+      expect(measure(l).cardOverlaps).toBe(0)
+      for (const r of Object.values(l.routes)) expect(flowPath(r)).not.toContain('NaN')
+    }
+  })
+
   it('stands lower bands before higher ones and holds fixed ports', () => {
     const nodes = ['a', 'b', 'c'].map((id, i) => ({ ...card(id), band: 2 - i, ports: { out: [{ id: 'yes', at: 20 }, { id: 'no', at: 52 }] } }))
     const l = layoutFlow({ nodes, edges: [{ id: 'e', from: 'c', to: 'a', fromPort: 'no' }] })
