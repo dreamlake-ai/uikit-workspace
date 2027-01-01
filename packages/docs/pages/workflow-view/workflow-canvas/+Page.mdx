@@ -12,6 +12,7 @@ import { ComplexCanvasSpec } from '../../../components/specimens/workflow-view/C
 import { GrowingCanvasSpec } from '../../../components/specimens/workflow-view/GrowingCanvasSpec'
 import { CableModesSpec } from '../../../components/specimens/workflow-view/CableModesSpec'
 import { WireStatesSpec } from '../../../components/specimens/workflow-view/WireStatesSpec'
+import { RopeSpec } from '../../../components/specimens/workflow-view/RopeSpec'
 import { BeforeAfterSpec } from '../../../components/specimens/workflow-view/BeforeAfterSpec'
 import heroSrc from '../../../components/specimens/workflow-view/HeroCanvasSpec.tsx?raw'
 import miniSrc from '../../../components/specimens/workflow-view/MiniCanvasSpec.tsx?raw'
@@ -20,6 +21,7 @@ import complexSrc from '../../../components/specimens/workflow-view/ComplexCanva
 import growingSrc from '../../../components/specimens/workflow-view/GrowingCanvasSpec.tsx?raw'
 import modesSrc from '../../../components/specimens/workflow-view/CableModesSpec.tsx?raw'
 import statesSrc from '../../../components/specimens/workflow-view/WireStatesSpec.tsx?raw'
+import ropeSrc from '../../../components/specimens/workflow-view/RopeSpec.tsx?raw'
 import beforeSrc from '../../../components/specimens/workflow-view/BeforeAfterSpec.tsx?raw'
 
 # Workflow Canvas
@@ -171,12 +173,19 @@ a prop changes: keep `states` and `emphasis` stable while your canvas pans.
 `useFlowLayout` keeps the layout of a graph that changes, and
 `useFlowTransition` moves cards and wires in one motion.
 
-With `pinch`, a clip holds each wide ribbon together in the width of three wires. It stands next to
-the source, and a long ribbon has a second clip where the wires part. Give `onClipPlace` to let a
+With `pinch`, a clip holds each wide ribbon together. It stands next to the source, and a long ribbon
+has a second clip where the wires part. Between the two clips the wires are one twisted rope, as thick
+as two wires and in their neutral colour. Data that flows still moves on it. Set `pinch.rope` to `false`
+to run the wires in `pinch.lines` lanes. A clip is two round ends with a bar between them;
+`clipShape="bar"` makes it a plain round bar. Give `onClipPlace` to let a
 person slide the clips: drag, or focus one and use the arrow keys. **Home** or a double click puts it
 back. Keep the place that you get for a clip's key, and give it back in `pinch.places`. In a canvas
 that zooms, set the CSS variable `--flow-px` to the length of one screen px, so that a clip stays easy
 to take.
+
+<Preview source={ropeSrc} filename="RopeSpec.tsx">
+  <RopeSpec />
+</Preview>
 
 Pass the last layout as `previous` to keep cards in their current order.
 When several positions tie for the fewest crossings, a new sibling follows

@@ -9,7 +9,8 @@ import { attachRoutes, flowPath } from './geometry'
 import { DRAW_MS, FLOW_CSS, FLOW_STATES, WIRE_STYLE } from './states'
 import { Clips } from './Clips'
 import { Packets } from './Packets'
-import { pinchLayout, type FlowPinchOptions } from './pinch'
+import { pinchLayout, type FlowPinchOptions, type FlowRope } from './pinch'
+import { ROPE, ropeLine, ropeTwist, type FlowClipShape } from './rope'
 import type { FlowCable, FlowLayout, FlowRoute, FlowState } from './types'
 import { useStillMotion } from './useFlowTransition'
 
@@ -48,6 +49,8 @@ export interface FlowConnectorsProps {
   /** Lets a person slide the clips along their wires. Keep the place, and give it back in `pinch.places`;
    *  `null` puts the clip back to where it is by itself. */
   onClipPlace?: (key: string, place: number | null) => void
+  /** The form of a clip. Default: two round ends with a bar between them. */
+  clipShape?: FlowClipShape
   /** Each wire of a ribbon covers a little of the one below it, so the ribbon can be tighter. */
   layered?: boolean
   onWireClick?: (edgeId: string, event: MouseEvent) => void
@@ -63,7 +66,7 @@ interface End { x: number; y: number; dx: number; dy: number }
 /** Renders again only when one of its props changes, so a host that pans by itself keeps them stable. */
 export const FlowConnectors = memo(function FlowConnectors({
   layout: plain, pinch, layered = false, states, emphasis, hotColor, surface = 'var(--color-uikit-canvas-bg, var(--color-uikit-panel))',
-  animate = true, endGap, dataId = (id) => id, onWireClick, onCableClick, onClipPlace,
+  animate = true, endGap, dataId = (id) => id, onWireClick, onCableClick, onClipPlace, clipShape = 'dumbbell',
 }: FlowConnectorsProps) {
   useFlowStyles()
   // Wires of the first picture are simply there; later ones draw in.
@@ -72,11 +75,11 @@ export const FlowConnectors = memo(function FlowConnectors({
 
   const still = useStillMotion()
   const root = useRef<SVGGElement>(null)
-  const { lines, tension, reach, places } = pinch ?? {}
+  const { lines, tension, reach, rope, places } = pinch ?? {}
   const held = !!pinch
-  const { layout, clips } = useMemo(
-    () => (held ? pinchLayout(plain, { lines, tension, reach, places }) : { layout: plain, clips: [] }),
-    [plain, held, lines, tension, reach, places]
+  const { layout, clips, ropes } = useMemo(
+    () => (held ? pinchLayout(plain, { lines, tension, reach, rope, places }) : { layout: plain, clips: [], ropes: [] }),
+    [plain, held, lines, tension, reach, rope, places]
   )
   const routes = useMemo(() => Object.values(layout.routes), [layout])
   const stateOf = (r: FlowRoute): FlowState => states?.[r.id] ?? r.state ?? 'idle'
@@ -102,6 +105,21 @@ export const FlowConnectors = memo(function FlowConnectors({
       />
     )
   }
+  /** The rope covers the wires in it and shows what they have in common. */
+  const ropesOf = (cable: string) => ropes.filter((r) => r.cable === cable).map((r) => {
+    const all = new Set(r.edges.map((id) => stateOf(layout.routes[id])))
+    const [first, ...more] = all
+    const { moves, color } = WIRE_STYLE[more.length ? 'ok' : first]
+    const hot = r.edges.find((id) => emphasis?.(id) === 'hot')
+    const tone = moves ? WIRE_STYLE.ok.color : color
+    return (
+      <Rope
+        key={`r:${r.key}`} rope={r} width={Math.min(ROPE, 2 * Math.max(...[...all].map((s) => WIRE_STYLE[s].width)))} surface={surface} enter={animate && mounted.current}
+        color={hot !== undefined ? hotColor?.(hot) ?? `color-mix(in srgb, var(--color-uikit-ink) 78%, ${surface})`
+          : r.edges.every((id) => emphasis?.(id) === 'dim') ? `color-mix(in srgb, ${tone} 38%, ${surface})` : tone}
+      />
+    )
+  })
   const cabled = new Set(layout.cables.flatMap((c) => c.edges))
   // All wires are siblings: a wire that joins or leaves a cable stays the same element.
   const groups: { hot: boolean; el: React.ReactNode[] }[] = [
@@ -113,7 +131,7 @@ export const FlowConnectors = memo(function FlowConnectors({
         hot: list.some((r) => emphasis?.(r.id) === 'hot'),
         el: [<Ribbon key={`c:${c.id}`} cable={c} routes={list} surface={surface} bare={held} enter={animate && mounted.current} onClick={onCableClick && pressCable} />, ...list.flatMap((r) => [
           layered && <path key={`h:${r.id}`} data-flow-line={r.id} d={shapes.get(r.id)!.d} stroke={surface} strokeWidth={3.6} />, wire(r),
-        ])],
+        ]), ...ropesOf(c.id)],
       }
     }),
     ...routes.filter((r) => !cabled.has(r.id)).map((r) => ({
@@ -147,7 +165,7 @@ export const FlowConnectors = memo(function FlowConnectors({
       })}
       {held && (
         <Clips
-          root={root} plain={plain} pinch={{ lines, tension, reach, places }} clips={clips} still={still} onPlace={onClipPlace}
+          root={root} plain={plain} pinch={{ lines, tension, reach, rope, places }} clips={clips} shape={clipShape} still={still} onPlace={onClipPlace}
           nameOf={(id) => layout.cables.find((c) => c.id === id)?.name ?? 'cable'}
           colorOf={(c) => `color-mix(in srgb, var(--color-uikit-ink) ${c.edges.every((id) => emphasis?.(id) === 'dim') ? 34 : 78}%, ${surface})`}
         />
@@ -255,6 +273,19 @@ function Ribbon({ cable, routes, surface, bare, enter, onClick }: {
           stroke={bare ? 'transparent' : `color-mix(in srgb, var(--color-uikit-ink) 8%, ${surface})`}
         />
       </g>
+    </g>
+  )
+}
+
+/** A bundle between its clips: one solid line, cut into twisted strands. */
+function Rope({ rope, width, color, surface, enter }: { rope: FlowRope; width: number; color: string; surface: string; enter: boolean }) {
+  const [late] = useState(enter)
+  const line = ropeLine(rope)
+  return (
+    <g className={late ? 'flow-sleeve-in' : undefined} pointerEvents="none" strokeLinecap="butt">
+      <path data-flow-rope={rope.key} d={line} stroke={surface} strokeWidth={width + 2} />
+      <path data-flow-rope={rope.key} d={line} stroke={color} strokeWidth={width} />
+      <path data-flow-rope={rope.key} data-twist="" d={ropeTwist(rope)} stroke={surface} strokeWidth={width * 0.26} />
     </g>
   )
 }

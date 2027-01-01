@@ -25,47 +25,43 @@ export function straighten(points: FlowPoint[]): FlowPoint[] {
   return out
 }
 
-/** Corner radii: one centre for all wires of a ribbon, and never more than a segment has room for. */
-export function setRadii(routes: Record<string, FlowRoute>, cables: FlowCable[]) {
-  for (const r of Object.values(routes)) r.radii = r.points.slice(2).map(() => CORNER)
-  for (const cable of cables) {
-    interface Corner { r: FlowRoute; i: number; p: FlowPoint; dx: number; dy: number }
-    const groups = new Map<string, Corner[]>()
-    for (const id of cable.edges) {
-      const r = routes[id]
-      for (let i = 1; i + 1 < r.points.length; i++) {
-        const p = r.points[i]
-        const a = r.points[i - 1]
-        const b = r.points[i + 1]
-        // The direction from the corner to the centre of its arc.
-        const dx = Math.sign(a.x - p.x) || Math.sign(b.x - p.x)
-        const dy = Math.sign(a.y - p.y) || Math.sign(b.y - p.y)
-        const key = `${dx},${dy}`
-        const g = groups.get(key)
-        const c = { r, i, p, dx, dy }
-        if (g) g.push(c)
-        else groups.set(key, [c])
-      }
+/** Wires this near to each other turn a corner side by side: a lane, or two wires that are not in one cable. */
+const BESIDE = 14
+
+/** Corner radii: one centre for all wires that turn side by side, and never more than a segment has room for. */
+export function setRadii(routes: Record<string, FlowRoute>) {
+  interface Corner { r: FlowRoute; i: number; p: FlowPoint; dx: number; dy: number; depth: number }
+  const groups = new Map<string, Corner[]>()
+  for (const r of Object.values(routes)) {
+    r.radii = r.points.slice(2).map(() => CORNER)
+    for (let i = 1; i + 1 < r.points.length; i++) {
+      const p = r.points[i]
+      const a = r.points[i - 1]
+      const b = r.points[i + 1]
+      // The direction from the corner to the centre of its arc.
+      const dx = Math.sign(a.x - p.x) || Math.sign(b.x - p.x)
+      const dy = Math.sign(a.y - p.y) || Math.sign(b.y - p.y)
+      const key = `${dx},${dy}`
+      const g = groups.get(key)
+      const c = { r, i, p, dx, dy, depth: p.x * dx + p.y * dy }
+      if (g) g.push(c)
+      else groups.set(key, [c])
     }
-    for (const g of groups.values()) {
-      // Innermost first: it stands furthest towards the centre.
-      g.sort((a, b) => (b.p.x * b.dx + b.p.y * b.dy) - (a.p.x * a.dx + a.p.y * a.dy))
-      const by = new Map<Corner, number>()
-      for (let j = 0; j < g.length; j++) {
-        const c = g[j]
-        let radius = CORNER
-        for (let k = j - 1; k >= 0; k--) {
-          const o = g[k]
-          const ex = (o.p.x - c.p.x) * c.dx
-          const ey = (o.p.y - c.p.y) * c.dy
-          if (ex + ey > cable.gap * 2.2) break
-          if (ex > 0.5 && ey > 0.5 && Math.abs(ex - ey) < 0.6 && ex < cable.gap * 1.1) {
-            radius = by.get(o)! + ex
-            break
-          }
+  }
+  for (const g of groups.values()) {
+    // Innermost first: it stands furthest towards the centre.
+    g.sort((a, b) => b.depth - a.depth)
+    for (let j = 0; j < g.length; j++) {
+      const c = g[j]
+      for (let k = j - 1; k >= 0; k--) {
+        const o = g[k]
+        if (o.depth - c.depth > 2 * BESIDE) break
+        const ex = (o.p.x - c.p.x) * c.dx
+        const ey = (o.p.y - c.p.y) * c.dy
+        if (ex > 0.5 && ey > 0.5 && Math.abs(ex - ey) < 0.6 && o.r !== c.r) {
+          c.r.radii[c.i - 1] = o.r.radii[o.i - 1] + ex
+          break
         }
-        by.set(c, radius)
-        c.r.radii[c.i - 1] = radius
       }
     }
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { bendOf, bendRoutes, moveCards, routeCards } from './detour'
-import { attachRoutes, flowPath, mixLayouts } from './geometry'
+import { attachRoutes, flowPath, mixLayouts, setRadii } from './geometry'
 import { randomGraph, REAL_GRAPHS, seeded, type TestGraph } from './graphs.testkit'
 import { layoutFlow } from './layout'
 import { measureFlow, type FlowMetrics } from './metrics'
@@ -237,6 +237,13 @@ describe('cables', () => {
       expect(Math.abs((p.x - r.radii[0]) - (routes[0].points[1].x - routes[0].radii[0]))).toBeLessThan(0.6)
       expect(Math.abs((p.y + dy * r.radii[0]) - (routes[0].points[1].y + dy * routes[0].radii[0]))).toBeLessThan(0.6)
     }
+  })
+
+  it('gives two wires that turn side by side one centre, also when they are in no cable', () => {
+    const line = (id: string, by: number) => ({ id, from: 'a', to: 'b', radii: [], back: false, points: [{ x: 0, y: by }, { x: 100 - by, y: by }, { x: 100 - by, y: 200 }] })
+    const routes = { in: line('in', 12), out: line('out', 0), far: line('far', -40) }
+    setRadii(routes)
+    expect([routes.in, routes.out, routes.far].map((r) => r.radii)).toEqual([[8], [20], [8]])
   })
 
   it('widens an expanded cable', () => {

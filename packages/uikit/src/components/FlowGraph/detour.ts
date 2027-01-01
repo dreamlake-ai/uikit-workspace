@@ -139,7 +139,7 @@ function finish(
   for (const id of Object.keys(layout.routes)) sorted[id] = routes[id]
   Object.assign(sorted, routes)
   const cables = layout.cables.map((c) => ({ ...c }))
-  setRadii(sorted, cables)
+  setRadii(sorted)
   markRibbons(sorted, cables)
   let x0 = Infinity
   let y0 = Infinity
@@ -349,7 +349,7 @@ export function bendRoutes(layout: FlowLayout, bends: Record<string, number>): F
   if (routes === layout.routes) return layout
   const cables = layout.cables.map((c) => ({ ...c }))
   const next = Object.fromEntries(Object.entries(routes).map(([id, r]) => [id, { ...r }]))
-  setRadii(next, cables)
+  setRadii(next)
   markRibbons(next, cables)
   return { ...layout, routes: next, cables }
 }

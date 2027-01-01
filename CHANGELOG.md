@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased
+
+- `FlowConnectors` draws a held ribbon as one twisted rope between its two clips, at most two wires thick and in the neutral colour of a wire. Data that flows still moves on it. `pinch={{ rope: false }}` keeps the lanes. This changes the default look of `pinch`.
+- A clip is two round ends with a bar between them. `clipShape="bar"` gives a plain round bar.
+- Wires that turn a corner side by side share one centre, also when they are not in one cable. This also applies to `WorkflowCanvas`.
+
 ## 0.3.103 — 2026-12-30
 
 - `TreeView` and `VirtualTreeView` put the expand chevron to the right of the label by default. The chevron has a name, an expanded state and arrow-key control. Set `chevronPosition="leading"` to keep it before the row icon.

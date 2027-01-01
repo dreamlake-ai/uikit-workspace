@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { flowPath, layoutFlow, measureFlow, pinchLayout, type FlowClip } from '.'
+import { WIRE_STYLE, flowPath, layoutFlow, measureFlow, pinchLayout, type FlowClip, type FlowRope } from '.'
 import { pullAt } from './pinch'
+import { ROPE } from './rope'
 
 const nodes = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, w: 150, h: 40 }))
 const edges = ['b', 'c', 'd', 'e', 'f'].map((to) => ({ id: `a-${to}`, from: 'a', to }))
@@ -15,7 +16,7 @@ describe('pinchLayout', () => {
   })
 
   it('holds five wires in the width of three', () => {
-    const { layout, clips } = pinchLayout(plain, { lines: 3 })
+    const { layout, clips } = pinchLayout(plain, { lines: 3, rope: false })
     expect(clips).toHaveLength(1)
     expect(clips[0]!.edges).toHaveLength(5)
     expect(clips[0]!.width).toBeCloseTo(2 * 4 + 1.7)
@@ -24,6 +25,19 @@ describe('pinchLayout', () => {
       return Math.min(...points.filter(([x]) => Math.abs(x! - clips[0]!.x) < 1).map(([, y]) => Math.abs(y! - clips[0]!.y)))
     })
     for (const d of at) expect(d).toBeLessThanOrEqual(4.6)
+  })
+
+  it('twists the wires between two clips into one rope, at most two wires wide', () => {
+    const { layout, clips, ropes } = pinchLayout(layoutFlow({ nodes, edges, layerGap: 460, wireGap: 4 }))
+    expect(ropes).toHaveLength(1)
+    const [rope] = ropes as [FlowRope]
+    expect([rope.lo, rope.hi]).toEqual(clips.map((c) => c.x).sort((a, b) => a - b))
+    expect(ROPE).toBeLessThanOrEqual(2 * WIRE_STYLE.ok.width)
+    for (const r of Object.values(layout.routes)) {
+      const inside = [...flowPath(r).matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].filter(([, x]) => Number(x) >= rope.lo && Number(x) <= rope.hi)
+      for (const [, , y] of inside) expect(Number(y)).toBeCloseTo(rope.at, 1)
+    }
+    expect(pinchLayout(plain).ropes).toEqual([])
   })
 
   it('keeps a long ribbon thin from one clip to the other', () => {
@@ -56,7 +70,7 @@ describe('pinchLayout', () => {
     [...flowPath(r).matchAll(/L (-?[\d.]+) (-?[\d.]+)/g)].filter((m) => Math.abs(Number(m[1]) - x) < 0.02).map((m) => Number(m[2])))
 
   it('has its first clip next to the source, and keeps gaps between the lines in it', () => {
-    const { layout, clips } = pinchLayout(long, { lines: 3 })
+    const { layout, clips } = pinchLayout(long, { lines: 3, rope: false })
     expect(clips[0]!.x - right).toBeCloseTo(26, 1)
     const lanes = [...new Set(across(layout, clips[0]!.x))].sort((a, b) => a - b)
     expect(lanes).toHaveLength(3)

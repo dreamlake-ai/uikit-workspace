@@ -7,10 +7,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type P
 import { flowPath } from './geometry'
 import { packetMovers } from './Packets'
 import { pinchLayout, type FlowClip, type FlowPinchOptions } from './pinch'
+import { clipPath, ropeLine, ropeTwist, type FlowClipShape } from './rope'
 import type { FlowLayout } from './types'
 
-/** Length of a clip along the wires. */
-const CLIP = 6
 /** The hand has to go this far on the screen before a press is a drag. */
 const SLOP = 3
 /** px for one arrow key, and with Shift. */
@@ -37,6 +36,7 @@ export interface ClipsProps {
   clips: FlowClip[]
   colorOf: (clip: FlowClip) => string
   nameOf: (cable: string) => string
+  shape: FlowClipShape
   still: boolean
   /** `null`: back to where it is by itself. */
   onPlace?: (key: string, place: number | null) => void
@@ -157,7 +157,7 @@ class Slide {
     const box = root.current
     if (!clip || !box) return
     const cables = plain.cables.filter((c) => c.id === clip.cable)
-    const { layout, clips } = pinchLayout({ ...plain, cables }, { ...pinch, places: { ...pinch.places, [clip.key]: Math.round(placeOf(clip, this.at) * 10) / 10 } })
+    const { layout, clips, ropes } = pinchLayout({ ...plain, cables }, { ...pinch, places: { ...pinch.places, [clip.key]: Math.round(placeOf(clip, this.at) * 10) / 10 } })
     const ids = new Set(cables.flatMap((c) => c.edges))
     const paths = new Map([...ids].flatMap((id) => (layout.routes[id] ? [[id, flowPath(layout.routes[id])] as const] : [])))
     for (const el of box.querySelectorAll<SVGPathElement>('[data-flow-line]')) {
@@ -166,6 +166,10 @@ class Slide {
     }
     for (const el of box.querySelectorAll<SVGPathElement>('[data-flow-ground]')) {
       if (el.dataset.flowGround === clip.cable) el.setAttribute('d', [...paths.values()].join(' '))
+    }
+    for (const el of box.querySelectorAll<SVGPathElement>('[data-flow-rope]')) {
+      const rope = ropes.find((r) => r.key === el.dataset.flowRope)
+      if (rope) el.setAttribute('d', 'twist' in el.dataset ? ropeTwist(rope) : ropeLine(rope))
     }
     for (const el of box.querySelectorAll<SVGGElement>('[data-flow-packets]')) {
       const d = paths.get(el.dataset.flowPackets!)
@@ -179,7 +183,7 @@ class Slide {
 }
 
 export function Clips(props: ClipsProps) {
-  const { clips, colorOf, nameOf, onPlace } = props
+  const { clips, colorOf, nameOf, onPlace, shape } = props
   const slide = useMemo(() => new Slide(props), [])
   slide.now = props
   // A render while a clip moves has written the wires of its last known place. Before the paint, they go back.
@@ -238,7 +242,6 @@ export function Clips(props: ClipsProps) {
     <>
       {onPlace && <path ref={rule} d="M 0 0 H 100 V 100" stroke="none" pointerEvents="none" />}
       {clips.map((c) => {
-        const [w, h] = c.flat ? [CLIP, c.width + 5] : [c.width + 5, CLIP]
         const across = c.width / 2 + 2
         return (
           <g
@@ -254,7 +257,7 @@ export function Clips(props: ClipsProps) {
           >
             {onPlace && <path className="flow-clip-hit" d={c.flat ? `M 0 ${-across} V ${across}` : `M ${-across} 0 H ${across}`} />}
             {/* Solid, and above the wires: what crosses in the clip is not visible. */}
-            <rect className="flow-clip-body" x={-w / 2} y={-h / 2} width={w} height={h} rx={2.5} fill={colorOf(c)} />
+            <path className="flow-clip-body" d={clipPath(shape, c.width / 2 + (shape === 'bar' ? 4.5 : 7), c.flat)} fill={colorOf(c)} stroke="none" />
           </g>
         )
       })}
