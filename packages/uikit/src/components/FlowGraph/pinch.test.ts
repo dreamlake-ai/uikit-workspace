@@ -8,11 +8,13 @@ const edges = ['b', 'c', 'd', 'e', 'f'].map((to) => ({ id: `a-${to}`, from: 'a',
 const plain = layoutFlow({ nodes, edges, layerGap: 200, wireGap: 4 })
 
 describe('pinchLayout', () => {
-  it('starts in the clip, swings out under tension, and ends on the straight line', () => {
-    expect(pullAt(0, 1)).toBeCloseTo(1)
-    expect(pullAt(1, 1)).toBe(0)
-    expect(Math.min(...Array.from({ length: 50 }, (_, i) => pullAt(i / 50, 1)))).toBeLessThan(-0.02)
-    expect(pullAt(0.999, 0.5)).toBeCloseTo(0, 1)
+  it('pulls a wire to the clip without a swing to the other side', () => {
+    for (const tension of [0, 0.5, 0.6, 1]) {
+      const way = Array.from({ length: 101 }, (_, i) => pullAt(i / 100, tension))
+      expect(way[0]).toBe(1)
+      expect(way[100]).toBe(0)
+      for (let i = 1; i < way.length; i++) expect(way[i]).toBeLessThanOrEqual(way[i - 1])
+    }
   })
 
   it('holds five wires in the width of three', () => {
