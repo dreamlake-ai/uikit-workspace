@@ -8,7 +8,7 @@ import type { FlowLayout, FlowPoint, FlowRoute } from './types'
 export interface FlowPinchOptions {
   /** Width of the bundle in the clip, in wires with the gaps between them. Default 3. */
   lines?: number
-  /** 0 lets the wires bend softly; 1 makes them swing out before they settle. Default 0.5. */
+  /** 0 lets the wires bend softly; 1 pulls them in close to the clip. Default 0.5. */
   tension?: number
   /** Length of the bend on each side of the clip, px. Default 26. */
   reach?: number
@@ -78,15 +78,12 @@ const STEPS = 16
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 
-/** How much of the way to the clip a wire has gone: 1 in the clip, 0 at the end of the bend (`u` = 1). It ends flat. */
+/** How much of the way to the clip a wire has gone: 1 in the clip, 0 at the end of the bend (`u` = 1). It only falls,
+ *  so a wire never swings out before it comes in, and it is flat at both ends. */
 export function pullAt(u: number, tension: number): number {
   if (u >= 1) return 0
-  const a = 4.6
-  const b = 2 + 6 * tension
-  const t = u * 1.25
-  const swing = Math.exp(-a * t) * (Math.cos(b * t) + (a / b) * Math.sin(b * t))
-  // The last part fades out, so that the wire meets its straight line without a step.
-  return swing * (u > 0.7 ? 1 - ((u - 0.7) / 0.3) ** 2 : 1)
+  const t = u * (3 + 5 * tension)
+  return (1 + t) * Math.exp(-t) * (1 - u ** 3) ** 2
 }
 
 interface Run { id: string; segment: number; at: number; lo: number; hi: number; way: number }

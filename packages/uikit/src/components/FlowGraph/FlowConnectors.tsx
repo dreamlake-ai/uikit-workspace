@@ -58,7 +58,7 @@ export interface FlowConnectorsProps {
   onCableClick?: (cableId: string) => void
 }
 
-/** Closer than this, arrowheads would run into each other: one plug ends them all. */
+/** Closer than this, arrowheads would run into each other: these wires go to the card without one. */
 const ARROW_ROOM = 8
 
 interface End { x: number; y: number; dx: number; dy: number }
@@ -88,8 +88,7 @@ export const FlowConnectors = memo(function FlowConnectors({
   const pressCable = useLatest(onCableClick)
   const flat = layout.orientation === 'horizontal'
   const gone = useLeaving(layout, stateOf, animate)
-  const plugs = useMemo(() => findPlugs(routes, flat), [routes, flat])
-  const plugged = useMemo(() => new Set(plugs.flatMap((p) => p.ids)), [plugs])
+  const crowded = useMemo(() => crowdedEnds(routes, flat), [routes, flat])
   const shapes = useMemo(() => new Map(routes.map((r) => [r.id, { d: flowPath(r), box: boxOf(r) }])), [routes])
 
   const wire = (r: FlowRoute) => {
@@ -99,8 +98,8 @@ export const FlowConnectors = memo(function FlowConnectors({
       <Wire
         key={`w:${r.id}`} id={r.id} tag={dataId(r.id)} d={shapes.get(r.id)!.d} state={state} emphasis={e}
         color={e === 'hot' ? hotColor?.(r.id) : undefined} surface={surface}
-        box={shapes.get(r.id)!.box} end={markOf(r, endGap?.(r.id) ?? (plugged.has(r.id) ? 3 : 0), state)}
-        arrow={!plugged.has(r.id)} enter={animate && mounted.current} animate={animate} still={still}
+        box={shapes.get(r.id)!.box} end={markOf(r, endGap?.(r.id) ?? 0, state)}
+        arrow={!crowded.has(r.id)} enter={animate && mounted.current} animate={animate} still={still}
         onClick={onWireClick && press}
       />
     )
@@ -145,21 +144,6 @@ export const FlowConnectors = memo(function FlowConnectors({
     <g ref={root} fill="none" strokeLinecap="round" strokeLinejoin="round">
       {gone.map((w) => <LeavingWire key={`x:${w.route.id}`} {...w} layout={layout} surface={surface} />)}
       {groups.flatMap((g) => g.el)}
-      {plugs.map((p) => {
-        const set = new Set(p.ids.map((id) => stateOf(layout.routes[id])))
-        const tone = set.size === 1 ? WIRE_STYLE[[...set][0]].color : WIRE_STYLE.ok.color
-        // As tall as the wires that it ends, so each of them runs into it.
-        const mid = (p.lo + p.hi) / 2
-        const half = (p.hi - p.lo) / 2 + 4
-        const at = (f: number, s: number) => (flat ? `${p.at + f} ${mid + s}` : `${mid + s} ${p.at + f}`)
-        const line = `M ${at(-8, -half)} L ${at(-1, 0)} L ${at(-8, half)}`
-        return (
-          <Plug key={`p:${p.ids[0]}`} enter={animate && mounted.current}>
-            <path d={`${line} L ${at(0, half)} L ${at(0, -half)} Z`} fill={surface} stroke={surface} strokeWidth={1} />
-            <path data-flow-arrow="" d={line} stroke={tone} strokeWidth={1.5} />
-          </Plug>
-        )
-      })}
       {/* Above all wires: what moves by itself must not split the lines into many layers. */}
       {!still && routes.map((r) => {
         const { moves, color, width } = WIRE_STYLE[stateOf(r)]
@@ -282,12 +266,6 @@ function Ribbon({ cable, routes, surface, bare, enter, onClick }: {
   )
 }
 
-/** The arrowhead that several wires share. It comes when new wires have arrived. */
-function Plug({ enter, children }: { enter: boolean; children: React.ReactNode }) {
-  const [late] = useState(enter)
-  return <g className={late ? 'flow-packets-late' : undefined} pointerEvents="none">{children}</g>
-}
-
 /** A bundle between its clips: one solid line, cut into twisted strands. */
 function Rope({ rope, width, color, surface, enter }: { rope: FlowRope; width: number; color: string; surface: string; enter: boolean }) {
   const [late] = useState(enter)
@@ -373,15 +351,15 @@ function Line({ id, d, state, emphasis, color, surface, end, arrow, mark, still 
       {s.track && <path data-flow-line={id} d={d} stroke={`color-mix(in srgb, ${tone} 32%, ${surface})`} strokeWidth={width} />}
       {(!s.moves || still || emphasis === 'dim') && <path data-flow-line={id} d={d} stroke={stroke} strokeWidth={width} strokeDasharray={s.dash} />}
       {mark && (s.end !== 'arrow' || arrow) && (
-        <path className="flow-mark" d={end} stroke={stroke} strokeWidth={s.end === 'arrow' ? Math.max(1.4, width - 0.3) : 1.8} />
+        <path className="flow-mark" d={end} stroke={stroke} strokeWidth={s.end === 'arrow' ? Math.max(1.2, width - 0.5) : 1.8} />
       )}
     </>
   )
 }
 
 function head({ x, y, dx, dy }: End): string {
-  const a = `${x - dx * 6 - dy * 4} ${y - dy * 6 - dx * 4}`
-  const b = `${x - dx * 6 + dy * 4} ${y - dy * 6 + dx * 4}`
+  const a = `${x - dx * 5 - dy * 3} ${y - dy * 5 - dx * 3}`
+  const b = `${x - dx * 5 + dy * 3} ${y - dy * 5 + dx * 3}`
   return `M ${a} L ${x} ${y} L ${b}`
 }
 
@@ -420,26 +398,21 @@ function boxOf(r: FlowRoute): string {
   return `${x} ${y} ${Math.max(...xs) + 20 - x} ${Math.max(...ys) + 20 - y}`
 }
 
-/** Wire ends that stand too close together on one card for an arrowhead each. They share one. */
-function findPlugs(routes: FlowRoute[], flat: boolean) {
-  const faces = new Map<string, { id: string; at: number; s: number }[]>()
+/** The wires that end too close to another one on the same card for an arrowhead each. */
+function crowdedEnds(routes: FlowRoute[], flat: boolean) {
+  const faces = new Map<string, { id: string; s: number }[]>()
   for (const r of routes) {
     const e = r.points[r.points.length - 1]
     const list = faces.get(r.to) ?? []
-    list.push({ id: r.id, at: flat ? e.x : e.y, s: flat ? e.y : e.x })
+    list.push({ id: r.id, s: flat ? e.y : e.x })
     faces.set(r.to, list)
   }
-  const plugs: { ids: string[]; at: number; lo: number; hi: number }[] = []
+  const crowded = new Set<string>()
   for (const list of faces.values()) {
     list.sort((a, b) => a.s - b.s)
-    let run = [list[0]]
-    for (let i = 1; i <= list.length; i++) {
-      if (i < list.length && list[i].s - list[i - 1].s < ARROW_ROOM) { run.push(list[i]); continue }
-      if (run.length > 1) plugs.push({ ids: run.map((e) => e.id), at: run[0].at, lo: run[0].s, hi: run[run.length - 1].s })
-      run = [list[i]]
-    }
+    for (let i = 1; i < list.length; i++) if (list[i].s - list[i - 1].s < ARROW_ROOM) crowded.add(list[i].id).add(list[i - 1].id)
   }
-  return plugs
+  return crowded
 }
 
 /** A short wire in one state, for legends. */
