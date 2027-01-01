@@ -3,6 +3,7 @@ import { bendOf, bendRoutes, moveCards, routeCards } from './detour'
 import { attachRoutes, flowPath, mixLayouts, setRadii } from './geometry'
 import { randomGraph, REAL_GRAPHS, seeded, type TestGraph } from './graphs.testkit'
 import { layoutFlow } from './layout'
+import { trailOf } from './Packets'
 import { measureFlow, type FlowMetrics } from './metrics'
 import { stackedGraph } from './stacked.testkit'
 import type { FlowLayout, FlowNode } from './types'
@@ -395,7 +396,7 @@ describe('cards that a person moved', () => {
 
 it('writes SVG paths without broken numbers', () => {
   for (const g of REAL_GRAPHS) for (const r of Object.values(layoutFlow(g).routes)) {
-    expect(flowPath(r)).toMatch(/^M [-\d. LA]+$/)
+    expect(flowPath(r)).toMatch(/^M [-\d. LAC]+$/)
     for (const [a, b] of r.shared ?? []) expect(flowPath(r, a, b)).not.toContain('NaN')
   }
 })
@@ -415,4 +416,45 @@ it('gives the corners of a cable one centre, also at a card with many other wire
     const ends = cable.edges.map((id) => out.routes[id]).filter((r) => r.to === 'end').map((r) => r.points[r.points.length - 1].y).sort((a, b) => a - b)
     for (let i = 1; i < ends.length; i++) if (ends[i] - ends[i - 1] < 8) expect(ends[i] - ends[i - 1]).toBeCloseTo(4)
   }
+})
+
+describe('a jog', () => {
+  const wire = (h: number, r = 8) => ({ points: [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: h }, { x: 120, y: h }], radii: [Math.min(r, h / 2), Math.min(r, h / 2)] })
+  const numbers = (d: string) => d.match(/-?[\d.]+/g)!.map(Number)
+
+  it('is two corners from a clear offset on, and a soft curve below it', () => {
+    expect(flowPath(wire(40))).toContain('A')
+    expect(flowPath(wire(39))).not.toContain('A')
+    expect(flowPath(wire(4))).toContain('C')
+  })
+
+  it('changes its shape without a step', () => {
+    let old: number[] | undefined
+    for (let h = 1; h < 40; h += 0.25) {
+      const now = numbers(flowPath(wire(h)))
+      if (old) for (let i = 0; i < now.length; i++) expect(Math.abs(now[i] - old[i])).toBeLessThan(1.5)
+      old = now
+    }
+  })
+
+  it('keeps what runs along the wire on its curve', () => {
+    const trail = trailOf(flowPath(wire(20)))
+    for (let i = 1; i < trail.length; i++) expect(trail[i].y).toBeGreaterThanOrEqual(trail[i - 1].y)
+    expect(trail.filter((p) => p.y > 0.5 && p.y < 19.5).length).toBeGreaterThan(8)
+    expect(Math.max(...trail.map((p) => Math.abs(p.turn)))).toBeLessThan(90)
+    expect(trail[trail.length - 1]).toMatchObject({ x: 120, y: 20, turn: 0 })
+  })
+
+  it('has no corner in its curve', () => {
+    for (const [h, a, b] of [[6, 3, 3], [20, 8, 8], [24, 4, 12], [32, 12, 4]]) {
+      const n = numbers(flowPath({ ...wire(h), radii: [a, b] }))
+      // From the first curve on: pairs of points, three for each curve.
+      const p = Array.from({ length: n.length / 2 }, (_, i) => [n[2 * i], n[2 * i + 1]])
+      for (const j of [4, 7]) {
+        const [u, v] = [[p[j][0] - p[j - 1][0], p[j][1] - p[j - 1][1]], [p[j + 1][0] - p[j][0], p[j + 1][1] - p[j][1]]]
+        const turn = Math.abs(u[0] * v[1] - u[1] * v[0]) / (Math.hypot(...u) * Math.hypot(...v) || 1)
+        expect(turn).toBeLessThan(0.05)
+      }
+    }
+  })
 })

@@ -202,6 +202,68 @@ function centreAnchor(cable: FlowCable, routes: Record<string, FlowRoute>, reach
 
 const f = (v: number) => String(round(v))
 
+/** From this offset on, a jog is two corners. Below it, it turns little by little into one soft curve. */
+const SOFT = 40
+/** How far the curve of a very small jog goes to each side. */
+const REACH = 28
+/** Straight end of a wire, for its arrowhead. */
+const TIP = 8
+/** Handle of a cubic curve that draws a quarter circle. */
+const K = 0.5523
+
+/**
+ * A jog between two parallel segments: `p` to `q`, with the radii of its corners and the room before and behind it.
+ * The corners and the curve have the same pieces, and each point is the mix of both. So the shape follows the offset
+ * without a step, also while cards move. Gives the two ends and the curve between them.
+ */
+export function softJog(p: FlowPoint, q: FlowPoint, way: number, r1: number, r2: number, before: number, behind: number) {
+  const flat = Math.abs(p.x - q.x) < Math.abs(p.y - q.y)
+  const offset = len(p, q)
+  const u = 1 - offset / SOFT
+  const reach = Math.min(REACH, before, behind)
+  if (u <= 0 || offset < 0.02 || r1 + r2 < 0.1 || reach <= Math.max(r1, r2)) return null
+  const t = u * u * (3 - 2 * u)
+  // Along the wire from the jog, and across it from the first segment.
+  const side = Math.sign(flat ? q.y - p.y : q.x - p.x)
+  const at = ([a, c]: number[]) => (flat ? `${f(p.x + way * a)} ${f(p.y + side * c)}` : `${f(p.x + side * c)} ${f(p.y + way * a)}`)
+  // Lengths of the pieces as parts of the whole. With these, handles on both sides of a joint stay on one line.
+  const s1 = r1 / offset
+  const s2 = 1 - r2 / offset
+  const line = s2 - s1
+  const hard = [
+    [-r1, 0], [-r1 + K * r1, 0], [0, r1 - K * r1], [0, r1],
+    [0, r1 + (K * line * r1) / (s1 || 1)], [0, offset - r2 - (K * line * r2) / (1 - s2 || 1)], [0, offset - r2],
+    [0, offset - r2 + K * r2], [r2 - K * r2, offset], [r2, offset],
+  ]
+  // The same pieces of one curve from end to end: its points at the blossom of (s1, s2).
+  const curve = [[-reach, 0], [0, 0], [0, offset], [reach, offset]]
+  const blossom = (a: number, b: number, c: number) => {
+    const step = (l: number[][], v: number) => l.slice(1).map((e, i) => [mix(l[i][0], e[0], v), mix(l[i][1], e[1], v)])
+    return step(step(step(curve, a), b), c)[0]
+  }
+  const soft = [
+    [0, 0, 0], [0, 0, s1], [0, s1, s1], [s1, s1, s1], [s1, s1, s2], [s1, s2, s2], [s2, s2, s2], [s2, s2, 1], [s2, 1, 1], [1, 1, 1],
+  ].map(([a, b, c]) => blossom(a, b, c))
+  const all = hard.map((h, i) => at([mix(h[0], soft[i][0], t), mix(h[1], soft[i][1], t)]))
+  const point = (a: number, c: number): FlowPoint => (flat ? { x: p.x + way * a, y: p.y + side * c } : { x: p.x + side * c, y: p.y + way * a })
+  return {
+    from: point(mix(-r1, -reach, t), 0),
+    to: point(mix(r2, reach, t), offset),
+    d: [1, 4, 7].map((i) => ` C ${all[i]} ${all[i + 1]} ${all[i + 2]}`).join(''),
+  }
+}
+
+/** The straight room from a corner to the next bend of a segment. */
+function clearOf(bends: FlowRoute['bends'], segment: number, corner: FlowPoint, flat: boolean, room: number) {
+  const c = flat ? corner.x : corner.y
+  for (const b of bends ?? []) {
+    if (b.segment !== segment) continue
+    const [lo, hi] = [b.s - b.reach[0], b.e + b.reach[1]]
+    room = Math.min(room, Math.max(0, lo - c, c - hi))
+  }
+  return room
+}
+
 /** SVG path data of a route, or of the stretch between two segment positions. */
 export function flowPath(route: Pick<FlowRoute, 'points' | 'radii' | 'bends'>, from = 0, to = Infinity): string {
   const { points, radii } = route
@@ -228,6 +290,22 @@ export function flowPath(route: Pick<FlowRoute, 'points' | 'radii' | 'bends'>, f
     const q = points[i + 1]
     const stop = i + 1 > end ? at(end) : q
     const r = Math.min(radii[i - 1] ?? 0, len(here, p), len(p, stop))
+    if (i + 2 <= end) {
+      const z = points[i + 2]
+      const flat = Math.abs(p.x - q.x) < Math.abs(p.y - q.y)
+      const way = flat ? Math.sign(p.x - points[i - 1].x) : Math.sign(p.y - points[i - 1].y)
+      if (way && way === (flat ? Math.sign(z.x - q.x) : Math.sign(z.y - q.y))) {
+        const before = clearOf(route.bends, i - 1, p, flat, len(here, p))
+        const behind = clearOf(route.bends, i + 1, q, flat, len(q, z) - (i + 2 < last ? radii[i + 1] : TIP))
+        const jog = softJog(p, q, way, r, Math.min(radii[i] ?? 0, len(p, q) - r), before, behind)
+        if (jog) {
+          d += go(i - 1, here, jog.from) + jog.d
+          here = jog.to
+          i++
+          continue
+        }
+      }
+    }
     if (r < 0.1) { d += go(i - 1, here, p); here = p; continue }
     const inX = p.x - Math.sign(p.x - points[i - 1].x) * r
     const inY = p.y - Math.sign(p.y - points[i - 1].y) * r

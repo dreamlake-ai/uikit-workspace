@@ -15,7 +15,23 @@ export function trailOf(d: string): { x: number; y: number; at: number; turn: nu
   let y = 0
   let at = 0
   let turn = 0
-  for (const [, op, rest] of d.matchAll(/([MLAHV])([^MLAHV]*)/g)) {
+  const run = (to: { x: number; y: number }) => {
+    const length = Math.hypot(to.x - x, to.y - y)
+    if (length > 0.01) {
+      const angle = (Math.atan2(to.y - y, to.x - x) * 180) / Math.PI
+      // The nearest way around, so that no packet spins.
+      turn += ((((angle - turn) % 360) + 540) % 360) - 180
+      // A corner without an arc turns on the spot.
+      const last = stops[stops.length - 1]
+      if (stops.length === 1) last.turn = turn
+      else if (last.turn !== turn) stops.push({ ...last, turn })
+      at += length
+      stops.push({ ...to, at, turn })
+    }
+    x = to.x
+    y = to.y
+  }
+  for (const [, op, rest] of d.matchAll(/([MLAHVC])([^MLAHVC]*)/g)) {
     const n = rest.trim().split(/[\s,]+/).map(Number)
     const to = op === 'H' ? { x: n[0], y } : op === 'V' ? { x, y: n[0] } : { x: n[n.length - 2], y: n[n.length - 1] }
     if (op === 'M') {
@@ -25,20 +41,15 @@ export function trailOf(d: string): { x: number; y: number; at: number; turn: nu
       at += (n[0] * Math.PI) / 2
       stops.push({ ...to, at, turn: turn + (n[4] ? 90 : -90) })
       turn += n[4] ? 90 : -90
-    } else {
-      const length = Math.hypot(to.x - x, to.y - y)
-      if (length > 0.01) {
-        const angle = (Math.atan2(to.y - y, to.x - x) * 180) / Math.PI
-        // The nearest way around, so that no packet spins.
-        turn += ((((angle - turn) % 360) + 540) % 360) - 180
-        // A corner without an arc turns on the spot.
-        const last = stops[stops.length - 1]
-        if (stops.length === 1) last.turn = turn
-        else if (last.turn !== turn) stops.push({ ...last, turn })
-        at += length
-        stops.push({ ...to, at, turn })
+    } else if (op === 'C') {
+      // Short straight parts: a packet is longer than the steps between them.
+      const [x0, y0] = [x, y]
+      for (let k = 1; k <= 6; k++) {
+        const [t, u] = [k / 6, 1 - k / 6]
+        const on = (a: number, b: number, c: number, e: number) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * e
+        run({ x: on(x0, n[0], n[2], n[4]), y: on(y0, n[1], n[3], n[5]) })
       }
-    }
+    } else run(to)
     x = to.x
     y = to.y
   }
