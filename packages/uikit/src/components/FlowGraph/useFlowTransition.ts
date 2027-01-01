@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { waitingWires, without } from './crossings'
 import { mixLayouts } from './geometry'
 import type { FlowLayout } from './types'
 
@@ -14,9 +15,16 @@ export const useStillMotion = () =>
 
 const ease = (t: number) => 1 - (1 - t) ** 3
 
+const NONE: ReadonlySet<string> = new Set()
+
+interface Move { from: FlowLayout; to: FlowLayout; t: number; waiting: ReadonlySet<string> }
+const pictureOf = ({ from, to, t, waiting }: Move) => (t >= 1 ? to : without(mixLayouts(from, to, ease(t)), waiting))
+
 /**
  * Glide from the layout on screen to `target`. Draw both the cards and the
  * connectors from the returned layout: each frame holds them together.
+ * A connector that would cross others on the way is not in these frames. It is
+ * drawn along its own line when the cards have arrived.
  */
 export function useFlowTransition(
   target: FlowLayout,
@@ -24,12 +32,11 @@ export function useFlowTransition(
 ): FlowLayout {
   const still = useStillMotion()
   const now = instant || still || duration <= 0
-  const [move, setMove] = useState({ from: target, to: target, t: 1 })
+  const [move, setMove] = useState({ from: target, to: target, t: 1, waiting: NONE })
   let shown = move
   if (move.to !== target) {
-    shown = now
-      ? { from: target, to: target, t: 1 }
-      : { from: mixLayouts(move.from, move.to, ease(move.t)), to: target, t: 0 }
+    const from = now ? target : pictureOf(move)
+    shown = { from, to: target, t: now ? 1 : 0, waiting: waitingWires(from, target) }
     setMove(shown)
   }
   useEffect(() => {
@@ -45,5 +52,5 @@ export function useFlowTransition(
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
   }, [target, duration, now])
-  return now ? target : mixLayouts(shown.from, shown.to, ease(shown.t))
+  return now ? target : pictureOf(shown)
 }

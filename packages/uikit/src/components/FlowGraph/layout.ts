@@ -661,7 +661,14 @@ function setPorts(cards: Card[], items: Item[], wires: Wire[], outAt: number[], 
           const a = wires[group[i - 1]].cable
           return a && a === wires[w].cable ? a.gap : PORT_GAP
         })
-        const total = steps.reduce((a, b) => a + b, 0)
+        // On a full face the groups come closer first. Wires of one cable keep the distance that they have in
+        // their lane, so their corners have one centre.
+        const inside = (i: number) => i > 0 && !!wires[group[i]].cable && wires[group[i]].cable === wires[group[i - 1]].cable
+        const kept = steps.reduce((sum, v, i) => sum + (inside(i) ? v : 0), 0)
+        const between = steps.reduce((sum, v) => sum + v, 0) - kept
+        const closer = between ? Math.max(0.5, Math.min(1, (room - kept) / between)) : 1
+        steps.forEach((v, i) => { if (!inside(i)) steps[i] = v * closer })
+        const total = kept + between * closer
         const k = total > room ? room / total : 1
         let s = centre - (total * k) / 2
         group.forEach((w, i) => { s += steps[i] * k; at[w] = s })

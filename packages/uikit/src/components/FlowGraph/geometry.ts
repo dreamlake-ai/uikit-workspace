@@ -58,8 +58,9 @@ export function setRadii(routes: Record<string, FlowRoute>) {
         if (o.depth - c.depth > 2 * BESIDE) break
         const ex = (o.p.x - c.p.x) * c.dx
         const ey = (o.p.y - c.p.y) * c.dy
-        if (ex > 0.5 && ey > 0.5 && Math.abs(ex - ey) < 0.6 && o.r !== c.r) {
-          c.r.radii[c.i - 1] = o.r.radii[o.i - 1] + ex
+        // The wires of a full card stand closer there than in their lanes. The middle of both steps keeps the curves parallel.
+        if (ex > 0.5 && ey > 0.5 && Math.abs(ex - ey) < 0.6 * Math.max(ex, ey) && o.r !== c.r) {
+          c.r.radii[c.i - 1] = o.r.radii[o.i - 1] + (ex + ey) / 2
           break
         }
       }

@@ -148,11 +148,16 @@ export const FlowConnectors = memo(function FlowConnectors({
       {plugs.map((p) => {
         const set = new Set(p.ids.map((id) => stateOf(layout.routes[id])))
         const tone = set.size === 1 ? WIRE_STYLE[[...set][0]].color : WIRE_STYLE.ok.color
+        // As tall as the wires that it ends, so each of them runs into it.
+        const mid = (p.lo + p.hi) / 2
+        const half = (p.hi - p.lo) / 2 + 4
+        const at = (f: number, s: number) => (flat ? `${p.at + f} ${mid + s}` : `${mid + s} ${p.at + f}`)
+        const line = `M ${at(-8, -half)} L ${at(-1, 0)} L ${at(-8, half)}`
         return (
-          <path
-            key={`p:${p.ids[0]}`} pointerEvents="none" stroke={tone} strokeWidth={4}
-            d={flat ? `M ${p.at - 1} ${p.lo} V ${p.hi}` : `M ${p.lo} ${p.at - 1} H ${p.hi}`}
-          />
+          <Plug key={`p:${p.ids[0]}`} enter={animate && mounted.current}>
+            <path d={`${line} L ${at(0, half)} L ${at(0, -half)} Z`} fill={surface} stroke={surface} strokeWidth={1} />
+            <path data-flow-arrow="" d={line} stroke={tone} strokeWidth={1.5} />
+          </Plug>
         )
       })}
       {/* Above all wires: what moves by itself must not split the lines into many layers. */}
@@ -197,7 +202,7 @@ function useLeaving(layout: FlowLayout, stateOf: (r: FlowRoute) => FlowState, an
     if (!before || before.layout === layout) return
     const removed = animate && !still && before.layout.orientation === layout.orientation
       ? Object.values(before.layout.routes).filter((r) =>
-        !layout.routes[r.id] && (layout.nodes[r.from] || layout.nodes[r.to]))
+        !layout.routes[r.id] && !layout.waiting?.has(r.id) && (layout.nodes[r.from] || layout.nodes[r.to]))
       : []
     const back = gone.some((w) => layout.routes[w.route.id])
     if (!removed.length && !back) return
@@ -275,6 +280,12 @@ function Ribbon({ cable, routes, surface, bare, enter, onClick }: {
       </g>
     </g>
   )
+}
+
+/** The arrowhead that several wires share. It comes when new wires have arrived. */
+function Plug({ enter, children }: { enter: boolean; children: React.ReactNode }) {
+  const [late] = useState(enter)
+  return <g className={late ? 'flow-packets-late' : undefined} pointerEvents="none">{children}</g>
 }
 
 /** A bundle between its clips: one solid line, cut into twisted strands. */
@@ -409,7 +420,7 @@ function boxOf(r: FlowRoute): string {
   return `${x} ${y} ${Math.max(...xs) + 20 - x} ${Math.max(...ys) + 20 - y}`
 }
 
-/** Wire ends that stand too close together on one card for an arrowhead each. */
+/** Wire ends that stand too close together on one card for an arrowhead each. They share one. */
 function findPlugs(routes: FlowRoute[], flat: boolean) {
   const faces = new Map<string, { id: string; at: number; s: number }[]>()
   for (const r of routes) {
