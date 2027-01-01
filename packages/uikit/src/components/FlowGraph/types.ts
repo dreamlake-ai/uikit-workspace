@@ -91,6 +91,8 @@ export interface FlowLayout {
   reserve?: Record<string, FlowReserve>
   routes: Record<string, FlowRoute>
   cables: FlowCable[]
+  /** Connectors that are not drawn while cards move, because they would cross others on the way. */
+  waiting?: ReadonlySet<string>
   /** Contains every card, reserved space and connector. */
   bounds: FlowRect
 }

@@ -121,7 +121,8 @@ a prop changes: keep `states` and `emphasis` stable while your canvas pans.
 
 With `pinch`, a clip holds each wide ribbon together. It stands next to the source, and a long ribbon
 has a second clip where the wires part. Between the two clips the wires are one twisted rope, as thick
-as two wires and in their neutral colour. Data that flows still moves on it. Set `pinch.rope` to `false`
+as two wires and in their neutral colour. Data that flows still moves on it. Wires that end close
+together on a card share one arrowhead. Set `pinch.rope` to `false`
 to run the wires in `pinch.lines` lanes. A clip is two round ends with a bar between them;
 `clipShape="bar"` makes it a plain round bar. Give `onClipPlace` to let a
 person slide the clips: drag, or focus one and use the arrow keys. **Home** or a double click puts it

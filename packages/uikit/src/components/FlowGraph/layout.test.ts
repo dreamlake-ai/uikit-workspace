@@ -399,3 +399,20 @@ it('writes SVG paths without broken numbers', () => {
     for (const [a, b] of r.shared ?? []) expect(flowPath(r, a, b)).not.toContain('NaN')
   }
 })
+
+it('gives the corners of a cable one centre, also at a card with many other wires', () => {
+  // Six wires into one card, and two that pass the whole graph to the same card.
+  const n = 6
+  const out = layoutFlow({
+    nodes: ['a', 'b', 'end', ...Array.from({ length: n }, (_, i) => `m${i}`)].map((id) => ({ id, w: 136, h: 52 })),
+    edges: [
+      ...Array.from({ length: n }, (_, i) => [{ id: `in${i}`, from: 'a', to: `m${i}` }, { id: `out${i}`, from: `m${i}`, to: 'end' }]).flat(),
+      { id: 'a end', from: 'a', to: 'end' }, { id: 'a b', from: 'a', to: 'b' }, { id: 'b end', from: 'b', to: 'end' },
+    ],
+    wireGap: 4,
+  })
+  for (const cable of out.cables) {
+    const ends = cable.edges.map((id) => out.routes[id]).filter((r) => r.to === 'end').map((r) => r.points[r.points.length - 1].y).sort((a, b) => a - b)
+    for (let i = 1; i < ends.length; i++) if (ends[i] - ends[i - 1] < 8) expect(ends[i] - ends[i - 1]).toBeCloseTo(4)
+  }
+})

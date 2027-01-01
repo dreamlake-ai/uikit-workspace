@@ -3,6 +3,9 @@
 ## Unreleased
 
 - `FlowConnectors` draws a held ribbon as one twisted rope between its two clips, at most two wires thick and in the neutral colour of a wire. Data that flows still moves on it. `pinch={{ rope: false }}` keeps the lanes. This changes the default look of `pinch`.
+- While cards move to a new layout, `useFlowTransition` leaves out a connector that would cross others on the way. It is drawn along its own line when the cards have arrived.
+- Connectors that end close together on a card share one arrowhead, as tall as the group. They had a thick bar.
+- Connectors that stand closer at a card than in their lanes also turn in parallel curves.
 - A clip is two round ends with a bar between them. `clipShape="bar"` gives a plain round bar.
 - Wires that turn a corner side by side share one centre, also when they are not in one cable. This also applies to `WorkflowCanvas`.
 
