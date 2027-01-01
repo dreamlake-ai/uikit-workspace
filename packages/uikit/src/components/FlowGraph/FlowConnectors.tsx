@@ -398,14 +398,16 @@ function boxOf(r: FlowRoute): string {
   return `${x} ${y} ${Math.max(...xs) + 20 - x} ${Math.max(...ys) + 20 - y}`
 }
 
-/** The wires that end too close to another one on the same card for an arrowhead each. */
+/** The wires that end too close to another one on the same side of a card for an arrowhead each. */
 function crowdedEnds(routes: FlowRoute[], flat: boolean) {
   const faces = new Map<string, { id: string; s: number }[]>()
   for (const r of routes) {
     const e = r.points[r.points.length - 1]
-    const list = faces.get(r.to) ?? []
+    // Ends at the same height on the left and on the right of a card are far apart.
+    const face = `${Math.round(flat ? e.x : e.y)} ${r.to}`
+    const list = faces.get(face) ?? []
     list.push({ id: r.id, s: flat ? e.y : e.x })
-    faces.set(r.to, list)
+    faces.set(face, list)
   }
   const crowded = new Set<string>()
   for (const list of faces.values()) {

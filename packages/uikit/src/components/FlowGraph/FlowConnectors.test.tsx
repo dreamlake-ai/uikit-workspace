@@ -110,3 +110,14 @@ it('follows each wire from its start to its end', () => {
     }
   }
 })
+
+it('takes the arrowhead from wires that end close together on one side of a card only', () => {
+  const wire = (id: string, from: number, to: number, y: number) =>
+    ({ id, from: `from-${id}`, to: 'card', points: [{ x: from, y }, { x: to, y }], radii: [], shared: [] })
+  const heads = (...routes: ReturnType<typeof wire>[]) => {
+    const all = { ...layout, cables: [], routes: Object.fromEntries(routes.map((r) => [r.id, r])) } as unknown as typeof layout
+    return (renderToString(<svg><FlowConnectors layout={all} /></svg>).match(/flow-mark/g) ?? []).length
+  }
+  expect(heads(wire('a', 0, 100, 50), wire('b', 0, 100, 54))).toBe(0)
+  expect(heads(wire('a', 0, 100, 50), wire('b', 400, 250, 54))).toBe(2)
+})

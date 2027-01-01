@@ -4,7 +4,7 @@
 
 - `FlowConnectors` draws a held ribbon as one twisted rope between its two clips, at most two wires thick and in the neutral colour of a wire. Data that flows still moves on it. `pinch={{ rope: false }}` keeps the lanes. This changes the default look of `pinch`.
 - While cards move to a new layout, `useFlowTransition` leaves out a connector that would cross others on the way. It is drawn along its own line when the cards have arrived.
-- Connectors that end close together on a card have no arrowhead. They had a thick bar. The arrowhead of a single connector is smaller and thinner.
+- Connectors that end close together on one side of a card have no arrowhead. They had a thick bar. The arrowhead of a single connector is smaller and thinner.
 - A connector with a small offset between its two cards is a soft curve. With more offset it turns little by little into two rounded corners, which it has from 40 px on.
 - Connectors come together at a clip in one direction only. They swung out before it.
 - Connectors that stand closer at a card than in their lanes also turn in parallel curves.
