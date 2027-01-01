@@ -2,6 +2,7 @@
  * A clip that holds the wires of a ribbon together. The wires come in at their own
  * distance, bend towards the clip like something under tension, and part again behind it.
  */
+import { ROPE } from './rope'
 import type { FlowLayout, FlowPoint, FlowRoute } from './types'
 
 export interface FlowPinchOptions {
@@ -11,6 +12,8 @@ export interface FlowPinchOptions {
   tension?: number
   /** Length of the bend on each side of the clip, px. Default 26. */
   reach?: number
+  /** Between two clips the wires are one twisted rope. With `false` they run in `lines` lanes. Default: true. */
+  rope?: boolean
   /** Where a person put a clip, by its `key`: px from its own end of the stretch. */
   places?: FlowClipPlaces
 }
@@ -37,6 +40,17 @@ export interface FlowClip {
   way: 1 | -1
   /** The place that it has when nobody moved it. */
   home: number
+}
+
+/** A straight piece of rope, from `lo` to `hi` along the wires. */
+export interface FlowRope {
+  key: string
+  cable: string
+  edges: string[]
+  flat: boolean
+  at: number
+  lo: number
+  hi: number
 }
 
 /** A wire bends here: from `s` to `e` along its segment it stands at `to`. */
@@ -98,8 +112,9 @@ function widest(runs: Run[], few: number) {
 }
 
 /** The same layout with its ribbons clipped together. The wires keep their ends and corners. */
-export function pinchLayout(layout: FlowLayout, { lines = 3, tension = 0.5, reach = 26, places = {} }: FlowPinchOptions = {}): { layout: FlowLayout; clips: FlowClip[] } {
+export function pinchLayout(layout: FlowLayout, { lines = 3, tension = 0.5, reach = 26, rope = true, places = {} }: FlowPinchOptions = {}): { layout: FlowLayout; clips: FlowClip[]; ropes: FlowRope[] } {
   const clips: FlowClip[] = []
+  const ropes: FlowRope[] = []
   const bends: Record<string, WireBend[]> = {}
   for (const cable of layout.cables) {
     if (cable.expanded) continue
@@ -135,11 +150,11 @@ export function pinchLayout(layout: FlowLayout, { lines = 3, tension = 0.5, reac
         const a = clamp(place(0, near), END, second - APART)
         const b = two ? second : a
         const mid = (held[0].at + held[held.length - 1].at) / 2
-        const width = (lines - 1) * cable.gap
+        const width = rope ? 0 : (lines - 1) * cable.gap
         const [s, e] = [start + way * a, start + way * b]
         held.forEach((r, i) => {
           // Each wire goes to one of a few lanes, so that the gaps between them stay.
-          const to = mid - width / 2 + Math.round((i * (lines - 1)) / (held.length - 1)) * cable.gap
+          const to = rope ? mid : mid - width / 2 + Math.round((i * (lines - 1)) / (held.length - 1)) * cable.gap
           ;(bends[r.id] ??= []).push({
             segment: r.segment, s: Math.min(s, e), e: Math.max(s, e), to, tension,
             reach: way > 0 ? [Math.min(reach, a), Math.min(reach, length - b)] : [Math.min(reach, length - b), Math.min(reach, a)],
@@ -149,10 +164,11 @@ export function pinchLayout(layout: FlowLayout, { lines = 3, tension = 0.5, reac
           const [p, q] = [start + way * low, start + way * high]
           clips.push({
             key: `${name}:${i}`, cable: cable.id, edges: held.map((r) => r.id), x: flat ? at : mid, y: flat ? mid : at, flat,
-            width: width + STROKE, min: Math.min(p, q), max: Math.max(p, q),
+            width: rope ? ROPE : width + STROKE, min: Math.min(p, q), max: Math.max(p, q),
             origin: i ? start + way * length : start, way: (i ? -way : way) as 1 | -1, home: near,
           })
         }
+        if (rope && two) ropes.push({ key: name, cable: cable.id, edges: held.map((r) => r.id), flat, at: mid, lo: Math.min(s, e), hi: Math.max(s, e) })
         clip(0, s, END, two ? b - APART : length - END)
         if (two) clip(1, e, a + APART, length - END)
       }
@@ -165,7 +181,7 @@ export function pinchLayout(layout: FlowLayout, { lines = 3, tension = 0.5, reac
   }
   const routes: Record<string, FlowRoute> = { ...layout.routes }
   for (const [id, list] of Object.entries(bends)) routes[id] = { ...routes[id], bends: list }
-  return { layout: { ...layout, routes }, clips }
+  return { layout: { ...layout, routes }, clips, ropes }
 }
 
 /** The points of a straight stretch that bends, without its first one. */

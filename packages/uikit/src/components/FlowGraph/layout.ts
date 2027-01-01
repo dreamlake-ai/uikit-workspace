@@ -150,7 +150,7 @@ export function layoutFlow(input: FlowLayoutInput): FlowLayout {
     box.f1 = Math.max(box.f1, part.box.f1)
     box.s1 = Math.max(box.s1, part.box.s1)
   }
-  setRadii(routes, cables)
+  setRadii(routes)
   markRibbons(routes, cables)
   // Wires that only share a card's face are not a ribbon.
   const real = cables.filter((c) => {

@@ -70,7 +70,7 @@ function setup() {
     fireEvent.pointerDown(clip(), at(100))
     for (let i = 1; i <= steps; i++) { fireEvent.pointerMove(clip(), at(100 + (by * i) / steps)); frame() }
   }
-  return { renders, told, clip, x, wire, at, drag }
+  return { container, renders, told, clip, x, wire, at, drag }
 }
 
 describe('a clip in the hand', () => {
@@ -111,6 +111,24 @@ describe('a clip in the hand', () => {
     } finally {
       delete (Element.prototype as Partial<Element>).animate
     }
+  })
+
+  it('takes the rope along', () => {
+    const t = setup()
+    const ropes = () => [...t.container.querySelectorAll('[data-flow-rope]')].map((p) => p.getAttribute('d')!)
+    const before = ropes()
+    expect(before).toHaveLength(3)
+    t.drag(80)
+    ropes().forEach((d, i) => expect(d).not.toBe(before[i]))
+    expect(ropes()[1]).toMatch(new RegExp(`^M ${t.x()} `))
+  })
+
+  it.each([['idle', 1.1], ['ok', 1.7], ['running', 1.7]] as const)('has a rope of two %s wires at most, in a neutral colour', (state, wire) => {
+    const states = Object.fromEntries(Object.keys(layout.routes).map((id) => [id, state]))
+    const { container } = render(<svg><FlowConnectors layout={layout} animate={false} states={states} pinch={{}} /></svg>)
+    const line = container.querySelectorAll('[data-flow-rope]')[1]!
+    expect(Number(line.getAttribute('stroke-width'))).toBeCloseTo(2 * wire)
+    expect(line.getAttribute('stroke')).toBe('var(--status-wire)')
   })
 
   it('does not pass the other clip', () => {
