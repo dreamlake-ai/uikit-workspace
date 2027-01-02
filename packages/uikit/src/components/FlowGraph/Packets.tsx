@@ -21,7 +21,7 @@ export function trailOf(d: string): { x: number; y: number; at: number; turn: nu
       const angle = (Math.atan2(to.y - y, to.x - x) * 180) / Math.PI
       // The nearest way around, so that no packet spins.
       turn += ((((angle - turn) % 360) + 540) % 360) - 180
-      // A corner without an arc turns on the spot.
+      // A corner without a curve turns on the spot.
       const last = stops[stops.length - 1]
       if (stops.length === 1) last.turn = turn
       else if (last.turn !== turn) stops.push({ ...last, turn })
@@ -31,16 +31,11 @@ export function trailOf(d: string): { x: number; y: number; at: number; turn: nu
     x = to.x
     y = to.y
   }
-  for (const [, op, rest] of d.matchAll(/([MLAHVC])([^MLAHVC]*)/g)) {
+  for (const [, op, rest] of d.matchAll(/([MLHVC])([^MLHVC]*)/g)) {
     const n = rest.trim().split(/[\s,]+/).map(Number)
     const to = op === 'H' ? { x: n[0], y } : op === 'V' ? { x, y: n[0] } : { x: n[n.length - 2], y: n[n.length - 1] }
     if (op === 'M') {
       stops.push({ ...to, at: 0, turn: 0 })
-    } else if (op === 'A') {
-      // A quarter of a circle. The next straight part says where it ends.
-      at += (n[0] * Math.PI) / 2
-      stops.push({ ...to, at, turn: turn + (n[4] ? 90 : -90) })
-      turn += n[4] ? 90 : -90
     } else if (op === 'C') {
       // Short straight parts: a packet is longer than the steps between them.
       const [x0, y0] = [x, y]

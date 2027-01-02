@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A corner of a connector has continuous curvature: it starts and ends its turn little by little, and passes the same middle as the round corner before. A small offset between two cards uses the same corners, which then turn less. `flowPath` writes only lines and cubic curves, no arcs.
+- Connectors are about 8 % thinner in every state.
 - `FlowConnectors` draws a held ribbon as one twisted rope between its two clips, at most two wires thick and in the neutral colour of a wire. Data that flows still moves on it. `pinch={{ rope: false }}` keeps the lanes. This changes the default look of `pinch`.
 - While cards move to a new layout, `useFlowTransition` leaves out a connector that would cross others on the way. It is drawn along its own line when the cards have arrived.
 - Connectors that end close together on one side of a card have no arrowhead. They had a thick bar. The arrowhead of a single connector is smaller and thinner.

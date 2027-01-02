@@ -2,7 +2,7 @@
 import type { FlowRope } from './pinch'
 
 /** Thickness of the rope at most: twice the widest wire at rest. A rope of thinner wires is thinner. */
-export const ROPE = 3.4
+export const ROPE = 3.1
 /** One strand crosses the rope in this length. */
 const LAY = 7
 /** How far a strand leans on its way across. */

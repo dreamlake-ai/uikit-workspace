@@ -208,13 +208,33 @@ const SOFT = 40
 const REACH = 28
 /** Straight end of a wire, for its arrowhead. */
 const TIP = 8
-/** Handle of a cubic curve that draws a quarter circle. */
-const K = 0.5523
+/** A corner starts to turn this many radii before its point, so its curvature grows and falls without a step. */
+const EASE = 1.5
+
+/**
+ * A corner at `p` from direction `u` to direction `w`, both of length 1. It passes where an arc with the tangent
+ * length `t` passes, but its curvature starts at zero, is highest in the middle and ends at zero. `before` and
+ * `behind` are the lengths it takes from each side.
+ */
+function corner(p: FlowPoint, u: FlowPoint, w: FlowPoint, t: number, before: number, behind: number) {
+  const half = Math.acos(Math.max(-1, Math.min(1, u.x * w.x + u.y * w.y))) / 2
+  // On the line through this handle the middle of the curve is the middle of the arc.
+  const c = half < 0.01 ? t / 2 : (t * (1 / Math.cos(half) - 1)) / (Math.tan(half) * Math.sin(half))
+  const handle = (room: number) => Math.min(t, c + 0.72 * (room - c))
+  const on = (d: FlowPoint, k: number) => `${f(p.x + d.x * k)} ${f(p.y + d.y * k)}`
+  const middle = `${f(p.x + (c * (w.x - u.x)) / 2)} ${f(p.y + (c * (w.y - u.y)) / 2)}`
+  // Three points on one line at each end: no curvature there. Both halves mirror each other: no step in the middle.
+  return {
+    from: { x: p.x - u.x * before, y: p.y - u.y * before },
+    to: { x: p.x + w.x * behind, y: p.y + w.y * behind },
+    d: ` C ${on(u, -handle(before))} ${on(u, -c)} ${middle} C ${on(w, c)} ${on(w, handle(behind))} ${on(w, behind)}`,
+  }
+}
 
 /**
  * A jog between two parallel segments: `p` to `q`, with the radii of its corners and the room before and behind it.
- * The corners and the curve have the same pieces, and each point is the mix of both. So the shape follows the offset
- * without a step, also while cards move. Gives the two ends and the curve between them.
+ * The line between its corners leans more when the offset is smaller, so the corners turn less. The shape follows the
+ * offset without a step, also while cards move. Gives the two ends and the curve between them.
  */
 export function softJog(p: FlowPoint, q: FlowPoint, way: number, r1: number, r2: number, before: number, behind: number) {
   const flat = Math.abs(p.x - q.x) < Math.abs(p.y - q.y)
@@ -223,35 +243,28 @@ export function softJog(p: FlowPoint, q: FlowPoint, way: number, r1: number, r2:
   const reach = Math.min(REACH, before, behind)
   if (u <= 0 || offset < 0.02 || r1 + r2 < 0.1 || reach <= Math.max(r1, r2)) return null
   const t = u * u * (3 - 2 * u)
-  // Along the wire from the jog, and across it from the first segment.
   const side = Math.sign(flat ? q.y - p.y : q.x - p.x)
-  const at = ([a, c]: number[]) => (flat ? `${f(p.x + way * a)} ${f(p.y + side * c)}` : `${f(p.x + side * c)} ${f(p.y + way * a)}`)
-  // Lengths of the pieces as parts of the whole. With these, handles on both sides of a joint stay on one line.
-  const s1 = r1 / offset
-  const s2 = 1 - r2 / offset
-  const line = s2 - s1
-  const hard = [
-    [-r1, 0], [-r1 + K * r1, 0], [0, r1 - K * r1], [0, r1],
-    [0, r1 + (K * line * r1) / (s1 || 1)], [0, offset - r2 - (K * line * r2) / (1 - s2 || 1)], [0, offset - r2],
-    [0, offset - r2 + K * r2], [r2 - K * r2, offset], [r2, offset],
-  ]
-  // The same pieces of one curve from end to end: its points at the blossom of (s1, s2).
-  const curve = [[-reach, 0], [0, 0], [0, offset], [reach, offset]]
-  const blossom = (a: number, b: number, c: number) => {
-    const step = (l: number[][], v: number) => l.slice(1).map((e, i) => [mix(l[i][0], e[0], v), mix(l[i][1], e[1], v)])
-    return step(step(step(curve, a), b), c)[0]
+  // Along the wire, and across it.
+  const dir = (a: number, c: number): FlowPoint => (flat ? { x: way * a, y: side * c } : { x: side * c, y: way * a })
+  const lean = (t * reach) / 2
+  const slant = Math.hypot(2 * lean, offset)
+  const along = dir(1, 0)
+  const over = dir((2 * lean) / slant, offset / slant)
+  const turn = (at: FlowPoint, r: number, first: boolean) => {
+    // The two corners share the line between them as their radii do.
+    const inner = Math.min(mix(EASE * r, reach - lean, t), slant * (r / (r1 + r2)))
+    const outer = Math.min(mix(EASE * r, reach - lean, t), (first ? before : behind) - lean)
+    const size = Math.min(mix(r, (reach - lean) / EASE, t), inner / 1.2, outer / 1.2)
+    return first ? corner(at, along, over, size, outer, inner) : corner(at, over, along, size, inner, outer)
   }
-  const soft = [
-    [0, 0, 0], [0, 0, s1], [0, s1, s1], [s1, s1, s1], [s1, s1, s2], [s1, s2, s2], [s2, s2, s2], [s2, s2, 1], [s2, 1, 1], [1, 1, 1],
-  ].map(([a, b, c]) => blossom(a, b, c))
-  const all = hard.map((h, i) => at([mix(h[0], soft[i][0], t), mix(h[1], soft[i][1], t)]))
-  const point = (a: number, c: number): FlowPoint => (flat ? { x: p.x + way * a, y: p.y + side * c } : { x: p.x + side * c, y: p.y + way * a })
-  return {
-    from: point(mix(-r1, -reach, t), 0),
-    to: point(mix(r2, reach, t), offset),
-    d: [1, 4, 7].map((i) => ` C ${all[i]} ${all[i + 1]} ${all[i + 2]}`).join(''),
-  }
+  const a = dir(-lean, 0)
+  const b = dir(lean, 0)
+  const one = turn({ x: p.x + a.x, y: p.y + a.y }, r1, true)
+  const two = turn({ x: q.x + b.x, y: q.y + b.y }, r2, false)
+  return { from: one.from, to: two.to, d: `${one.d} L ${f(two.from.x)} ${f(two.from.y)}${two.d}` }
 }
+
+const unit = (a: FlowPoint, b: FlowPoint): FlowPoint => ({ x: Math.sign(round(b.x - a.x)), y: Math.sign(round(b.y - a.y)) })
 
 /** The straight room from a corner to the next bend of a segment. */
 function clearOf(bends: FlowRoute['bends'], segment: number, corner: FlowPoint, flat: boolean, room: number) {
@@ -307,12 +320,15 @@ export function flowPath(route: Pick<FlowRoute, 'points' | 'radii' | 'bends'>, f
       }
     }
     if (r < 0.1) { d += go(i - 1, here, p); here = p; continue }
-    const inX = p.x - Math.sign(p.x - points[i - 1].x) * r
-    const inY = p.y - Math.sign(p.y - points[i - 1].y) * r
-    d += go(i - 1, here, { x: inX, y: inY })
-    here = { x: p.x + Math.sign(q.x - p.x) * r, y: p.y + Math.sign(q.y - p.y) * r }
-    const turn = (p.x - points[i - 1].x) * (q.y - p.y) - (p.y - points[i - 1].y) * (q.x - p.x)
-    d += ` A ${f(r)} ${f(r)} 0 0 ${turn > 0 ? 1 : 0} ${f(here.x)} ${f(here.y)}`
+    // More than its radius where the segment has room: next to the other corner, a bend and the arrowhead.
+    const level = Math.abs(here.y - p.y) < 0.02
+    const ease = (room: number) => Math.min(EASE * r, Math.max(r, room))
+    const next = i + 1 < last ? radii[i] ?? 0 : Math.min(TIP, len(p, stop) / 2)
+    const back = ease(clearOf(route.bends, i - 1, p, level, len(here, p)))
+    const on = ease(clearOf(route.bends, i, p, !level, i + 1 < last ? (len(p, stop) + r - next) / 2 : len(p, stop) - next))
+    const c = corner(p, unit(here, p), unit(p, stop), r, back, on)
+    d += go(i - 1, here, c.from) + c.d
+    here = c.to
   }
   const z = at(end)
   return d + go(Math.min(last - 1, Math.ceil(end) - 1), here, z)

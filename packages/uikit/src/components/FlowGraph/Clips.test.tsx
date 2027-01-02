@@ -123,7 +123,7 @@ describe('a clip in the hand', () => {
     expect(ropes()[1]).toMatch(new RegExp(`^M ${t.x()} `))
   })
 
-  it.each([['idle', 1.1], ['ok', 1.7], ['running', 1.7]] as const)('has a rope of two %s wires at most, in a neutral colour', (state, wire) => {
+  it.each([['idle', 1], ['ok', 1.55], ['running', 1.55]] as const)('has a rope of two %s wires at most, in a neutral colour', (state, wire) => {
     const states = Object.fromEntries(Object.keys(layout.routes).map((id) => [id, state]))
     const { container } = render(<svg><FlowConnectors layout={layout} animate={false} states={states} pinch={{}} /></svg>)
     const line = container.querySelectorAll('[data-flow-rope]')[1]!
