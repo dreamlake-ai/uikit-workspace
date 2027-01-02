@@ -396,7 +396,7 @@ describe('cards that a person moved', () => {
 
 it('writes SVG paths without broken numbers', () => {
   for (const g of REAL_GRAPHS) for (const r of Object.values(layoutFlow(g).routes)) {
-    expect(flowPath(r)).toMatch(/^M [-\d. LAC]+$/)
+    expect(flowPath(r)).toMatch(/^M [-\d. LC]+$/)
     for (const [a, b] of r.shared ?? []) expect(flowPath(r, a, b)).not.toContain('NaN')
   }
 })
@@ -422,9 +422,10 @@ describe('a jog', () => {
   const wire = (h: number, r = 8) => ({ points: [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: h }, { x: 120, y: h }], radii: [Math.min(r, h / 2), Math.min(r, h / 2)] })
   const numbers = (d: string) => d.match(/-?[\d.]+/g)!.map(Number)
 
-  it('is two corners from a clear offset on, and a soft curve below it', () => {
-    expect(flowPath(wire(40))).toContain('A')
-    expect(flowPath(wire(39))).not.toContain('A')
+  it('is two square corners from a clear offset on, and leans below it', () => {
+    const upright = (h: number) => bendsOf(flowPath(wire(h))).some((b) => Math.abs(b.turn - 90) < 0.5)
+    expect(upright(40)).toBe(true)
+    expect(upright(30)).toBe(false)
     expect(flowPath(wire(4))).toContain('C')
   })
 
@@ -445,16 +446,55 @@ describe('a jog', () => {
     expect(trail[trail.length - 1]).toMatchObject({ x: 120, y: 20, turn: 0 })
   })
 
-  it('has no corner in its curve', () => {
-    for (const [h, a, b] of [[6, 3, 3], [20, 8, 8], [24, 4, 12], [32, 12, 4]]) {
-      const n = numbers(flowPath({ ...wire(h), radii: [a, b] }))
-      // From the first curve on: pairs of points, three for each curve.
-      const p = Array.from({ length: n.length / 2 }, (_, i) => [n[2 * i], n[2 * i + 1]])
-      for (const j of [4, 7]) {
-        const [u, v] = [[p[j][0] - p[j - 1][0], p[j][1] - p[j - 1][1]], [p[j + 1][0] - p[j][0], p[j + 1][1] - p[j][1]]]
-        const turn = Math.abs(u[0] * v[1] - u[1] * v[0]) / (Math.hypot(...u) * Math.hypot(...v) || 1)
-        expect(turn).toBeLessThan(0.05)
-      }
+  it('has no step in its direction or its curvature', () => {
+    for (const [h, a, b] of [[2, 1, 1], [6, 3, 3], [20, 8, 8], [24, 4, 12], [32, 12, 4], [39, 8, 8]]) smooth(flowPath({ ...wire(h), radii: [a, b] }))
+  })
+})
+
+describe('a corner', () => {
+  const turn = (r: number, by = 0, leg = 60) => flowPath({ points: [{ x: 0, y: by }, { x: 60 + leg - by, y: by }, { x: 60 + leg - by, y: 60 + leg }], radii: [r] })
+
+  it('has no step in its curvature, also in tight places', () => {
+    for (const r of [2, 8, 20, 32]) smooth(turn(r))
+    smooth(flowPath({ points: [{ x: 0, y: 0 }, { x: 9, y: 0 }, { x: 9, y: 50 }, { x: 60, y: 50 }], radii: [8, 8] }))
+  })
+
+  it('keeps wires that turn side by side at one distance', () => {
+    const gap = 6
+    const [inner, outer] = [trail(turn(8, gap)), trail(turn(8 + gap))]
+    for (const p of inner.filter((q) => q.x > 20 && q.y < 100)) {
+      const near = Math.min(...outer.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))
+      expect(Math.abs(near - gap)).toBeLessThan(0.3)
     }
   })
 })
+
+/** Points, direction and curvature along a path of lines and cubic curves. */
+function trail(d: string) {
+  const out: { x: number; y: number; angle: number; bend: number }[] = []
+  let at = [0, 0]
+  for (const [, c, rest] of d.matchAll(/([MLC])([^MLC]+)/g)) {
+    const n = rest.trim().split(/\s+/).map(Number)
+    if (c === 'M') { at = n; continue }
+    const q = c === 'L' ? [at, at, n, n] : [at, n.slice(0, 2), n.slice(2, 4), n.slice(4)]
+    const size = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1])
+    for (let k = 0; size > 0.05 && k <= 40; k++) {
+      const t = Math.min(0.9999, Math.max(0.0001, k / 40))
+      const e = [0, 1].map((i) => 3 * ((1 - t) ** 2 * (q[1][i] - q[0][i]) + 2 * t * (1 - t) * (q[2][i] - q[1][i]) + t * t * (q[3][i] - q[2][i])))
+      const g = [0, 1].map((i) => 6 * ((1 - t) * (q[2][i] - 2 * q[1][i] + q[0][i]) + t * (q[3][i] - 2 * q[2][i] + q[1][i])))
+      const p = [0, 1].map((i) => (1 - t) ** 3 * q[0][i] + 3 * t * (1 - t) ** 2 * q[1][i] + 3 * t * t * (1 - t) * q[2][i] + t ** 3 * q[3][i])
+      out.push({ x: p[0], y: p[1], angle: Math.atan2(e[1], e[0]), bend: c === 'L' ? 0 : (e[0] * g[1] - e[1] * g[0]) / Math.hypot(e[0], e[1]) ** 3 })
+    }
+    at = q[3]
+  }
+  return out
+}
+const bendsOf = (d: string) => trail(d).map((p) => ({ turn: Math.abs(p.angle * 180 / Math.PI) }))
+function smooth(d: string) {
+  const all = trail(d)
+  const most = Math.max(...all.map((p) => Math.abs(p.bend)))
+  for (let i = 1; i < all.length; i++) {
+    expect(Math.abs(all[i].angle - all[i - 1].angle), d).toBeLessThan(0.15)
+    expect(Math.abs(all[i].bend - all[i - 1].bend), d).toBeLessThan(0.15 * most)
+  }
+}

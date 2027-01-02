@@ -33,12 +33,12 @@ export const STATUS_STYLE = {
 const REST = 'var(--status-wire)'
 
 export const WIRE_STYLE: Record<FlowState, WireStyle> = {
-  idle: { label: 'idle', color: REST, width: 1.1, end: 'arrow' },
-  queued: { label: 'waiting', color: REST, width: 1.5, dash: '3 5', end: 'arrow' },
-  running: { label: 'flowing', color: STATUS_STYLE.working.color, width: 2.1, dash: '9 7', moves: true, track: true, end: 'arrow' },
-  stalled: { label: STATUS_STYLE.blocked.label, color: STATUS_STYLE.blocked.color, width: 1.8, dash: '6 5', end: 'pause' },
-  error: { label: STATUS_STYLE.failed.label, color: STATUS_STYLE.failed.color, width: 1.8, dash: '2.5 4', end: 'cross' },
-  ok: { label: 'delivered', color: REST, width: 1.7, end: 'arrow' },
+  idle: { label: 'idle', color: REST, width: 1, end: 'arrow' },
+  queued: { label: 'waiting', color: REST, width: 1.4, dash: '3 5', end: 'arrow' },
+  running: { label: 'flowing', color: STATUS_STYLE.working.color, width: 1.95, dash: '9 7', moves: true, track: true, end: 'arrow' },
+  stalled: { label: STATUS_STYLE.blocked.label, color: STATUS_STYLE.blocked.color, width: 1.65, dash: '6 5', end: 'pause' },
+  error: { label: STATUS_STYLE.failed.label, color: STATUS_STYLE.failed.color, width: 1.65, dash: '2.5 4', end: 'cross' },
+  ok: { label: 'delivered', color: REST, width: 1.55, end: 'arrow' },
 }
 
 /** Reading order for legends. */
